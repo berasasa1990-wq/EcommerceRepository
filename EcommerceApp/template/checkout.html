@@ -14,6 +14,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/cart-page.css' %}?v=20261006-desktop-wide">
 <link rel="stylesheet" href="{% static 'css/checkout-page.css' %}?v=20261006-desktop-wide">
+<link rel="stylesheet" href="{% static 'css/moj-klub.css' %}?v=20261207-rok">
 {% endblock %}
 
 {% block content %}
@@ -67,6 +68,7 @@
             <div id="checkoutOrderTotals">
                 {% include 'partials/order_totals_checkout.html' with summary=summary %}
             </div>
+            {# Moj Klub popusti i zvjezdice se primjenjuju samo u korpi. #}
             <div id="checkoutUpsellSection">
                 {% include 'partials/upsell_checkout.html' with upsell_offers=upsell_checkout_offers %}
             </div>
@@ -111,4 +113,5 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 </script>
 {% endif %}
+<script src="{% static 'js/account-overview.js' %}?v=20261201-nalog" defer></script>
 {% endblock %}

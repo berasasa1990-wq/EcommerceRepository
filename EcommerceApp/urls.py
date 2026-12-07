@@ -429,7 +429,7 @@ urlpatterns = [
     path('nalog/pretraga-artikala/', views.staff_product_search, name='staff_product_search'),
 
     path('nalog/loyalty/', views.staff_loyalty_system, name='staff_loyalty_system'),
-    path('nalog/loyalty/sync/', views.staff_loyalty_sync, name='staff_loyalty_sync'),
+    path('nalog/loyalty/postavke/', views.staff_moj_klub_settings, name='staff_moj_klub_settings'),
     path('nalog/loyalty/clan/<str:kod>/', views.staff_loyalty_member, name='staff_loyalty_member'),
     path(
         'nalog/loyalty/kartica/<int:card_id>/slika.png',

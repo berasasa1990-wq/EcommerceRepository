@@ -89,6 +89,16 @@ body.loy-full main{padding-top:28px!important;max-width:none}
 .lm-del-buy{margin:0}
 .lm-del{min-height:32px;padding:0 10px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#dc2626;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .lm-del:hover{background:#fef2f2}
+.lm-rank .loyalty-reset-form{margin-top:12px}
+.lm-rank .loyalty-reset-form button{min-height:44px}
+body.loy-full .lm-pill.lm-club{background:#283a74;color:#fff;border-color:#62649a}
+body.loy-full .lm-pill.lm-club.is-plus{background:#d4af37;color:#0b1a4a;border-color:#d4af37}
+body.loy-full .lm-club-rank .big{color:#0b1a4a}
+body.loy-full .lm-birthday{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:10px 0}
+body.loy-full .lm-birthday label{display:grid;gap:4px;font-size:13px;font-weight:650}
+body.loy-full .lm-birthday input{min-height:38px;padding:4px 8px;border:1px solid #cfd5e6;border-radius:8px;font:inherit}
+body.loy-full .lm-club-rank .lm-bar i{background:#d4af37}
+body.loy-full .lm-viz-tier{letter-spacing:.08em}
 .lm-table th{text-align:left;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#b0b6bd;padding:0 10px 10px;font-weight:700;white-space:nowrap}
 .lm-table td{padding:12px 10px;border-top:1px solid #f3f4f6;font-size:13.5px;color:#006a96;vertical-align:middle;white-space:nowrap}
 .lm-table a.num{color:#111;font-weight:700;text-decoration:none}
@@ -143,10 +153,6 @@ body.loy-full main{padding-top:28px!important;max-width:none}
 .lm-scrim{position:absolute;inset:0;background:rgba(15,23,42,.28)}
 .lm-panel{position:relative;width:min(360px,calc(100vw - 32px));max-width:100%;background:#fff;border-radius:16px;padding:20px;box-shadow:none;box-sizing:border-box}
 .lm-panel h2{margin:0 0 14px;font-size:18px;font-weight:800}
-.lm-pay{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px;width:100%;box-sizing:border-box}
-.lm-pay label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 8px;border:1px solid #e5e7eb;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;box-sizing:border-box;min-width:0}
-.lm-pay input[type=radio]{width:16px;height:16px;margin:0;flex:0 0 16px;accent-color:#0094cd}
-.lm-pay label:has(input:checked){border-color:#95deef;background:#effaff}
 .lm-modal-actions{display:flex;justify-content:flex-end;gap:8px}
 @media (max-width:1100px){
   .lm{padding:14px 12px 80px}
@@ -158,14 +164,17 @@ body.loy-full main{padding-top:28px!important;max-width:none}
 }
 </style>
 <link rel="stylesheet" href="{% static 'css/staff-loyalty.css' %}?v=20261017-blue-admin">
-<link rel="stylesheet" href="{% static 'css/loyalty-site-theme.css' %}?v=20261020-viber-copy-open">
+<link rel="stylesheet" href="{% static 'css/loyalty-site-theme.css' %}?v=20261127-live-loyalty">
 {% endblock %}
 
 {% block body_class %}loyalty-site-page staff-shell-page loy-full{% endblock %}
 
 {% block content %}
 <section class="lm">
-    <a class="lm-back" href="{% url 'staff_loyalty_system' %}">← Loyalty program</a>
+    <nav class="loyalty-breadcrumb" aria-label="Putanja">
+        <a class="lm-back" href="{% url 'staff_loyalty_system' %}">← Moj Klub Admin</a>
+        <span aria-current="page">Profil člana</span>
+    </nav>
 
     {% if newly_issued %}
     <p class="lm-banner">Kartica uspješno registrovana.</p>
@@ -179,18 +188,19 @@ body.loy-full main{padding-top:28px!important;max-width:none}
     </form>
     <div class="lm-grid">
         <div>
-            <div class="lm-hero"><h2 class="loyalty-panel-title">Podaci o kupcu</h2>
+            <div class="lm-hero">
                 <div class="lm-who">
                     <div class="lm-av">{{ member_initials }}</div>
                     <div>
-                        <h2 class="lm-name">{{ cardholder_name }}</h2>
+                        <p class="lm-profile-label">Podaci o kupcu</p>
+                        <h1 class="lm-name">{{ cardholder_name }}</h1>
                         <div class="lm-badges">
                             {% if selected_card.user.is_active %}
                             <span class="lm-pill on">AKTIVAN</span>
                             {% else %}
                             <span class="lm-pill off">NEAKTIVAN</span>
                             {% endif %}
-                            <span class="lm-pill {{ selected_card.nivo }}">{{ member_tier_en }}</span>
+                            <span class="lm-pill lm-club {% if club.plus %}is-plus{% endif %}">{% if club.plus %}★ {% endif %}{{ club_level }}</span>
                         </div>
                         <p class="lm-phone">
                             {{ member_phone_fmt }}
@@ -205,7 +215,7 @@ body.loy-full main{padding-top:28px!important;max-width:none}
                             </a>
                             {% endif %}
                         </p>
-                        <p class="lm-spend">Ukupna potrošnja: <strong>{{ member_spend_fmt }} KM</strong></p>
+                        <p class="lm-spend">Zvjezdice: <strong>{{ club_stars_fmt }} ★</strong> &nbsp;·&nbsp; Nivo bodovi: <strong>{{ club_points_fmt }}</strong></p>
                         <p class="lm-meta">Kartica: {{ selected_card.kod }} &nbsp;|&nbsp; Član od: {{ member_since|date:"d.m.Y." }}</p>
                     </div>
                 </div>
@@ -219,11 +229,11 @@ body.loy-full main{padding-top:28px!important;max-width:none}
                                 <span>OPREMA<small>ZA RIBOLOV.BA</small></span>
                                 {% endif %}
                             </div>
-                            <div class="lm-viz-tier">LOYALTY · {{ member_tier_en }}</div>
+                            <div class="lm-viz-tier">★ MOJ KLUB · {{ club_level }}</div>
                         </div>
                         <div class="lm-viz-pct">
-                            <b>{{ loyalty.tier.postotak|floatformat:0 }}%</b>
-                            <span>{{ member_tier_en }}</span>
+                            <b>{{ club_stars_fmt }} ★</b>
+                            <span>Zvjezdice</span>
                         </div>
                     </div>
                     <div class="lm-viz-no">{{ selected_card.kod }}</div>
@@ -233,7 +243,7 @@ body.loy-full main{padding-top:28px!important;max-width:none}
                     </div>
                 </div>
             <div class="lm-overview">
-                <h3 class="lm-card" style="box-shadow:none;border:0;padding:0 0 8px;background:transparent">Brzi pregled</h3>
+                <h2 class="lm-overview-title">Brzi pregled</h2>
                 <div class="lm-stat">
                     <article>
                         <div class="ic g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"/></svg></div>
@@ -260,7 +270,7 @@ body.loy-full main{padding-top:28px!important;max-width:none}
             </div>
 
             <div class="lm-split">
-                <div class="lm-card">
+                <div class="lm-card lm-purchases">
                     <h2 class="plain">Posljednje kupovine</h2>
                     {% if purchase_years %}
                     <nav class="lm-years" aria-label="Godina kupovina">
@@ -279,7 +289,7 @@ body.loy-full main{padding-top:28px!important;max-width:none}
                                 <th>Datum</th>
                                 <th>Broj narudžbe</th>
                                 <th>Iznos</th>
-                                <th>Bodovi</th>
+                                <th>Nivo bodovi</th>
                                 <th>Plaćanje</th>
                                 <th>Kanal</th>
                                 <th>Status</th>
@@ -289,23 +299,23 @@ body.loy-full main{padding-top:28px!important;max-width:none}
                         <tbody>
                         {% for row in purchase_page %}
                             <tr>
-                                <td>{{ row.date|date:"d.m.Y. H:i" }}</td>
-                                <td>{% if row.order %}<a class="num" href="#">#{{ row.order.broj }}</a>{% else %}{{ row.label }}{% endif %}</td>
-                                <td>{{ row.amount_fmt }} KM</td>
-                                <td>{{ row.points_fmt }}</td>
-                                <td>{{ row.payment }}</td>
-                                <td>{{ row.channel }}</td>
-                                <td><span class="lm-ok">{{ row.status }} ›</span></td>
-                                <td>
-                                    {% if row.kind == 'manual' and row.purchase %}
+                                <td data-label="Datum">{{ row.date|date:"d.m.Y. H:i" }}</td>
+                                <td data-label="Broj narudžbe">{% if row.order %}<a class="num" href="#">#{{ row.order.broj }}</a>{% else %}{{ row.label }}{% endif %}</td>
+                                <td data-label="Iznos">{{ row.amount_fmt }} KM</td>
+                                <td data-label="Nivo bodovi">{{ row.points_fmt }}</td>
+                                <td data-label="Plaćanje">{{ row.payment }}</td>
+                                <td data-label="Kanal">{{ row.channel }}</td>
+                                <td data-label="Status"><span class="lm-ok">{{ row.status }} ›</span></td>
+                                {% if row.kind == 'manual' and row.purchase %}
+                                <td data-label="Radnje">
                                     <form method="post" class="lm-del-buy" onsubmit="return confirm('Obrisati evidentiranu kupovinu od {{ row.amount_fmt }} KM?');">
                                         {% csrf_token %}
                                         <input type="hidden" name="action" value="obrisi_kupovinu">
                                         <input type="hidden" name="purchase_id" value="{{ row.purchase.pk }}">
                                         <button type="submit" class="lm-del">Obriši</button>
                                     </form>
-                                    {% endif %}
                                 </td>
+                                {% else %}<td class="lm-no-action"></td>{% endif %}
                             </tr>
                         {% empty %}
                             <tr><td colspan="8" class="lm-empty">{% if purchase_year %}Nema kupovina u {{ purchase_year }}.{% else %}Nema kupovina.{% endif %}</td></tr>
@@ -330,34 +340,36 @@ body.loy-full main{padding-top:28px!important;max-width:none}
                     </div>
                 </div>
 
-                <div class="lm-card lm-rank">
-                    <h3>Do sljedećeg nivoa</h3>
-                    <svg class="lm-medal" viewBox="0 0 48 48" style="margin:0 auto">
-                        <circle cx="24" cy="28" r="13" fill="#eab308"/>
-                        <circle cx="24" cy="28" r="8" fill="#fde047"/>
-                        <path d="M16 6h7l2 14h-4z" fill="#ca8a04"/>
-                        <path d="M25 6h7l-5 14h-4z" fill="#a16207"/>
-                    </svg>
-                    <div class="big">{{ member_tier_en }}</div>
+                <div class="lm-card lm-rank lm-club-rank">
+                    <h3>Moj Klub</h3>
+                    <div class="big">{% if club.plus %}★ {% endif %}{{ club_level }}</div>
                     <div class="sub">
-                        {{ member_tier_range }}<br>
-                        <b>{{ loyalty.tier.postotak }}% popusta</b>
+                        {% if club.plus %}{{ club_threshold_fmt }}+ Nivo bodova{% else %}0 – {{ club_threshold_fmt }} Nivo bodova{% endif %}<br>
+                        <b>{{ club_rate_fmt }} ★ za svaku 1 KM</b>
                     </div>
-                    <div class="lm-row"><span>Vaši bodovi</span><strong>{{ member_points_fmt }} bodova</strong></div>
-                    <div class="lm-bar"><i style="width:{{ member_progress_pct }}%"></i></div>
-                    {% if member_remain_fmt %}
-                    <p class="sub">{{ member_remain_fmt }} bodova do sljedećeg ranga</p>
-                    {% endif %}
-                    {% if loyalty.next_tier %}
+                    <div class="lm-row"><span>Nivo bodovi</span><strong>{{ club_points_fmt }}</strong></div>
+                    <div class="lm-row"><span>Zvjezdice na stanju</span><strong>{{ club_stars_fmt }} ★</strong></div>
+                    <div class="lm-bar"><i style="width:{{ club.progress }}%"></i></div>
+                    {% if club.plus %}
+                    <p class="sub">Nivo PLUS — trošenjem zvjezdica se ne gubi.</p>
+                    {% else %}
+                    <p class="sub">Još {{ club_remaining_fmt }} Nivo bodova do nivoa PLUS</p>
                     <div class="lm-next">
-                        <svg class="lm-medal" viewBox="0 0 48 48" width="36" height="36"><circle cx="24" cy="28" r="13" fill="#93c5fd"/><circle cx="24" cy="28" r="8" fill="#dbeafe"/></svg>
                         <div>
-                            <b>{{ member_next_en }}</b>
-                            <span>{{ loyalty.next_tier.od|floatformat:0 }}+ bodova</span>
-                            <em>{{ loyalty.next_tier.postotak }}% popusta</em>
+                            <b>★ PLUS</b>
+                            <span>{{ club_threshold_fmt }}+ Nivo bodova</span>
+                            <em>{{ club_plus_rate|floatformat:"-2" }} ★ za svaku 1 KM</em>
                         </div>
                     </div>
                     {% endif %}
+                    <p class="sub">Kuponi: {% for reward in club.rewards %}{{ reward.percent }}% = {{ reward.cost }} ★{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+                    <form method="post" class="lm-birthday">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="club_birthday">
+                        <label>Datum rođenja <input type="date" name="datum_rodjenja" value="{{ selected_card.datum_rodjenja|date:'Y-m-d' }}"></label>
+                        <button type="submit">Sačuvaj</button>
+                    </form>
+                    {% include "staff/loyalty_reset_points.html" with reset_button_class="lm-del" %}
                 </div>
             </div>
 
@@ -471,10 +483,6 @@ body.loy-full main{padding-top:28px!important;max-width:none}
             {% csrf_token %}
             <input type="hidden" name="action" value="evidentiraj_kupovinu">
             <input type="number" name="iznos" step="0.01" min="0.01" placeholder="Iznos u KM" required autofocus>
-            <div class="lm-pay">
-                <label><input type="radio" name="placanje" value="gotovina" checked> Gotovina</label>
-                <label><input type="radio" name="placanje" value="kartica"> Kartično</label>
-            </div>
             <div class="lm-modal-actions">
                 <button type="button" class="lm-btn lm-btn-ghost" data-buy-close>Odustani</button>
                 <button type="submit" class="lm-btn">Evidentiraj</button>
@@ -505,43 +513,18 @@ body.loy-full main{padding-top:28px!important;max-width:none}
 <dialog id="purchaseViberDialog" class="loyalty-purchase-viber" aria-labelledby="purchaseViberTitle">
     <header><span class="purchase-viber-success">✓ Kupovina je evidentirana</span><h2 id="purchaseViberTitle">Pošaljite potvrdu članu</h2><p>Telefon: <strong>{{ purchase_viber.phone|default:"Nije unesen" }}</strong></p></header>
     <textarea class="purchase-viber-message" readonly aria-label="Poruka članu">{{ purchase_viber.message }}</textarea>
-    <p class="purchase-viber-help" data-viber-copy-status role="status">Ako Viber otvori prazno polje, zalijepite kopiranu poruku (Ctrl+V ili Zalijepi na telefonu).</p>
-    <div class="purchase-viber-actions">{% if purchase_viber.url %}<a href="{{ purchase_viber.url }}" class="purchase-viber-send" data-viber-copy-open>Kopiraj poruku i otvori Viber</a>{% else %}<p>Dodajte telefon člana za slanje putem Vibera.</p>{% endif %}<button type="button" data-purchase-viber-close>Kasnije</button></div>
+    <p class="purchase-viber-help">U Viberu pregledajte potvrdu i pritisnite Pošalji.</p>
+    <div class="purchase-viber-actions">{% if purchase_viber.url %}<a href="{{ purchase_viber.url }}" class="purchase-viber-send" data-purchase-viber-open>Otvori potvrdu u Viberu</a>{% else %}<p>Dodajte telefon člana za slanje putem Vibera.</p>{% endif %}<button type="button" data-purchase-viber-close>Kasnije</button></div>
 </dialog>
 <script>
 (function () {
     const dialog = document.getElementById('purchaseViberDialog');
-    const draft = dialog.querySelector('.purchase-viber-message');
-    const copyStatus = dialog.querySelector('[data-viber-copy-status]');
-    const openViber = dialog.querySelector('[data-viber-copy-open]');
-    let copying = false;
-    openViber?.addEventListener('click', async event => {
-        event.preventDefault();
-        if (copying) return;
-        copying = true;
-        let copied = false;
-        try {
-            if (navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText(draft.value);
-                copied = true;
-            }
-        } catch (_) {}
-        if (!copied) {
-            draft.focus();
-            draft.select();
-            draft.setSelectionRange(0, draft.value.length);
-            try { copied = document.execCommand('copy'); } catch (_) {}
-        }
-        copying = false;
-        if (!copied) {
-            copyStatus.textContent = 'Kopiranje nije dozvoljeno. Označena je cijela poruka — kopirajte je, pa ponovo otvorite Viber.';
-            return;
-        }
-        copyStatus.textContent = 'Poruka je kopirana. U Viberu pritisnite Ctrl+V ili Zalijepi, zatim Pošalji.';
-        window.location.assign(openViber.getAttribute('href'));
-    });
+    const openViber = dialog.querySelector('[data-purchase-viber-open]');
     dialog.querySelector('[data-purchase-viber-close]').addEventListener('click', () => dialog.close());
     dialog.showModal();
+    if (openViber) {
+        try { window.location.assign(openViber.href); } catch (_) { /* The manual link remains available. */ }
+    }
 })();
 </script>
 {% endif %}

@@ -8,7 +8,8 @@ from django.urls import reverse
 
 from .cart import Cart
 from .loyalty import osiguraj_loyalty_karticu
-from .models import Coupon, Product
+from .models import Coupon, LoyaltyPurchase, Product
+from .moj_klub import activate_club_reward
 
 
 @override_settings(STORAGES={
@@ -22,14 +23,18 @@ class CouponChoiceTests(TestCase):
         self.card = osiguraj_loyalty_karticu(self.user)
 
     def test_single_loyalty_reward_applies_immediately(self):
+        LoyaltyPurchase.objects.create(kartica=self.card, iznos=Decimal('150'))
+        reward = activate_club_reward(self.card, 5)
         coupon_box = render_to_string('partials/coupon_form.html', {'user': self.user, 'loyalty_card': self.card})
-        self.assertIn('Primijeni kupon ili karticu', coupon_box)
+        self.assertIn('Primijeni kupon', coupon_box)
         self.assertNotIn('Unesi kod', coupon_box)
         response = self.client.post(reverse('apply_coupon'), {'choose_reward': '1', 'next': 'cart'})
         self.assertRedirects(response, reverse('cart'))
-        self.assertEqual(self.client.session[Cart.COUPON_KEY], self.card.kod)
+        self.assertEqual(self.client.session[Cart.COUPON_KEY], reward.kod)
 
     def test_multiple_rewards_show_choice_and_apply_selected_code(self):
+        LoyaltyPurchase.objects.create(kartica=self.card, iznos=Decimal('150'))
+        reward = activate_club_reward(self.card, 5)
         coupon = Coupon.objects.create(
             kod='LICNI10', naziv='Lični poklon', vlasnik=self.user,
             vrsta=Coupon.Vrsta.IZNOS, iznos=Decimal('10'), postotak=0,
@@ -37,7 +42,7 @@ class CouponChoiceTests(TestCase):
         response = self.client.post(reverse('apply_coupon'), {'choose_reward': '1', 'next': 'cart'})
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'coupon_choice.html')
-        self.assertContains(response, self.card.kod)
+        self.assertContains(response, reward.kod)
         self.assertContains(response, '10.00 KM popusta')
         self.assertNotContains(response, 'Imate drugi kod kupona ili kartice')
         self.assertNotIn(Cart.COUPON_KEY, self.client.session)
@@ -45,11 +50,11 @@ class CouponChoiceTests(TestCase):
         coupon_box = render_to_string('partials/coupon_form.html', {
             'user': self.user,
             'loyalty_card': self.card,
-            'coupon_choices': [Coupon.objects.get(kod=self.card.kod), coupon],
+            'coupon_choices': [reward, coupon],
         })
         self.assertIn('data-coupon-choice-open', coupon_box)
         modal = render_to_string('partials/coupon_choice_modal.html', {
-            'coupon_choices': [Coupon.objects.get(kod=self.card.kod), coupon],
+            'coupon_choices': [reward, coupon],
         })
         self.assertIn('id="couponChoiceDialog"', modal)
         self.assertIn('aria-modal="true"', modal)
@@ -70,7 +75,7 @@ class CouponChoiceTests(TestCase):
     def test_guest_gets_one_cart_button_then_code_entry(self):
         self.client.logout()
         coupon_box = render_to_string('partials/coupon_form.html', {'user': AnonymousUser()})
-        self.assertIn('Primijeni kupon ili karticu', coupon_box)
+        self.assertIn('Primijeni kupon', coupon_box)
         self.assertNotIn('Unesi kod', coupon_box)
         response = self.client.post(reverse('apply_coupon'), {'choose_reward': '1', 'next': 'cart'})
         self.assertEqual(response.status_code, 200)

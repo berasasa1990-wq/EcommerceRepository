@@ -594,7 +594,8 @@ class RegisterForm(forms.Form):
         email = self.cleaned_data['email'].strip().lower()
         if User.objects.filter(username__iexact=email).exists():
             raise forms.ValidationError('Korisnik s ovim emailom već postoji.')
-        if email_vec_registrovan(email, allow_manual_loyalty=True):
+        # Jedan email = jedan nalog (i kada je email na kartici izdatoj u radnji).
+        if email_vec_registrovan(email):
             raise forms.ValidationError('Korisnik s ovim emailom već postoji.')
         return email
 
@@ -606,7 +607,8 @@ class RegisterForm(forms.Form):
             local, _e164 = validiraj_ba_mobilni(raw, required=False)
         except ValueError as exc:
             raise forms.ValidationError(str(exc)) from exc
-        if local and telefon_vec_registrovan(local, allow_manual_loyalty=True):
+        # Jedan telefon = jedan nalog (i kada je broj na kartici izdatoj u radnji).
+        if local and telefon_vec_registrovan(local):
             raise forms.ValidationError('Ovaj broj telefona je već registrovan — isti telefon nije dozvoljen.')
         return local
 
@@ -640,8 +642,27 @@ class LoginForm(forms.Form):
     def __init__(self, *args, request=None, **kwargs):
         self.request = request
         self.user = None
+        self.activating = False
         super().__init__(*args, **kwargs)
         _configure_turnstile_field(self)
+
+    def _pending_activation_user(self, email, lozinka):
+        """Neaktivan nalog čiji je email potvrđen aktivacionim linkom u ovoj sesiji."""
+        from .account_verification import PENDING_ACTIVATION_SESSION_KEY, verification_token_generator
+        session = getattr(self.request, 'session', None)
+        pending = session.get(PENDING_ACTIVATION_SESSION_KEY) if session is not None else None
+        if not isinstance(pending, dict):
+            return None
+        user = User.objects.filter(pk=pending.get('uid'), is_active=False).first()
+        if (
+            user is None
+            or email not in {(user.email or '').lower(), (user.username or '').lower()}
+            or not user.has_usable_password()
+            or not user.check_password(lozinka)
+            or not verification_token_generator.check_token(user, pending.get('token') or '')
+        ):
+            return None
+        return user
 
     def clean(self):
         cleaned = super().clean()
@@ -662,6 +683,12 @@ class LoginForm(forms.Form):
             authenticated = authenticate(self.request, username=user.username, password=lozinka)
             if authenticated is not None:
                 matches.append(authenticated)
+        if not matches:
+            pending_user = self._pending_activation_user(email, lozinka)
+            if pending_user is not None:
+                self.user = pending_user
+                self.activating = True
+                return cleaned
         if len(matches) != 1:
             raise forms.ValidationError('Pogrešan email ili lozinka.')
         self.user = matches[0]
@@ -813,11 +840,7 @@ class ProfileForm(forms.Form):
             local, _e164 = validiraj_ba_mobilni(raw, required=False)
         except ValueError as exc:
             raise forms.ValidationError(str(exc)) from exc
-        if local and telefon_vec_registrovan(
-            local,
-            exclude_user_id=self.exclude_user_id,
-            allow_manual_loyalty=True,
-        ):
+        if local and telefon_vec_registrovan(local, exclude_user_id=self.exclude_user_id):
             raise forms.ValidationError(
                 'Ovaj broj telefona je već registrovan — isti telefon nije dozvoljen.'
             )
@@ -912,7 +935,8 @@ class StaffLoyaltyProfileForm(forms.Form):
             local, _e164 = validiraj_ba_mobilni(telefon)
         except ValueError as exc:
             raise forms.ValidationError(str(exc)) from exc
-        if telefon_na_rucnoj_loyalty(local, exclude_user_id=self.exclude_user_id):
+        from .loyalty import telefon_vec_registrovan
+        if telefon_vec_registrovan(local, exclude_user_id=self.exclude_user_id):
             raise forms.ValidationError(
                 'Ovaj broj telefona je već registrovan — isti telefon nije dozvoljen.'
             )

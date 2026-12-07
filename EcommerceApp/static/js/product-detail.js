@@ -578,7 +578,7 @@ document.addEventListener('DOMContentLoaded', () => {
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             form.dataset.buyNowTarget = event.submitter?.dataset.buyNow || '';
-            if (form.id === 'mainAddToCartForm' && !await chooseProductQuantity(form)) return;
+            // Glavno dugme dodaje odmah (količina 1), bez dijaloga za izbor količine.
             submitAddToCartForm(form);
         });
     });

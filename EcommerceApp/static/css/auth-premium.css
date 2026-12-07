@@ -1,0 +1,91 @@
+/* =====================================================================
+   Prijava, registracija i obnova lozinke — premium crno-zlatni izgled Moj Kluba.
+   Ograničeno na body.mk-auth; #auth-premium daje jačinu iznad
+   narandžaste teme dugmadi (site-orange-theme.css).
+   ===================================================================== */
+html:has(body.mk-auth) { background: #050505; }
+body.mk-auth,
+body.mk-auth main {
+    background:
+        radial-gradient(ellipse at 100% 0, rgba(212, 175, 55, .22), transparent 55%),
+        radial-gradient(ellipse at 0 70%, rgba(212, 175, 55, .12), transparent 50%),
+        #050505 !important;
+    background-attachment: fixed !important;
+}
+body.mk-auth #auth-premium { color: #fff; padding-top: 40px; }
+
+body.mk-auth #auth-premium .auth-card {
+    position: relative; overflow: hidden;
+    background: linear-gradient(160deg, #0b0b0b, #161616);
+    border: 1.5px solid rgba(212, 175, 55, .65);
+    border-radius: 24px;
+    padding: 32px 30px 28px;
+    box-shadow: 0 0 34px rgba(212, 175, 55, .28), inset 0 0 40px rgba(212, 175, 55, .06);
+}
+body.mk-auth #auth-premium .auth-card::before {
+    content: ""; position: absolute; top: -90px; right: -90px; width: 220px; height: 220px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(212, 175, 55, .22), transparent 70%);
+    pointer-events: none;
+}
+body.mk-auth #auth-premium .mk-auth-badge {
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px;
+    padding: 5px 12px; border-radius: 999px;
+    background: linear-gradient(180deg, #ecd38a, #d4af37); color: #111;
+    font-size: 11px; font-weight: 800; letter-spacing: .14em;
+}
+body.mk-auth #auth-premium .auth-card h1 {
+    color: #fff; font-size: 32px; font-weight: 900; font-style: italic; letter-spacing: -.01em;
+}
+body.mk-auth #auth-premium :is(.auth-lead, .seo-text-block, .seo-text-block p) { color: #e8e0cc; }
+body.mk-auth #auth-premium .mk-auth-gift {
+    display: flex; align-items: center; gap: 12px; margin: -8px 0 20px; padding: 12px 14px;
+    border: 1.5px solid rgba(212, 175, 55, .55); border-radius: 14px; background: rgba(212, 175, 55, .08);
+}
+body.mk-auth #auth-premium .mk-auth-gift b { flex: none; color: #d4af37; font-size: 22px; font-weight: 900; }
+body.mk-auth #auth-premium .mk-auth-gift span { color: #f5f0e3; font-size: 14px; font-weight: 600; line-height: 1.35; }
+body.mk-auth #auth-premium .auth-eyebrow {
+    display: inline-flex; width: max-content; margin-bottom: 14px; padding: 5px 12px; border-radius: 999px;
+    background: linear-gradient(180deg, #ecd38a, #d4af37); color: #111; font-size: 11px; font-weight: 800; letter-spacing: .14em;
+}
+body.mk-auth #auth-premium :is(.auth-field-help, .auth-note) { color: #a89a72; }
+body.mk-auth #auth-premium .form-group label { color: #ecd38a; font-weight: 700; }
+
+body.mk-auth #auth-premium .auth-form :is(input[type="email"], input[type="password"], input[type="text"], .form-input) {
+    background: #0b0b0b !important; color: #fff !important; -webkit-text-fill-color: #fff;
+    border: 1.5px solid #4a3f1f !important; border-radius: 12px; color-scheme: dark;
+}
+body.mk-auth #auth-premium .auth-form :is(input[type="email"], input[type="password"], input[type="text"], .form-input):focus {
+    border-color: #d4af37 !important; outline: 0; box-shadow: 0 0 0 3px rgba(212, 175, 55, .22) !important;
+}
+body.mk-auth #auth-premium .auth-form input::placeholder { color: #8a8170; -webkit-text-fill-color: #8a8170; }
+body.mk-auth #auth-premium .auth-form input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 40px #0b0b0b inset !important; -webkit-text-fill-color: #fff !important; caret-color: #fff;
+}
+body.mk-auth #auth-premium .form-group--error :is(input, .form-input) { border-color: #ff8a98 !important; }
+body.mk-auth #auth-premium .form-error { color: #ff8a98; }
+body.mk-auth #auth-premium .form-errors {
+    margin-bottom: 14px; padding: 10px 12px; border-radius: 12px;
+    background: rgba(255, 138, 152, .08); border: 1px solid rgba(255, 138, 152, .35);
+}
+
+html body.mk-auth #auth-premium :is(.auth-form button.btn-primary, a.btn-primary) {
+    min-height: 50px; border: 0 !important; border-radius: 14px !important;
+    background: linear-gradient(180deg, #ecd38a, #d4af37) !important; color: #111 !important;
+    font-size: 16px; font-weight: 800 !important; letter-spacing: .02em;
+    box-shadow: 0 0 22px rgba(212, 175, 55, .35) !important; cursor: pointer;
+}
+html body.mk-auth #auth-premium :is(.auth-form button.btn-primary, a.btn-primary):is(:hover, :focus-visible) {
+    background: linear-gradient(180deg, #f3dd9b, #ddb945) !important; color: #111 !important;
+    box-shadow: 0 0 28px rgba(212, 175, 55, .5) !important;
+}
+
+body.mk-auth #auth-premium .auth-switch { color: #c9c0aa; }
+body.mk-auth #auth-premium .auth-switch a { color: #ecd38a; font-weight: 700; }
+body.mk-auth #auth-premium .auth-switch a:hover { color: #fff; }
+
+@media (max-width: 1024px) {
+    body.mk-auth #auth-premium { padding: 18px 12px 32px; }
+    body.mk-auth #auth-premium .auth-card { padding: 24px 18px 22px; border-radius: 20px; }
+    body.mk-auth #auth-premium .auth-card h1 { font-size: 28px; }
+}
+html body.mk-auth #auth-premium a.btn-primary { text-decoration: none !important; }

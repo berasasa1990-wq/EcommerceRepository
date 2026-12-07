@@ -4481,6 +4481,8 @@ class LoyaltyCard(models.Model):
     barkod = models.CharField(max_length=20, unique=True, verbose_name='Barkod')
     nivo = models.CharField(max_length=20, choices=Nivo.choices, default=Nivo.BRONZA)
     ukupna_potrosnja = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'))
+    poeni_resetovani_at = models.DateTimeField(null=True, blank=True, editable=False)
+    datum_rodjenja = models.DateField(null=True, blank=True, verbose_name='Datum rođenja')
     kreirana = models.DateTimeField(auto_now_add=True)
     azurirana = models.DateTimeField(auto_now=True)
 
@@ -4559,6 +4561,8 @@ class LoyaltyPurchase(models.Model):
 
 
 class Coupon(models.Model):
+    CLUB_VALIDITY = timedelta(days=30)
+
     class Vrsta(models.TextChoices):
         POSTOTAK = 'postotak', 'Postotak'
         IZNOS = 'iznos', 'Iznos u KM'
@@ -4590,12 +4594,38 @@ class Coupon(models.Model):
         verbose_name='Automatski (loyalty)',
         help_text='Kreiran i ažuriran iz loyalty kartice.',
     )
+    club_stars_cost = models.PositiveIntegerField(default=0, editable=False)
+    club_offer = models.ForeignKey(
+        'MojKlubPlusPonuda', null=True, blank=True, editable=False,
+        on_delete=models.PROTECT, related_name='kuponi',
+    )
+    club_payment = models.OneToOneField(
+        'CardPayment', null=True, blank=True, editable=False,
+        on_delete=models.PROTECT, related_name='club_coupon',
+    )
     minimum = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
     kreiran = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = 'Kupon'
         verbose_name_plural = 'Kuponi'
+
+    @classmethod
+    def club_activation_cutoff(cls):
+        return timezone.now() - cls.CLUB_VALIDITY
+
+    @property
+    def club_vrijedi_do(self):
+        if self.club_stars_cost and self.kreiran:
+            return self.kreiran + self.CLUB_VALIDITY
+        return None
+
+    @property
+    def club_dana_preostalo(self):
+        end = self.club_vrijedi_do
+        if not end:
+            return None
+        return max(0, (timezone.localdate(end) - timezone.localdate()).days)
 
     @property
     def viber_vrijedi_do(self):
@@ -4609,6 +4639,136 @@ class Coupon(models.Model):
         if self.vrsta == self.Vrsta.IZNOS:
             return f'{self.kod} — {self.iznos} KM'
         return f'{self.kod} — {self.postotak}%'
+
+
+def _moj_klub_default_kuponi():
+    return [{'percent': 5, 'cost': 150}, {'percent': 10, 'cost': 250}, {'percent': 15, 'cost': 500}]
+
+
+class MojKlubPostavke(models.Model):
+    """Podešavanja Moj Klub sistema (jedan red)."""
+    rodjendan_zvjezdice = models.PositiveIntegerField(default=0, verbose_name='Zvjezdice za rođendan')
+    registracija_zvjezdice = models.PositiveIntegerField(default=50, verbose_name='Zvjezdice za registraciju')
+    prag_plus = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('300'), verbose_name='Nivo bodova za PLUS')
+    stopa_start = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal('1'), verbose_name='START zvjezdica po 1 KM')
+    stopa_plus = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal('1.5'), verbose_name='PLUS zvjezdica po 1 KM')
+    kuponi = models.JSONField(default=_moj_klub_default_kuponi, verbose_name='Kuponi (% i cijena u zvjezdicama)')
+    plus_besplatna_dostava_od = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal('200'),
+        verbose_name='PLUS: besplatna dostava preko (KM)',
+    )
+    azurirano = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Moj Klub postavke'
+        verbose_name_plural = 'Moj Klub postavke'
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @property
+    def rewards(self):
+        """{postotak: cijena} sortirano po postotku."""
+        return {int(row['percent']): int(row['cost']) for row in sorted(self.kuponi, key=lambda row: int(row['percent']))}
+
+
+class MojKlubPlusPonuda(models.Model):
+    """Pogodnost samo za PLUS članove: popust ili besplatna dostava za (sniženu) cijenu u zvjezdicama."""
+    class Vrsta(models.TextChoices):
+        POPUST = 'popust', 'Popust (%)'
+        DOSTAVA = 'dostava', 'Besplatna dostava'
+
+    naziv = models.CharField(max_length=80)
+    vrsta = models.CharField(max_length=10, choices=Vrsta.choices, default=Vrsta.POPUST)
+    postotak = models.PositiveSmallIntegerField()
+    zvjezdice = models.PositiveIntegerField(verbose_name='Cijena u zvjezdicama')
+    redovna_zvjezdice = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name='Redovna cijena (★)',
+        help_text='Prazno = cijena istog % kupona iz postavki.',
+    )
+    clanovi = models.ManyToManyField(
+        LoyaltyCard, blank=True, related_name='plus_ponude',
+        verbose_name='Samo za članove', help_text='Prazno = svi PLUS članovi.',
+    )
+    pocetak = models.DateTimeField(default=timezone.now)
+    trajanje_dana = models.PositiveSmallIntegerField(default=7)
+    vrijedi_do = models.DateField(null=True, blank=True, verbose_name='Važi do (uključivo)')
+    aktivna = models.BooleanField(default=True)
+    kreirana = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Moj Klub PLUS ponuda'
+        verbose_name_plural = 'Moj Klub PLUS ponude'
+        ordering = ['-pocetak', '-pk']
+
+    @property
+    def kraj(self):
+        if self.vrijedi_do:
+            from datetime import datetime, time
+            return timezone.make_aware(datetime.combine(self.vrijedi_do + timedelta(days=1), time.min))
+        return self.pocetak + timedelta(days=self.trajanje_dana)
+
+    @property
+    def u_toku(self):
+        now = timezone.now()
+        return self.aktivna and self.pocetak <= now < self.kraj
+
+    @property
+    def je_dostava(self):
+        return self.vrsta == self.Vrsta.DOSTAVA
+
+    def __str__(self):
+        if self.je_dostava:
+            return f'{self.naziv} — besplatna dostava za {self.zvjezdice} ★'
+        return f'{self.naziv} — {self.postotak}% za {self.zvjezdice} ★'
+
+
+class MojKlubBonus(models.Model):
+    """Dodijeljene zvjezdice van kupovine (npr. rođendan) — iznos se pamti u trenutku dodjele."""
+    class Vrsta(models.TextChoices):
+        RODJENDAN = 'rodjendan', 'Rođendanski poklon'
+        REGISTRACIJA = 'registracija', 'Poklon za učlanjenje'
+        RUCNO = 'rucno', 'Dodjela'
+
+    kartica = models.ForeignKey(LoyaltyCard, on_delete=models.CASCADE, related_name='club_bonusi')
+    vrsta = models.CharField(max_length=20, choices=Vrsta.choices)
+    godina = models.PositiveSmallIntegerField()
+    zvjezdice = models.IntegerField(help_text='Negativno = oduzete zvjezdice (samo ručna korekcija).')
+    nivo_bodovi = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal('0'),
+        help_text='Ručna korekcija Nivo bodova (+/−); ne mijenja zvjezdice.',
+    )
+    opis = models.CharField(max_length=120, blank=True)
+    kreiran = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = 'Moj Klub bonus'
+        verbose_name_plural = 'Moj Klub bonusi'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['kartica', 'vrsta', 'godina'], name='moj_klub_bonus_once_per_year',
+                condition=models.Q(vrsta__in=['rodjendan', 'registracija']),
+            ),
+        ]
+
+
+class MojKlubDnevnik(models.Model):
+    """Dnevnik aktivnosti Moj Klub programa (admin promjene, dodjele, evidencije, aktivacije)."""
+    kreiran = models.DateTimeField(default=timezone.now, db_index=True)
+    korisnik = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+    )
+    tekst = models.CharField(max_length=300)
+
+    class Meta:
+        verbose_name = 'Moj Klub dnevnik'
+        verbose_name_plural = 'Moj Klub dnevnik'
+        ordering = ['-kreiran', '-pk']
+
+    def __str__(self):
+        return self.tekst
 
 
 class UserProfile(models.Model):
@@ -4713,6 +4873,7 @@ class Order(models.Model):
         verbose_name='Magacin lager',
     )
     kreirana = models.DateTimeField(auto_now_add=True)
+    club_realized_at = models.DateTimeField(null=True, blank=True, editable=False)
     odstampana = models.BooleanField(
         default=False,
         db_index=True,
@@ -4840,6 +5001,15 @@ class Order(models.Model):
             )
             seq = int(last) + 1 if last and str(last).isdigit() else 1
             self.broj = f'{seq:05d}' if seq > 9999 else f'{seq:04d}'
+        update_fields = kwargs.get('update_fields')
+        if (
+            self.status == self.Status.ZAVRSENA
+            and not self.club_realized_at
+            and (update_fields is None or 'status' in update_fields)
+        ):
+            self.club_realized_at = timezone.now()
+            if update_fields is not None:
+                kwargs['update_fields'] = {*update_fields, 'club_realized_at'}
         super().save(*args, **kwargs)
 
     @property

@@ -31,7 +31,7 @@ from django.utils.html import escape, mark_safe, strip_tags
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode, url_has_allowed_host_and_scheme
 from django.utils.encoding import force_bytes, force_str
 from .account_verification import (
-    VerificationEmailError, send_verification_email, verification_token_generator,
+    PENDING_ACTIVATION_SESSION_KEY, VerificationEmailError, send_verification_email, verification_token_generator,
 )
 from django.core.mail import send_mail
 from django.template.loader import render_to_string
@@ -46,7 +46,6 @@ from .category_visibility import filter_categories_with_products, get_category_i
 from .loyalty import (
     azuriraj_loyalty_nakon_narudzbe,
     izdaj_loyalty_karticu,
-    kreiraj_loyalty_karticu,
     loyalty_kontekst,
     osiguraj_loyalty_karticu,
     validiraj_kupon,
@@ -4542,16 +4541,15 @@ def _coupon_choices(request):
     eligible = Q(pk__in=viber_claims, vlasnik__isnull=True, viber_dodjela__isnull=False)
     if request.user.is_authenticated:
         eligible |= Q(vlasnik=request.user)
-        card = _loyalty_za_kupon(request)
-        if card:
-            eligible |= Q(loyalty_kartica=card)
-    candidates = Coupon.objects.filter(eligible, aktivan=True).exclude(
+    candidates = Coupon.objects.filter(
+        eligible, aktivan=True, automatski=False, loyalty_kartica__isnull=True,
+    ).exclude(
         viber_dodjela__isnull=False, kreiran__lte=ViberKuponDodjela.granica_izdavanja(),
     ).order_by('automatski', '-kreiran')
     choices = []
     seen_ids = set()
     for candidate in candidates:
-        coupon, error = validiraj_kupon(candidate.kod, request.user, viber_claims=viber_claims)
+        coupon, error = validiraj_kupon(candidate.kod, request.user, viber_claims=viber_claims, webshop=True)
         if not error and coupon and coupon.pk not in seen_ids:
             choices.append(coupon)
             seen_ids.add(coupon.pk)
@@ -4559,6 +4557,8 @@ def _coupon_choices(request):
 
 
 def _cart_context(request, cart):
+    from .moj_klub import club_enabled, club_status
+
     loyalty_card = _loyalty_za_kupon(request)
     cart_items = list(cart)
     summary = cart.sazetak(user=request.user)
@@ -4568,6 +4568,7 @@ def _cart_context(request, cart):
         from .pricing import annotate_cart_coupon_prices
         coupon, _ = validiraj_kupon(
             applied_code, request.user, viber_claims=request.session.get(Cart.VIBER_COUPON_CLAIMS_KEY, ()),
+            webshop=True,
         )
         applied_coupon = coupon
         annotate_cart_coupon_prices(cart_items, coupon)
@@ -4581,24 +4582,7 @@ def _cart_context(request, cart):
             slug, brand = product_labels.get(item['product_id'], ('', ''))
             item['slug'] = item.get('slug') or slug
             item['brand'] = brand or ''
-    loyalty = None
-    loyalty_progress = 0
-    if loyalty_card is not None:
-        loyalty = loyalty_kontekst(loyalty_card)
-        spend = loyalty_card.ukupna_potrosnja or Decimal('0')
-        nxt = loyalty.get('next_tier') or {}
-        tier = loyalty.get('tier') or {}
-        end = nxt.get('od')
-        start = tier.get('od')
-        if end is not None:
-            span = Decimal(str(end)) - Decimal(str(start or 0))
-            done = spend - Decimal(str(start or 0))
-            if span > 0:
-                loyalty_progress = int(max(0, min(100, (done / span) * 100)))
-            else:
-                loyalty_progress = 100
-        else:
-            loyalty_progress = 100
+    club = club_status(loyalty_card) if loyalty_card and club_enabled(request.user) else None
     return {
         'cart': cart,
         'cart_items': cart_items,
@@ -4611,8 +4595,11 @@ def _cart_context(request, cart):
         'applied_coupon': applied_coupon,
         'coupon_choices': _coupon_choices(request) if not applied_code else [],
         'loyalty_card': loyalty_card,
-        'loyalty': loyalty,
-        'loyalty_progress': loyalty_progress,
+        'club': club,
+        'club_stars_after': (
+            club['stars'] + summary['club_stars_estimate']
+            if club and summary.get('club_stars_estimate') else None
+        ),
     }
 
 
@@ -4707,6 +4694,7 @@ def apply_coupon(request):
         coupon, error = validiraj_kupon(
             kod, request.user, subtotal=subtotal,
             viber_claims=request.session.get(Cart.VIBER_COUPON_CLAIMS_KEY, ()),
+            webshop=True,
         )
         if error:
             messages.error(request, error)
@@ -4715,9 +4703,7 @@ def apply_coupon(request):
         else:
             cart.set_coupon_code(coupon.kod)
             cart.mark_coupon_keep_after_apply()
-            if coupon.vrsta == Coupon.Vrsta.DOSTAVA:
-                messages.success(request, 'Kupon primijenjen — besplatna dostava.')
-            elif coupon.vrsta == Coupon.Vrsta.IZNOS:
+            if coupon.vrsta == Coupon.Vrsta.IZNOS:
                 discount = min(coupon.iznos or Decimal('0.00'), eligible_total) if cart_items else coupon.iznos
                 messages.success(request, f'Kupon primijenjen — {discount} KM popusta.')
             elif coupon.automatski or coupon.loyalty_kartica_id:
@@ -4897,6 +4883,15 @@ def checkout(request):
             try:
                 with transaction.atomic():
                     from .views_magacin import _save_warehouse_customer
+                    club_coupon = None
+                    if summary.get('club_coupon_id'):
+                        club_coupon = Coupon.objects.select_for_update().filter(
+                            pk=summary['club_coupon_id'], kod=summary['kupon_kod'],
+                            aktivan=True, club_payment__isnull=True, vlasnik_id=request.user.pk,
+                            club_stars_cost__gt=0, kreiran__gt=Coupon.club_activation_cutoff(),
+                        ).first()
+                        if club_coupon is None:
+                            raise MagacinError('Moj Klub kupon više nije dostupan. Provjerite korpu.')
                     if not is_card:
                         _save_warehouse_customer(
                             ime=form.cleaned_data['ime_prezime'], telefon=form.cleaned_data['telefon'],
@@ -5029,8 +5024,14 @@ def checkout(request):
                             'meta': {key: request.META.get(key, '') for key in ('REMOTE_ADDR', 'HTTP_USER_AGENT', 'HTTP_X_FORWARDED_FOR')},
                             'cookies': {key: request.COOKIES.get(key, '') for key in ('_fbp', '_fbc')},
                         })
+                        if club_coupon:
+                            club_coupon.club_payment = payment
+                            club_coupon.save(update_fields=['club_payment'])
                     else:
                         reserve_web_order_stock(order)
+                        if club_coupon:
+                            club_coupon.aktivan = False
+                            club_coupon.save(update_fields=['aktivan'])
             except MagacinError as exc:
                 messages.error(request, str(exc))
                 return redirect('cart')
@@ -5275,7 +5276,7 @@ def register(request):
                             telefon=form.cleaned_data.get('telefon', ''),
                         )
                         Order.objects.filter(email__iexact=email, korisnik__isnull=True).update(korisnik=user)
-                        kreiraj_loyalty_karticu(user)
+                        # Moj Klub članstvo (kartica) nastaje tek potvrdom emaila — vidi activate().
                         send_verification_email(request, user)
                 except VerificationEmailError:
                     logger.warning("Registration verification email delivery failed")
@@ -5287,13 +5288,8 @@ def register(request):
                     logger.info("Register: sync_korisnik za novog korisnika %s", email)
                     sync_korisnik(user)
 
-                    from .live_visitor_offer import (
-                        claim_registration_invite_reward,
-                        mark_loyalty_popup_registration_pending,
-                    )
-                    if (request.POST.get('loyalty_popup') or '').strip() == '1':
-                        mark_loyalty_popup_registration_pending(request)
-                    reg_reward = claim_registration_invite_reward(request, user)
+                    # Registracija više ne daje kupon od 10% — novi član dobija
+                    # Moj Klub zvjezdice (MojKlubPostavke.registracija_zvjezdice) potvrdom emaila.
 
                     try:
                         from .cart_tracking import get_cart_session_key
@@ -5338,13 +5334,25 @@ def activate(request, uidb64, token):
         user = None
 
     if user is not None and not user.is_active and verification_token_generator.check_token(user, token):
-        user.is_active = True
-        user.save(update_fields=['is_active'])
-        messages.success(request, 'Vaš nalog je aktiviran! Sada se možete prijaviti.')
-        return redirect('login')
+        # Link samo potvrđuje email: nalog se aktivira tek prijavom emailom i lozinkom (vidi login_view).
+        request.session[PENDING_ACTIVATION_SESSION_KEY] = {'uid': user.pk, 'token': token}
+        messages.success(
+            request,
+            'Email je potvrđen. Prijavite se svojim emailom i lozinkom da aktivirate nalog.',
+        )
+        return redirect(f"{reverse('login')}?{urlencode({'email': user.email})}")
     else:
         messages.error(request, 'Aktivacioni link je nevažeći ili je istekao.')
         return redirect('register')
+
+
+def _activate_pending_account(user):
+    """Aktivacija nakon prijave preko aktivacionog linka: nalog + Moj Klub poklon."""
+    user.is_active = True
+    user.save(update_fields=['is_active'])
+    # Aktivacijom naloga kupac postaje član Moj Klub.
+    from .moj_klub import grant_registration_bonus
+    return grant_registration_bonus(osiguraj_loyalty_karticu(user))
 
 
 @never_cache
@@ -5353,7 +5361,7 @@ def login_view(request):
         return redirect('account')
 
     next_url = request.GET.get('next', '') or request.POST.get('next', '')
-    form = LoginForm(request=request)
+    form = LoginForm(request=request, initial={'email': request.GET.get('email', '')[:254]})
     if request.method == 'POST':
         form = LoginForm(request.POST, request=request)
         if form.is_valid():
@@ -5362,6 +5370,10 @@ def login_view(request):
             if secret and getattr(settings, 'TURNSTILE_SITE_KEY', '') and not verify_turnstile(token, request):
                 form.add_error(None, 'Turnstile provjera nije uspjela. Molimo pokušajte ponovo.')
             else:
+                activation_bonus = None
+                if form.activating:
+                    activation_bonus = _activate_pending_account(form.user)
+                    request.session.pop(PENDING_ACTIVATION_SESSION_KEY, None)
                 login(request, form.user)
                 request.session.modified = True
                 Order.objects.filter(
@@ -5371,7 +5383,10 @@ def login_view(request):
                 osiguraj_loyalty_karticu(form.user)
                 from .live_visitor_offer import get_active_registration_reward_coupon
                 reg_coupon = get_active_registration_reward_coupon(form.user)
-                if reg_coupon:
+                if form.activating:
+                    gift = f' Na poklon ste dobili {activation_bonus.zvjezdice} ★.' if activation_bonus else ''
+                    messages.success(request, f'Vaš nalog je aktiviran i postali ste član Moj Klub!{gift}')
+                elif reg_coupon:
                     pct = reg_coupon.postotak
                     pct_label = int(pct) if pct == int(pct) else pct
                     messages.success(
@@ -5418,14 +5433,6 @@ _ACCOUNT_SECTIONS = frozenset({
     'postavke',
 })
 
-_LOYALTY_TIER_EN = {
-    'bronza': 'BRONZE',
-    'srebrna': 'SILVER',
-    'zlatna': 'GOLD',
-    'platinum': 'PLATINUM',
-}
-
-
 def _account_section_from_post(request):
     section = (request.POST.get('account_section') or 'postavke').strip()
     if section not in _ACCOUNT_SECTIONS:
@@ -5471,36 +5478,22 @@ def _account_recently_viewed(request, limit=10):
     return [by_id[pk] for pk in ids if pk in by_id]
 
 
-def _account_dashboard_extras(request, *, orders, loyalty, loyalty_card, profil):
-    spend = loyalty_card.ukupna_potrosnja or Decimal('0')
-    tier = loyalty.get('tier') or {}
-    next_tier = loyalty.get('next_tier')
-    cap = tier.get('do') if next_tier else spend
-    if cap in (None, Decimal('0')) and next_tier:
-        cap = next_tier.get('od')
-    if cap:
-        progress_pct = int(min(100, max(0, (spend / cap) * 100)))
-    else:
-        progress_pct = 100
+def _account_dashboard_extras(request, *, orders, profil):
     coupons = list(
         Coupon.objects.filter(
-            Q(vlasnik=request.user) | Q(loyalty_kartica=loyalty_card),
-            aktivan=True,
-        ).exclude(
+            vlasnik=request.user, aktivan=True, automatski=False,
+        ).exclude(vrsta=Coupon.Vrsta.DOSTAVA, club_stars_cost=0).exclude(
             viber_dodjela__isnull=False, kreiran__lte=ViberKuponDodjela.granica_izdavanja(),
+        ).exclude(
+            club_stars_cost__gt=0, kreiran__lte=Coupon.club_activation_cutoff(),
         ).order_by('automatski', '-kreiran')
     )
     closed = {Order.Status.ZAVRSENA, Order.Status.OTKAZANA}
     return {
-        'orders_recent': orders[:5],
         'orders_count': len(orders),
         'active_orders_count': sum(1 for order in orders if order.status not in closed),
         'coupons': coupons,
         'coupons_count': len(coupons),
-        'loyalty_spend': spend,
-        'loyalty_cap': cap,
-        'loyalty_progress_pct': progress_pct,
-        'loyalty_tier_en': _LOYALTY_TIER_EN.get(tier.get('nivo'), (tier.get('label') or '').upper()),
         'recommended_products': _home_featured_products(request),
         'recently_viewed_products': _account_recently_viewed(request),
         'home_trust_items': _home_trust_items(),
@@ -5512,6 +5505,67 @@ def _account_dashboard_extras(request, *, orders, loyalty, loyalty_card, profil)
 @login_required(login_url='login')
 def account(request):
     from .loyalty import ba_mobile_local
+    from .models import MojKlubPostavke
+    from .moj_klub import activate_club_reward, club_enabled, club_status
+
+    if request.method == 'POST' and request.POST.get('action') in {'activate_club_reward', 'activate_plus_offer'} \
+            and not club_enabled(request.user):
+        messages.error(request, 'Moj Klub trenutno nije dostupan.')
+        return redirect('account')
+
+    if request.method == 'POST' and request.POST.get('action') == 'activate_club_reward':
+        return_to = request.POST.get('return_to')
+        from_cart = return_to in {'cart', 'checkout'}
+        card = osiguraj_loyalty_karticu(request.user)
+        try:
+            percent = int(request.POST.get('percent', ''))
+        except ValueError:
+            percent = 0
+        try:
+            reward = activate_club_reward(card, percent)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, 'Moj Klub kupon je aktiviran i dostupan u korpi.')
+            if from_cart:
+                cart = Cart(request)
+                cart.set_coupon_code(reward.kod)
+                cart.mark_coupon_keep_after_apply()
+        return redirect(return_to if from_cart else 'account')
+
+    if request.method == 'POST' and request.POST.get('action') == 'activate_plus_offer':
+        from .moj_klub import activate_plus_offer
+        card = osiguraj_loyalty_karticu(request.user)
+        try:
+            offer_id = int(request.POST.get('offer', ''))
+        except ValueError:
+            offer_id = 0
+        try:
+            activate_plus_offer(card, offer_id)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, 'PLUS ponuda je aktivirana — kupon je dostupan u korpi.')
+        return redirect('account')
+
+    if request.method == 'POST' and request.POST.get('action') == 'club_birthday':
+        from datetime import date as _date
+        card = osiguraj_loyalty_karticu(request.user)
+        if card.datum_rodjenja:
+            messages.error(request, 'Datum rođenja je već upisan. Za ispravku se obratite prodavnici.')
+        else:
+            try:
+                birthday = _date.fromisoformat(request.POST.get('datum_rodjenja', ''))
+            except ValueError:
+                birthday = None
+            today = timezone.localdate()
+            if not birthday or birthday > today or birthday.year < today.year - 110:
+                messages.error(request, 'Unesite ispravan datum rođenja.')
+            else:
+                card.datum_rodjenja = birthday
+                card.save(update_fields=['datum_rodjenja', 'azurirana'])
+                messages.success(request, 'Datum rođenja je sačuvan. Na rođendan vas čeka poklon u zvjezdicama!')
+        return redirect('account')
 
     profil, _ = UserProfile.objects.get_or_create(user=request.user)
     profile_form = ProfileForm(initial={
@@ -5564,18 +5618,12 @@ def account(request):
         account_initial_section = _account_section_from_post(request)
         profile_form = ProfileForm(request.POST, exclude_user_id=request.user.pk)
         if profile_form.is_valid():
-            from .loyalty import email_vec_registrovan, rucni_loyalty_nalog
+            from .loyalty import email_vec_registrovan
 
             email = profile_form.cleaned_data['email'].strip().lower()
-            email_taken = email_vec_registrovan(
-                email,
-                exclude_user_id=request.user.pk,
-                allow_manual_loyalty=True,
-            )
-            username_taken = any(
-                not rucni_loyalty_nalog(other)
-                for other in User.objects.filter(username__iexact=email).exclude(pk=request.user.pk)
-            )
+            # Jedan email = jedan nalog (bez izuzetka za kartice izdate u radnji).
+            email_taken = email_vec_registrovan(email, exclude_user_id=request.user.pk)
+            username_taken = User.objects.filter(username__iexact=email).exclude(pk=request.user.pk).exists()
             if email_taken or username_taken:
                 messages.error(request, 'Email je već u upotrebi.')
             else:
@@ -5606,6 +5654,12 @@ def account(request):
 
     loyalty_card = osiguraj_loyalty_karticu(request.user)
     loyalty = loyalty_kontekst(loyalty_card)
+    purchase_history = [{'date': order.kreirana, 'order': order} for order in orders]
+    purchase_history.extend(
+        {'date': purchase.kreirano, 'purchase': purchase}
+        for purchase in loyalty_card.evidentirane_kupovine.only('kreirano', 'iznos').order_by('-kreirano', '-pk')
+    )
+    purchase_history.sort(key=lambda entry: entry['date'], reverse=True)
     cardholder_name = (
         request.user.get_full_name().strip()
         or request.user.first_name
@@ -5615,11 +5669,21 @@ def account(request):
         (request.user.get_full_name() or request.user.first_name or '').strip()
         or cardholder_name
     )
+    from .moj_klub import club_account_ui
+    club = club_status(loyalty_card)
+    club_settings_row = MojKlubPostavke.load()
+    free_shipping_from = SiteSettings.load().besplatna_dostava_od
     context = {
         **_base_context(),
         'profile_form': profile_form,
         'orders': orders,
+        'purchase_history': purchase_history,
+        'account_purchase_count': len(purchase_history),
         'loyalty': loyalty,
+        'club': club,
+        'club_settings': club_settings_row,
+        'free_shipping_from': free_shipping_from,
+        'club_ui': club_account_ui(club, settings_row=club_settings_row, free_shipping_from=free_shipping_from),
         'cardholder_name': cardholder_name,
         'welcome_name': welcome_name,
         'account_stock_notices': request.user.stock_notifies.filter(notified_at__isnull=True).select_related('product'),
@@ -5629,8 +5693,6 @@ def account(request):
         **_account_dashboard_extras(
             request,
             orders=orders,
-            loyalty=loyalty,
-            loyalty_card=loyalty_card,
             profil=profil,
         ),
     }
@@ -7332,7 +7394,9 @@ def staff_activate_user(request):
     else:
         target.is_active = True
         target.save(update_fields=['is_active'])
-        msg = f'Nalog {target.email or target.username} je aktiviran. Kupac se sada može prijaviti.'
+        from .moj_klub import grant_registration_bonus
+        grant_registration_bonus(osiguraj_loyalty_karticu(target))
+        msg = f'Nalog {target.email or target.username} je aktiviran i kupac je član Moj Klub. Kupac se sada može prijaviti.'
         if is_ajax:
             return JsonResponse({
                 'ok': True,
@@ -8717,9 +8781,12 @@ def staff_post_product_olx(request, slug):
 @login_required(login_url='login')
 @user_passes_test(_staff_required)
 def staff_loyalty_system(request):
+    if (request.GET.get('tab') or '').strip().lower() in MOJ_KLUB_ADMIN_TABS:
+        return staff_moj_klub_settings(request)
     from decimal import InvalidOperation
     from django.urls import reverse
     from .loyalty import (
+        LOYALTY_TIERS,
         azuriraj_loyalty_karticu,
         clear_pending_open_card_otp,
         format_ba_int,
@@ -8778,9 +8845,11 @@ def staff_loyalty_system(request):
         else:
             target.is_active = True
             target.save(update_fields=['is_active'])
+            from .moj_klub import grant_registration_bonus
+            grant_registration_bonus(osiguraj_loyalty_karticu(target))
             messages.success(
                 request,
-                f'Nalog {target.email or target.username} je aktiviran. Kupac se sada može prijaviti.',
+                f'Nalog {target.email or target.username} je aktiviran i kupac je član Moj Klub. Kupac se sada može prijaviti.',
             )
         q = (request.POST.get('q') or request.GET.get('q') or '').strip()
         if q:
@@ -8828,8 +8897,33 @@ def staff_loyalty_system(request):
         def _open_json(payload, status=200):
             return JsonResponse(payload, status=status)
 
+        if 'ime_prezime' in request.POST:
+            full_name = (request.POST.get('ime_prezime') or '').split(maxsplit=1)
+            if len(full_name) != 2:
+                error = 'Unesite ime i prezime.'
+                if wants_json:
+                    return _open_json({'ok': False, 'error': error}, 400)
+                messages.error(request, error)
+                return redirect(loyalty_desk_url(request.path, extra={'novi': '1'}))
+            ime, prezime = full_name
+            creating = True
+
         if creating:
+            from django.core.exceptions import ValidationError
+            from django.core.validators import validate_email
             from .loyalty import pronadji_loyalty_karticu_po_telefonu, validiraj_loyalty_telefon
+            email = (request.POST.get('email') or '').strip()
+            if email:
+                try:
+                    validate_email(email)
+                    if len(email) > 254:
+                        raise ValidationError('Neispravna e-mail adresa.')
+                except ValidationError:
+                    error = 'Unesite ispravnu e-mail adresu.'
+                    if wants_json:
+                        return _open_json({'ok': False, 'error': error}, 400)
+                    messages.error(request, error)
+                    return redirect(loyalty_desk_url(request.path, extra={'novi': '1'}))
             try:
                 phone, _e164 = validiraj_loyalty_telefon(phone, strani=strani)
             except ValueError as exc:
@@ -8848,7 +8942,7 @@ def staff_loyalty_system(request):
                 return redirect(dest)
             else:
                 try:
-                    card, user = izdaj_loyalty_karticu(ime, prezime, phone, strani=strani)
+                    card, user = izdaj_loyalty_karticu(ime, prezime, phone, email, strani=strani)
                     sync_korisnik(user)
                 except ValueError as exc:
                     messages.error(request, str(exc))
@@ -8931,7 +9025,8 @@ def staff_loyalty_system(request):
         clear_pending_open_card_otp(request)
         return redirect(request.path)
 
-    q = (request.GET.get('q') or '').strip()
+    q = ' '.join((request.GET.get('q') or '').split())
+    search_query = q.replace(' ', '') if q.replace(' ', '').isdigit() else q
     search_mode = (request.GET.get('mode') or 'code').strip().lower()
     if search_mode not in {'code', 'name', 'any'}:
         search_mode = 'code'
@@ -8950,13 +9045,15 @@ def staff_loyalty_system(request):
     searched = bool(q)
 
     if q:
-        cards = search_loyalty_cards(q, limit=30, mode=search_mode)
+        cards = search_loyalty_cards(
+            search_query, limit=30, mode=search_mode, compact_names=request.GET.get('results') == '1',
+        )
         if search_nivo:
             cards = [card for card in cards if card.nivo == search_nivo]
 
         if cards:
             only = cards[0]
-            if len(cards) == 1 and request.method == 'GET':
+            if len(cards) == 1 and request.method == 'GET' and request.GET.get('results') != '1':
                 return redirect(loyalty_member_url(only.kod))
             selected_card = None
         if False:
@@ -9290,6 +9387,13 @@ def staff_loyalty_system(request):
         card.desk_points = int(card.ukupna_potrosnja or 0)
         card.desk_points_fmt = format_ba_int(card.desk_points)
         card.desk_spend_fmt = format_ba_money(card.ukupna_potrosnja)
+    if table_cards:
+        from .moj_klub import club_members
+
+        club_by_card = club_members(table_cards)
+        for card in table_cards:
+            card.club = club_by_card.get(card.pk)
+            card.club_stars_fmt = format_ba_money(card.club['stars']) if card.club else '0,00'
     pending_open = get_pending_open_card_otp(request)
     if pending_open:
         import time as _time
@@ -9320,15 +9424,29 @@ def staff_loyalty_system(request):
             'channel_label': 'WhatsApp' if channel == 'whatsapp' else 'Viber',
         }
     page_items = loyalty_page_items(table_page) if table_page else []
-    desk_tab = (request.GET.get('tab') or 'pretraga').strip().lower()
-    if request.GET.get('novi') == '1':
-        desk_tab = 'novi'
-    if desk_tab not in {'pretraga', 'novi'}:
-        desk_tab = 'pretraga'
+    desk_tab = (request.GET.get('tab') or 'pregled').strip().lower()
+    if desk_tab not in {'pregled', 'kupovine'}:
+        # "Pretraga" je prozor Moj Klub Evidencija u Pregledu; "Izdavanje kartice" ne postoji —
+        # kupac postaje član čim se registruje na sajtu.
+        desk_tab = 'pregled'
+    evidencija_open = desk_tab == 'pregled' and (searched or bool(q))
+    club_overview_data = None
+    # Pretraga u prozoru Evidencija dohvata samo rezultate — bez računanja pregleda.
+    if desk_tab == 'pregled' and request.headers.get('X-Loyalty-Partial') != '1':
+        from .models import MojKlubDnevnik
+        from .moj_klub import club_overview
+        club_overview_data = club_overview()
+        club_overview_data['log'] = list(MojKlubDnevnik.objects.all()[:6])
+    ledger_query = (request.GET.get('kartica') or '').strip()[:40]
     desk_ledger = {}
+    if desk_tab == 'kupovine':
+        desk_ledger = loyalty_desk_purchase_ledger(
+            request.GET.get('godina'), request.GET.get('page'), card_query=ledger_query,
+        )
+        displayed = desk_ledger['page'].object_list
+        desk_ledger['displayed_count'] = len(displayed)
+        desk_ledger['displayed_total'] = format_ba_money(sum(row['amount'] for row in displayed))
     raw_phone = ''
-    if desk_tab == 'novi':
-        raw_phone = request.GET.get('tel') or request.session.get('loyalty_new_phone') or ''
     phone_local = loyalty_phone_local_display(raw_phone)
     open_step = 3 if (request.GET.get('opened') == '1' and selected_card) else (
         2 if pending_open else 1
@@ -9357,6 +9475,10 @@ def staff_loyalty_system(request):
         'desk_tab': desk_tab,
         'desk_stats': desk_stats,
         'desk_ledger': desk_ledger,
+        'club_overview': club_overview_data,
+        'evidencija_open': evidencija_open,
+        'ledger_query': ledger_query,
+        'loyalty_tiers': LOYALTY_TIERS,
         'open_step': open_step,
         'pending_open': pending_open,
         'selected_card': selected_card,
@@ -9376,36 +9498,329 @@ def staff_loyalty_system(request):
     return render(request, 'staff/loyalty_system.html', context)
 
 
-@login_required(login_url='login')
-@user_passes_test(_superuser_required)
-@require_http_methods(['GET', 'POST'])
-def staff_loyalty_sync(request):
-    from .loyalty import loyalty_sync_pairs, loyalty_sync_pair_details, povezi_rucnu_karticu_sa_nalogom
+MOJ_KLUB_ADMIN_TABS = ('clanovi', 'dodjela', 'ponude', 'postavke', 'dnevnik')
 
-    pairs = loyalty_sync_pairs()
+
+@login_required(login_url='login')
+@user_passes_test(_staff_required)
+def staff_moj_klub_settings(request):
+    """Moj Klub admin: Članovi, Dodjela, PLUS ponude, Postavke programa, Dnevnik."""
+    from datetime import datetime as _datetime
+    from decimal import Decimal as _D, InvalidOperation as _Inv
+
+    from django.core.paginator import Paginator
+    from django.urls import reverse
+
+    from .loyalty import format_ba_money
+    from .models import LoyaltyCard as _Card, MojKlubDnevnik, MojKlubPlusPonuda, MojKlubPostavke
+    from .moj_klub import club_log, club_member_rows, grant_stars
+
+    postavke = MojKlubPostavke.load()
+    rewards = postavke.rewards
+    tab = (request.GET.get('tab') or request.POST.get('tab') or 'postavke').strip().lower()
+    if tab not in MOJ_KLUB_ADMIN_TABS:
+        tab = 'postavke'
+
+    def _tab_url(name):
+        return f"{reverse('staff_loyalty_system')}?tab={name}"
+
+    def _int(name, *, low=0, high=10**9):
+        try:
+            value = int((request.POST.get(name) or '').strip())
+        except ValueError:
+            return None
+        return value if low <= value <= high else None
+
+    def _dec(name):
+        try:
+            return _D((request.POST.get(name) or '').replace(',', '.').strip())
+        except _Inv:
+            return None
+
+    def _cards_from_codes(raw):
+        codes = [code for code in re.split(r'[\s,;]+', raw or '') if code]
+        cards = list(_Card.objects.filter(kod__in=codes).select_related('user'))
+        return cards, sorted(set(codes) - {card.kod for card in cards})
+
     if request.method == 'POST':
-        # Recheck the match before merging; stale or changed contact details must not merge.
-        selected = next((pair for pair in pairs
-                         if str(pair['physical'].pk) == request.POST.get('card_id')
-                         and str(pair['customer'].pk) == request.POST.get('customer_id')), None)
-        if selected is None:
-            messages.error(request, 'Par više nije dostupan za Sync. Osvježite listu i provjerite podatke.')
-        else:
-            try:
-                card = povezi_rucnu_karticu_sa_nalogom(
-                    selected['physical'].kod, '', actor=request.user,
-                    target_user_id=selected['customer'].pk,
-                )
-            except ValueError as exc:
-                messages.error(request, str(exc))
+        action = request.POST.get('action')
+
+        if action == 'postavke':
+            prag, start, plus = _dec('prag_plus'), _dec('stopa_start'), _dec('stopa_plus')
+            birthday, signup = _int('rodjendan_zvjezdice'), _int('registracija_zvjezdice')
+            plus_shipping = _dec('plus_besplatna_dostava_od') if (request.POST.get('plus_besplatna_dostava_od') or '').strip() else Decimal('0')
+            rows, error = {}, ''
+            for percent_raw, cost_raw in zip(request.POST.getlist('percent'), request.POST.getlist('cost')):
+                if not (percent_raw or '').strip() and not (cost_raw or '').strip():
+                    continue
+                try:
+                    percent, cost = int(percent_raw), int(cost_raw)
+                except ValueError:
+                    error = 'Popust i cijena kupona moraju biti cijeli brojevi.'
+                    break
+                if not (1 <= percent <= 90) or cost < 1:
+                    error = 'Popust mora biti 1–90 %, a cijena najmanje 1 ★.'
+                    break
+                if percent in rows:
+                    error = f'Popust {percent}% je upisan dva puta.'
+                    break
+                rows[percent] = cost
+            if not error and not rows:
+                error = 'Ostavite bar jedan kupon.'
+            if not error and (prag is None or start is None or plus is None
+                              or not (0 < prag <= 100000) or not (0 < start <= 10) or not (0 < plus <= 10)):
+                error = 'Prag mora biti veći od 0, a stope zvjezdica između 0 i 10.'
+            if not error and (birthday is None or signup is None):
+                error = 'Poklon za rođendan i učlanjenje mora biti 0 ili više zvjezdica.'
+            if not error and (plus_shipping is None or not (0 <= plus_shipping <= 100000)):
+                error = 'Besplatna dostava za PLUS mora biti iznos u KM (0 = isključeno).'
+            if error:
+                messages.error(request, error)
             else:
-                messages.success(request, f'Sync završen. Kartica {card.kod} sada sadrži kupovine iz radnje i sa sajta.')
-        return redirect('staff_loyalty_sync')
-    page = Paginator(pairs, 10).get_page(request.GET.get('page'))
-    return render(request, 'staff/loyalty_sync.html', {
-        **_base_context(), 'sync_page': page,
-        'sync_pairs': [loyalty_sync_pair_details(pair) for pair in page],
-    })
+                postavke.prag_plus, postavke.stopa_start, postavke.stopa_plus = prag, start, plus
+                postavke.rodjendan_zvjezdice, postavke.registracija_zvjezdice = birthday, signup
+                postavke.plus_besplatna_dostava_od = plus_shipping
+                postavke.kuponi = [{'percent': p, 'cost': c} for p, c in sorted(rows.items())]
+                postavke.save()
+                club_log(request.user, (
+                    f'Izmjena postavki: prag PLUS {prag.normalize():f}, START {start.normalize():f} ★/KM, '
+                    f'PLUS {plus.normalize():f} ★/KM, kuponi ' + ', '.join(f'{p}%={c}' for p, c in sorted(rows.items()))
+                ))
+                messages.success(request, 'Postavke programa su sačuvane.')
+            return redirect(_tab_url('postavke'))
+
+        if action == 'dodjela' and request.POST.get('vrsta') == 'po':
+            from .moj_klub import club_status as _club_status
+            audience = request.POST.get('aud') or 'PLUS'
+            percent = _int('postotak', low=1, high=90)
+            discount = _int('snizenje', low=1, high=99)
+            regular = rewards.get(percent) if percent else None
+            try:
+                until = _datetime.strptime(request.POST.get('vrijedi_do') or '', '%Y-%m-%d').date()
+            except ValueError:
+                until = None
+            cards = []
+            error = ''
+            if audience == 'START':
+                error = 'PLUS ponuda je samo za nivo PLUS.'
+            elif audience == 'one':
+                cards, missing = _cards_from_codes(request.POST.get('kartica'))
+                if missing or len(cards) != 1:
+                    error = 'Upišite tačno jedan postojeći broj kartice.'
+                elif not _club_status(cards[0])['plus']:
+                    error = 'Član nije na nivou PLUS.'
+            if not error and not regular:
+                error = 'Odaberite popust iz liste kupona.'
+            if not error and discount is None:
+                error = 'Sniženje cijene mora biti od 1 do 99 %.'
+            if not error and (until is None or until < timezone.localdate()):
+                error = 'Unesite datum do kada ponuda važi (danas ili kasnije).'
+            if error:
+                messages.error(request, error)
+                return redirect(_tab_url('dodjela'))
+            offer = MojKlubPlusPonuda(
+                pocetak=timezone.now(), postotak=percent, redovna_zvjezdice=regular,
+                zvjezdice=max(1, round(regular * (100 - discount) / 100)),
+                naziv=f'Popust {percent}% na cijelu narudžbu', vrijedi_do=until,
+                trajanje_dana=max(1, min(365, (until - timezone.localdate()).days + 1)), aktivna=True,
+            )
+            offer.save()
+            offer.clanovi.set(cards)
+            target = cards[0].user.get_full_name() or cards[0].kod if cards else 'Svi PLUS članovi'
+            club_log(request.user, (
+                f'Dodjela PLUS ponude: {offer.naziv} po {offer.zvjezdice} ★ (-{discount}%) · {target}'
+            ))
+            messages.success(request, 'PLUS ponuda dodana. Vidljiva je u PLUS ponudi.')
+            return redirect(_tab_url('dodjela'))
+
+        if action == 'dodjela':
+            audience = request.POST.get('aud') or 'all'
+            amount = _int('amount', low=1, high=100000)
+            reason = (request.POST.get('razlog') or '').strip()[:120] or 'Promocija'
+            sign = -1 if request.POST.get('smjer') == 'oduzmi' else 1
+            if amount is None:
+                messages.error(request, 'Unesite broj zvjezdica (najmanje 1).')
+                return redirect(_tab_url('dodjela'))
+            if audience == 'one':
+                cards, missing = _cards_from_codes(request.POST.get('kartica'))
+                if missing or len(cards) != 1:
+                    messages.error(request, 'Upišite tačno jedan postojeći broj kartice.')
+                    return redirect(_tab_url('dodjela'))
+                if sign < 0:
+                    from .moj_klub import club_status
+                    if club_status(cards[0])['stars'] < amount:
+                        messages.error(request, 'Član nema toliko zvjezdica za oduzimanje.')
+                        return redirect(_tab_url('dodjela'))
+            else:
+                if sign < 0:
+                    messages.error(request, 'Zvjezdice se mogu oduzeti samo jednom članu.')
+                    return redirect(_tab_url('dodjela'))
+                members = club_member_rows()
+                if audience in {'START', 'PLUS'}:
+                    members = [m for m in members if m['plus'] == (audience == 'PLUS')]
+                cards = [m['card'] for m in members]
+            count = grant_stars(cards, sign * amount, reason, by=request.user)
+            if count:
+                messages.success(request, f'Dodijeljeno: {count} članova ({"+" if sign > 0 else "−"}{amount} ★).')
+            else:
+                messages.error(request, 'Nema primalaca.')
+            return redirect(_tab_url('dodjela'))
+
+        if action in {'ponuda_nova', 'ponuda_izmjena'}:
+            offer = None
+            if action == 'ponuda_izmjena':
+                offer = MojKlubPlusPonuda.objects.filter(pk=_int('ponuda', low=1) or 0).first()
+                if offer is None:
+                    messages.error(request, 'Ponuda nije pronađena.')
+                    return redirect(_tab_url('ponude'))
+            cards, missing = _cards_from_codes(request.POST.get('clanovi'))
+            try:
+                until = _datetime.strptime(request.POST.get('vrijedi_do') or '', '%Y-%m-%d').date()
+            except ValueError:
+                until = None
+            if request.POST.get('vrsta') == MojKlubPlusPonuda.Vrsta.DOSTAVA:
+                price = _int('zvjezdice', low=1, high=100000)
+                regular_price = _int('redovna_zvjezdice', low=1, high=100000)
+                if price is None:
+                    messages.error(request, 'Unesite cijenu u zvjezdicama (najmanje 1).')
+                elif regular_price is not None and regular_price <= price:
+                    messages.error(request, 'Redovna cijena mora biti veća od cijene ponude (ili ostavite prazno).')
+                elif missing:
+                    messages.error(request, 'Nepoznat broj kartice: ' + ', '.join(missing))
+                elif until is None or until < timezone.localdate():
+                    messages.error(request, 'Unesite datum do kada ponuda važi (danas ili kasnije).')
+                else:
+                    is_new = offer is None
+                    offer = offer or MojKlubPlusPonuda(pocetak=timezone.now())
+                    offer.vrsta = MojKlubPlusPonuda.Vrsta.DOSTAVA
+                    offer.postotak = 0
+                    offer.zvjezdice = price
+                    offer.redovna_zvjezdice = regular_price
+                    offer.naziv = (request.POST.get('naziv') or '').strip()[:80] or 'Besplatna dostava'
+                    offer.vrijedi_do = until
+                    offer.trajanje_dana = max(1, min(365, (until - timezone.localdate()).days + 1))
+                    offer.aktivna = request.POST.get('aktivna') == '1'
+                    offer.save()
+                    offer.clanovi.set(cards)
+                    target = ', '.join(card.kod for card in cards) or 'svi PLUS članovi'
+                    club_log(request.user, (
+                        f'{"Nova" if is_new else "Izmjena"} PLUS ponuda: {offer.naziv} · besplatna dostava · '
+                        f'{offer.zvjezdice} ★ · {target}'
+                    ))
+                    messages.success(request, 'PLUS ponuda je sačuvana.')
+                return redirect(_tab_url('ponude'))
+            percent = _int('postotak', low=1, high=90)
+            discount = _int('snizenje', low=1, high=99)
+            regular = rewards.get(percent) if percent else None
+            if not regular:
+                messages.error(request, 'Odaberite popust iz liste kupona.')
+            elif discount is None:
+                messages.error(request, 'Sniženje cijene mora biti od 1 do 99 %.')
+            elif missing:
+                messages.error(request, 'Nepoznat broj kartice: ' + ', '.join(missing))
+            elif until is None or until < timezone.localdate():
+                messages.error(request, 'Unesite datum do kada ponuda važi (danas ili kasnije).')
+            else:
+                is_new = offer is None
+                offer = offer or MojKlubPlusPonuda(pocetak=timezone.now())
+                offer.vrsta = MojKlubPlusPonuda.Vrsta.POPUST
+                offer.postotak = percent
+                offer.redovna_zvjezdice = regular
+                offer.zvjezdice = max(1, round(regular * (100 - discount) / 100))
+                offer.naziv = (request.POST.get('naziv') or '').strip()[:80] or f'Popust {percent}% na cijelu narudžbu'
+                offer.vrijedi_do = until
+                offer.trajanje_dana = max(1, min(365, (until - timezone.localdate()).days + 1))
+                offer.aktivna = request.POST.get('aktivna') == '1'
+                offer.save()
+                offer.clanovi.set(cards)
+                target = ', '.join(card.kod for card in cards) or 'svi PLUS članovi'
+                club_log(request.user, (
+                    f'{"Nova" if is_new else "Izmjena"} PLUS ponuda: {offer.naziv} · {regular} → {offer.zvjezdice} ★ '
+                    f'(-{discount}%) · {target}'
+                ))
+                messages.success(request, 'PLUS ponuda je sačuvana.')
+            return redirect(_tab_url('ponude'))
+
+        if action in {'ponuda_ugasi', 'ponuda_upali', 'ponuda_obrisi'}:
+            offer = MojKlubPlusPonuda.objects.filter(pk=_int('ponuda', low=1) or 0).first()
+            if offer is None:
+                messages.error(request, 'Ponuda nije pronađena.')
+            elif action == 'ponuda_obrisi':
+                if offer.kuponi.exists():
+                    messages.error(request, 'Ponudu su članovi već iskoristili — možete je samo isključiti.')
+                else:
+                    club_log(request.user, f'Obrisana PLUS ponuda: {offer.naziv}')
+                    offer.delete()
+                    messages.success(request, 'Ponuda je obrisana.')
+            else:
+                offer.aktivna = action == 'ponuda_upali'
+                offer.save(update_fields=['aktivna'])
+                club_log(request.user, f'PLUS ponuda {"uključena" if offer.aktivna else "isključena"}: {offer.naziv}')
+                messages.success(request, 'Ponuda je ' + ('uključena.' if offer.aktivna else 'isključena.'))
+            return redirect(_tab_url('ponude'))
+
+        return redirect(_tab_url(tab))
+
+    context = {
+        'desk_tab': tab,
+        'postavke': postavke,
+        'reward_rows': [{'percent': p, 'cost': c} for p, c in rewards.items()],
+        'reward_options': [{'percent': p, 'cost': c} for p, c in rewards.items()],
+    }
+
+    if tab == 'clanovi':
+        rows = club_member_rows()
+        q = (request.GET.get('q') or '').strip()
+        level = request.GET.get('nivo') or ''
+        if q:
+            from .moj_klub import member_search_matches
+            rows = [m for m in rows if member_search_matches(m, q)]
+        if level in {'START', 'PLUS'}:
+            rows = [m for m in rows if m['plus'] == (level == 'PLUS')]
+        total = _Card.objects.filter(user__is_active=True).count()
+        page = Paginator(rows, 50).get_page(request.GET.get('page'))
+        csv_lines = ['Kartica;Ime;Email;Telefon;Grad;Nivo;Nivo bodovi;Zvjezdice;Kupovina']
+        csv_lines += [
+            ';'.join([
+                m['card'].kod, m['name'], m['email'] or '', m['phone'], m['city'],
+                'PLUS' if m['plus'] else 'START', format_ba_money(m['points']), format_ba_money(m['stars']),
+                str(m['orders']),
+            ])
+            for m in rows
+        ]
+        context.update({
+            'members_page': page, 'members_count': len(rows), 'members_total': total,
+            'member_q': q, 'member_level': level, 'members_csv': '\n'.join(csv_lines),
+        })
+    elif tab == 'dodjela':
+        context['recent_grants'] = MojKlubDnevnik.objects.filter(tekst__startswith='Dodjela')[:8]
+        context['prefill_clan'] = re.sub(r'[^0-9A-Za-z]', '', request.GET.get('clan') or '')[:20]
+        context['prefill_vrsta'] = 'po' if request.GET.get('vrsta') == 'po' else 'stars'
+        context['default_until'] = timezone.localdate() + timedelta(days=30)
+    elif tab == 'ponude':
+        offers = list(MojKlubPlusPonuda.objects.prefetch_related('clanovi'))
+        now = timezone.now()
+        for offer in offers:
+            offer.status_label = (
+                'isključena' if not offer.aktivna
+                else 'zakazana' if offer.pocetak > now
+                else 'istekla' if offer.kraj <= now
+                else 'aktivna'
+            )
+            offer.kupljeno = offer.kuponi.count()
+            offer.clanovi_kodovi = ', '.join(card.kod for card in offer.clanovi.all())
+            regular = offer.redovna_zvjezdice or (None if offer.je_dostava else rewards.get(offer.postotak)) or offer.zvjezdice
+            offer.redovna = regular
+            offer.snizenje = max(1, round((regular - offer.zvjezdice) * 100 / regular)) if regular > offer.zvjezdice else 0
+            offer.do_datum = offer.vrijedi_do or timezone.localdate(offer.kraj - timedelta(seconds=1))
+        prefill = re.sub(r'[^0-9A-Za-z]', '', request.GET.get('clan') or '')[:20]
+        context.update({
+            'offers': offers, 'default_until': timezone.localdate() + timedelta(days=30), 'prefill_clan': prefill,
+        })
+    elif tab == 'dnevnik':
+        context['log_page'] = Paginator(MojKlubDnevnik.objects.select_related('korisnik'), 50).get_page(request.GET.get('page'))
+
+    return render(request, 'staff/moj_klub_settings.html', context)
 
 
 @login_required(login_url='login')
@@ -9426,6 +9841,7 @@ def staff_loyalty_member(request, kod):
         online_orders_for_loyalty_card,
         osiguraj_loyalty_karticu,
         osiguraj_sestocifreni_kod,
+        resetuj_loyalty_poene,
         start_purchase_otp,
         verify_purchase_otp,
         LOYALTY_PURCHASE_OTP_SESSION_KEY,
@@ -9435,6 +9851,16 @@ def staff_loyalty_member(request, kod):
         LoyaltyCard.objects.select_related('user', 'user__profil'),
         kod__iexact=kod,
     )
+    if request.method == 'POST' and request.POST.get('action') == 'resetuj_poene':
+        from django.utils.crypto import constant_time_compare
+
+        if not constant_time_compare(request.POST.get('reset_password', ''), 'admin'):
+            messages.error(request, 'Lozinka za resetovanje poena nije ispravna.', extra_tags='loyalty-points-reset-error')
+        else:
+            resetuj_loyalty_poene(selected_card, actor=request.user)
+            messages.success(request, 'Poeni su resetovani na 0.', extra_tags='loyalty-points-reset')
+        return redirect(f'{request.path}?popup=1' if request.GET.get('popup') == '1' else request.path)
+
     if request.method == 'POST' and request.POST.get('action') == 'povezi_nalog':
         from .loyalty import povezi_rucnu_karticu_sa_nalogom
         try:
@@ -9467,12 +9893,114 @@ def staff_loyalty_member(request, kod):
         return loyalty_kontekst(card, share_image_url=share_url)
 
     member_url = request.path
+    popup = request.GET.get('popup') == '1'
+    clan_view = popup and request.GET.get('pogled') == 'clan'
+    popup_url = (f'{member_url}?popup=1' + ('&pogled=clan' if clan_view else '')) if popup else member_url
+    purchase_limit = None if popup and request.method == 'GET' else 50
     purchase_anchor = '#evidentiraj-kupovinu'
-    user_orders = online_orders_for_loyalty_card(selected_card, limit=50)
+
+    # Moj Klub — izmjene iz prozora člana (lični podaci, Nivo bodovi, korekcija zvjezdica)
+    def _phone_taken(raw_phone, user_id):
+        from .loyalty import telefon_vec_registrovan
+        return telefon_vec_registrovan(raw_phone.strip(), exclude_user_id=user_id)
+
+    club_action = request.POST.get('action') if request.method == 'POST' else None
+    if club_action == 'mk_iskoristi_kupon':
+        # Kupac je u radnji iskoristio aktivirani Moj Klub kupon — kupon se gasi i više ne važi.
+        from .moj_klub import _member_name, club_log
+        with transaction.atomic():
+            coupon = Coupon.objects.select_for_update().filter(
+                pk=request.POST.get('kupon') or 0, vlasnik_id=selected_card.user_id,
+                club_stars_cost__gt=0, aktivan=True, kreiran__gt=Coupon.club_activation_cutoff(),
+            ).first()
+            if coupon is None:
+                messages.error(request, 'Kupon više nije aktivan.', extra_tags='mk-popup')
+            else:
+                coupon.aktivan = False
+                coupon.save(update_fields=['aktivan'])
+                if coupon.vrsta == Coupon.Vrsta.DOSTAVA:
+                    label = 'besplatna dostava'
+                else:
+                    label = f'{coupon.postotak:f}'.rstrip('0').rstrip('.') + '%'
+                club_log(request.user, f'Iskorišten kupon {label} u radnji · {_member_name(selected_card)}')
+                messages.success(request, f'Kupon {label} je iskorišten i uklonjen kupcu.', extra_tags='mk-popup')
+        return redirect(popup_url)
+    if club_action in {'mk_licni_podaci', 'mk_nivo_bodovi', 'mk_zvjezdice', 'mk_obrisi'}:
+        from .moj_klub import _member_name, club_log, club_status, correct_level_points, grant_stars
+        member = selected_card.user
+        if club_action == 'mk_licni_podaci':
+            from datetime import date as _date
+            ime = ' '.join((request.POST.get('ime_prezime') or '').split())[:150]
+            email = (request.POST.get('email') or '').strip().lower()[:254]
+            raw_dob = (request.POST.get('datum_rodjenja') or '').strip()
+            try:
+                dob = _date.fromisoformat(raw_dob) if raw_dob else None
+            except ValueError:
+                dob = False
+            if not ime:
+                messages.error(request, 'Unesite ime i prezime.', extra_tags='mk-popup')
+            elif email and ('@' not in email or User.objects.filter(email__iexact=email).exclude(pk=member.pk).exists()):
+                messages.error(request, 'Email nije ispravan ili ga već koristi drugi nalog.', extra_tags='mk-popup')
+            elif (request.POST.get('telefon') or '').strip() and _phone_taken(request.POST.get('telefon'), member.pk):
+                messages.error(request, 'Ovaj broj telefona već koristi drugi nalog — isti telefon nije dozvoljen.', extra_tags='mk-popup')
+            elif dob is False or (dob and dob > timezone.localdate()):
+                messages.error(request, 'Neispravan datum rođenja.', extra_tags='mk-popup')
+            else:
+                first, _, last = ime.partition(' ')
+                member.first_name, member.last_name = first[:150], last[:150]
+                if email:
+                    member.email = email
+                member.save(update_fields=['first_name', 'last_name', 'email'])
+                profil_obj, _ = UserProfile.objects.get_or_create(user=member)
+                profil_obj.telefon = (request.POST.get('telefon') or '').strip()[:30]
+                profil_obj.adresa = (request.POST.get('adresa') or '').strip()[:300]
+                profil_obj.grad = (request.POST.get('grad') or '').strip()[:100]
+                profil_obj.postanski_broj = (request.POST.get('postanski_broj') or '').strip()[:20]
+                profil_obj.save(update_fields=['telefon', 'adresa', 'grad', 'postanski_broj'])
+                selected_card.datum_rodjenja = dob
+                selected_card.save(update_fields=['datum_rodjenja', 'azurirana'])
+                club_log(request.user, f'Izmjena ličnih podataka: {_member_name(selected_card)}')
+                messages.success(request, 'Lični podaci su sačuvani.', extra_tags='mk-popup')
+        elif club_action == 'mk_nivo_bodovi':
+            try:
+                target = Decimal((request.POST.get('nivo_bodovi') or '').replace(',', '.'))
+            except (InvalidOperation, ValueError):
+                target = None
+            if target is None or not target.is_finite() or target < 0 or target > Decimal('10000000'):
+                messages.error(request, 'Unesite ispravan broj Nivo bodova.', extra_tags='mk-popup')
+            elif correct_level_points(selected_card, target, by=request.user):
+                messages.success(request, 'Nivo bodovi su sačuvani.', extra_tags='mk-popup')
+            else:
+                messages.info(request, 'Nema promjene Nivo bodova.', extra_tags='mk-popup')
+        elif club_action == 'mk_obrisi':
+            # Uklanjanje iz Moj Kluba = deaktivacija naloga (podaci ostaju; nalog se može ponovo aktivirati).
+            if member.is_staff or member.is_superuser:
+                messages.error(request, 'Staff nalog se ne može ukloniti iz Moj Kluba.', extra_tags='mk-popup')
+            elif member.is_active:
+                member.is_active = False
+                member.save(update_fields=['is_active'])
+                club_log(request.user, f'Uklonjen član: {_member_name(selected_card)} (nalog deaktiviran)')
+                messages.success(request, 'Član je uklonjen iz Moj Kluba — nalog je deaktiviran.', extra_tags='mk-popup')
+        else:
+            try:
+                amount = int(request.POST.get('zvjezdice') or 0)
+            except ValueError:
+                amount = 0
+            sign = -1 if request.POST.get('smjer') == 'oduzmi' else 1
+            reason = (request.POST.get('razlog') or '').strip()[:120] or 'Ručna korekcija'
+            if not 1 <= amount <= 100000:
+                messages.error(request, 'Unesite broj zvjezdica.', extra_tags='mk-popup')
+            elif sign < 0 and club_status(selected_card)['stars'] < amount:
+                messages.error(request, 'Član nema dovoljno zvjezdica.', extra_tags='mk-popup')
+            else:
+                grant_stars([selected_card], sign * amount, reason, by=request.user)
+                messages.success(request, 'Zvjezdice su ažurirane.', extra_tags='mk-popup')
+        return redirect(popup_url)
+    user_orders = online_orders_for_loyalty_card(selected_card, limit=purchase_limit)
     manual_purchases = list(
         LoyaltyPurchase.objects.filter(kartica=selected_card)
         .select_related('kreirao')
-        .order_by('-kreirano')[:50]
+        .order_by('-kreirano')[:purchase_limit]
     )
     purchase_timeline = []
     for order in user_orders:
@@ -9564,6 +10092,22 @@ def staff_loyalty_member(request, kod):
         messages.success(request, 'Napomena je sačuvana.')
         return redirect(member_url)
 
+    if request.method == 'POST' and request.POST.get('action') == 'club_birthday':
+        from datetime import date as _date
+        raw = (request.POST.get('datum_rodjenja') or '').strip()
+        try:
+            birthday = _date.fromisoformat(raw) if raw else None
+        except ValueError:
+            messages.error(request, 'Neispravan datum rođenja.')
+        else:
+            if birthday and birthday > timezone.localdate():
+                messages.error(request, 'Datum rođenja ne može biti u budućnosti.')
+            else:
+                selected_card.datum_rodjenja = birthday
+                selected_card.save(update_fields=['datum_rodjenja', 'azurirana'])
+                messages.success(request, 'Datum rođenja je sačuvan.')
+        return redirect(member_url)
+
     if request.method == 'POST' and request.POST.get('action') == 'obrisi_kupovinu':
         try:
             iznos = obrisi_loyalty_kupovinu(selected_card, request.POST.get('purchase_id'))
@@ -9573,11 +10117,16 @@ def staff_loyalty_member(request, kod):
         return redirect(member_url)
 
     if request.method == 'POST' and request.POST.get('action') == 'evidentiraj_kupovinu':
+        raw_amount = request.POST.get('iznos', '0')
+        if popup:
+            raw_amount = raw_amount.strip().replace(',', '.')
         try:
-            iznos = Decimal(request.POST.get('iznos', '0'))
+            iznos = Decimal(raw_amount)
+            if popup and (not iznos.is_finite() or not 0 < iznos <= Decimal('9999999999.99')):
+                raise ValueError
         except (InvalidOperation, TypeError, ValueError):
-            messages.error(request, 'Neispravan iznos.')
-            return redirect(member_url)
+            messages.error(request, 'Unesite ispravan iznos.' if popup else 'Neispravan iznos.')
+            return redirect(popup_url)
         placanje = (request.POST.get('placanje') or 'gotovina').strip().lower()
         if placanje not in {'gotovina', 'kartica'}:
             placanje = 'gotovina'
@@ -9595,7 +10144,7 @@ def staff_loyalty_member(request, kod):
             messages.success(request, f'Kupovina od {purchase.iznos} KM evidentirana ({nacin}).')
         except ValueError as exc:
             messages.error(request, str(exc))
-        return redirect(member_url)
+        return redirect(popup_url)
 
     if request.method == 'POST' and request.POST.get('action') == 'evidentiraj_kupovinu_start':
         channel = (request.POST.get('channel') or 'whatsapp').strip().lower()
@@ -9743,6 +10292,8 @@ def staff_loyalty_member(request, kod):
     spend = selected_card.ukupna_potrosnja or Decimal('0')
     points = int(spend)
     buy_count = len(purchase_timeline)
+    if selected_card.poeni_resetovani_at:
+        spend = sum((row['amount'] for row in purchase_timeline), Decimal('0'))
     avg = (spend / Decimal(buy_count)).quantize(Decimal('0.01')) if buy_count else Decimal('0')
     tier = loyalty_ctx['tier']
     next_tier = loyalty_ctx['next_tier']
@@ -9783,6 +10334,7 @@ def staff_loyalty_member(request, kod):
         if city:
             addr_bits.append(city)
     purchase_viber = None
+    receipt_purchase = None
     pending_viber = request.session.get('loyalty_purchase_viber') or {}
     if pending_viber.get('card_id') == selected_card.pk:
         request.session.pop('loyalty_purchase_viber', None)
@@ -9790,12 +10342,51 @@ def staff_loyalty_member(request, kod):
         if receipt_purchase:
             from .loyalty import loyalty_purchase_viber_message
             purchase_viber = loyalty_purchase_viber_message(selected_card, receipt_purchase)
+    from .moj_klub import club_status
+
+    def _club_num(value):
+        return format_ba_money(value).removesuffix(',00')
+
+    def _club_rate(value):
+        text = format_ba_money(value)
+        return text.rstrip('0').rstrip(',') if ',' in text else text
+
+    club = club_status(selected_card)
+    receipt_stars = None
+    if receipt_purchase:
+        receipt_stars = next((
+            entry['stars'] for entry in club['history']
+            if entry['source'] == 'store' and entry['date'] == receipt_purchase.kreirano
+        ), Decimal('0.00'))
+    receipt_crossed = bool(
+        receipt_purchase and club['plus']
+        and club['points'] - receipt_purchase.iznos < club['plus_threshold']
+    )
     context = {
         **_base_context(),
         'search_query': '',
         'loyalty_search_query': selected_card.kod,
         'selected_card': selected_card,
+        'club': club,
+        'club_level': 'PLUS' if club['plus'] else 'START',
+        'club_points_fmt': _club_num(club['points']),
+        'club_stars_fmt': format_ba_money(club['stars']),
+        'club_remaining_fmt': _club_num(club['remaining']),
+        'club_threshold_fmt': _club_num(club['plus_threshold']),
+        'club_rate_fmt': _club_rate(club['rate']),
+        'club_start_rate': club['start_rate'],
+        'club_plus_rate': club['plus_rate'],
+        'club_history': club['history'][:40],
+        'club_earned_fmt': format_ba_money(sum(
+            (entry['stars'] for entry in club['history'] if entry['stars'] > 0), Decimal('0.00'),
+        )),
+        'receipt_stars_fmt': format_ba_money(receipt_stars) if receipt_purchase else '',
+        'receipt_crossed': receipt_crossed,
         'purchase_viber': purchase_viber,
+        'receipt_purchase': receipt_purchase,
+        'receipt_amount_fmt': format_ba_money(receipt_purchase.iznos) if receipt_purchase else '',
+        'receipt_points_fmt': format_ba_int(receipt_purchase.iznos) if receipt_purchase else '',
+        'member_purchase_points_fmt': format_ba_int(sum(row['points'] for row in purchase_timeline)),
         'merge_query': merge_query,
         'merge_candidates': merge_candidates,
         'loyalty': loyalty_ctx,
@@ -9825,6 +10416,7 @@ def staff_loyalty_member(request, kod):
         'member_avg_fmt': format_ba_money(avg),
         'member_progress_pct': progress_pct,
         'member_remain_fmt': format_ba_int(int(remain)) if remain is not None else '',
+        'member_remaining_points_fmt': format_ba_int(max(0, int(next_tier['od']) - points)) if next_tier else '',
         'member_tier_range': (
             f'{int(tier["od"])} – {int(tier["do"])} bodova'
             if tier.get('do') is not None
@@ -9832,7 +10424,11 @@ def staff_loyalty_member(request, kod):
         ),
         'loyalty_tiers': LOYALTY_TIERS,
     }
-    return render(request, 'staff/loyalty_member.html', context)
+    template = (
+        'staff/loyalty_member_popup_clan.html' if clan_view
+        else 'staff/loyalty_member_popup.html' if popup else 'staff/loyalty_member.html'
+    )
+    return render(request, template, context)
 
 
 @login_required(login_url='login')
@@ -9904,7 +10500,10 @@ def account_loyalty_barcode(request):
     from .loyalty import generisi_loyalty_barcode_png
 
     card = get_object_or_404(LoyaltyCard, user=request.user)
-    return HttpResponse(generisi_loyalty_barcode_png(card.kod), content_type='image/png')
+    return HttpResponse(
+        generisi_loyalty_barcode_png(card.kod, for_screen=True, code39=True),
+        content_type='image/png',
+    )
 
 
 @login_required(login_url='login')

@@ -1,0 +1,87 @@
+{% url 'staff_loyalty_system' as mk_admin_url %}
+<div class="ld-profile mk-member" data-loyalty-profile>
+    {% for message in messages %}{% if message.extra_tags == 'mk-popup' %}<p class="ld-message {% if message.level >= 40 %}ld-error{% else %}ld-success{% endif %}" role="status" data-mk-message>{{ message }}</p>{% endif %}{% endfor %}
+
+    <div class="mhero">
+        <div class="mhr">
+            <div>
+                <h2>{{ cardholder_name }}</h2>
+                <span class="mu">Kartica {{ selected_card.kod }} · član od {{ member_since|date:"d.m.Y." }}</span>
+            </div>
+            <span class="bd{% if club.plus %} PLUS{% endif %}">{{ club_level }}</span>
+        </div>
+        <div class="mpr">
+            {% if club.plus %}
+            <div class="mpt"><span>PLUS nivo ostvaren</span><b>★</b></div>
+            <div class="bb"><i style="width:100%"></i></div>
+            <small>1 KM = {{ club_rate_fmt }} ★</small>
+            {% else %}
+            <div class="mpt"><span>Do nivoa PLUS</span><b>{{ club_remaining_fmt }} bodova</b></div>
+            <div class="bb"><i style="width:{{ club.progress }}%"></i></div>
+            <small>{{ club_points_fmt }} / {{ club_threshold_fmt }} Nivo bodova · 1 KM = {{ club_rate_fmt }} ★</small>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="sumg">
+        <div><small>Nivo bodovi</small><b>{{ club_points_fmt }}</b></div>
+        <div><small>Zvjezdice</small><b>{{ club_stars_fmt }} ★</b></div>
+        <div><small>Potrošnja</small><b>{{ member_spend_fmt }} KM</b></div>
+        <div><small>Narudžbe</small><b>{{ member_orders_count }}</b></div>
+    </div>
+
+    <div class="mact">
+        <a class="b" href="{{ mk_admin_url }}?mode=any&amp;results=1&amp;q={{ cardholder_name|urlencode }}">+ Dodaj kupovinu</a>
+        <a class="g" href="{{ mk_admin_url }}?tab=dodjela&amp;vrsta=po{% if club.plus %}&amp;clan={{ selected_card.kod }}{% endif %}">Dodijeli PLUS ponudu</a>
+    </div>
+
+    <details class="pd">
+        <summary><span>Lični podaci</span><i></i></summary>
+        <div class="pdb">
+            <form method="post" action="{{ request.path }}?popup=1&amp;pogled=clan" data-popup-form>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="mk_licni_podaci">
+                <div class="fg">
+                    <label>Ime i prezime<input name="ime_prezime" value="{{ selected_card.user.get_full_name }}" maxlength="150" required></label>
+                    <label>Email<input name="email" type="email" value="{{ selected_card.user.email }}" maxlength="254"></label>
+                    <label>Telefon<input name="telefon" type="tel" value="{{ selected_card.user.profil.telefon|default:'' }}" maxlength="30" placeholder="061 234 567"></label>
+                    <label>Datum rođenja<input name="datum_rodjenja" type="date" value="{{ selected_card.datum_rodjenja|date:'Y-m-d' }}"></label>
+                    <label class="wide">Adresa<input name="adresa" value="{{ selected_card.user.profil.adresa|default:'' }}" maxlength="300"></label>
+                    <label>Grad<input name="grad" value="{{ selected_card.user.profil.grad|default:'' }}" maxlength="100"></label>
+                    <label>Poštanski broj<input name="postanski_broj" value="{{ selected_card.user.profil.postanski_broj|default:'' }}" maxlength="20"></label>
+                </div>
+                <button class="b" type="submit">Sačuvaj lične podatke</button>
+            </form>
+        </div>
+    </details>
+
+    <div>
+        <h3>Ručna korekcija zvjezdica</h3>
+        <form class="bar mk-stars" method="post" action="{{ request.path }}?popup=1&amp;pogled=clan" data-popup-form>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="mk_zvjezdice">
+            <input name="zvjezdice" type="number" min="1" placeholder="Broj zvjezdica" aria-label="Broj zvjezdica">
+            <input name="razlog" maxlength="120" placeholder="Razlog" aria-label="Razlog">
+            <button class="b" type="submit" name="smjer" value="dodaj">Dodaj</button>
+            <button class="g" type="submit" name="smjer" value="oduzmi">Oduzmi</button>
+        </form>
+    </div>
+
+    <div>
+        <h3>Historija zvjezdica</h3>
+        {% for entry in club_history|slice:":6" %}
+        <div class="r"><span>{{ entry.label }}{% if entry.amount is not None %} · {{ entry.amount|floatformat:"-2" }} KM{% endif %} <span class="mu">· {{ entry.date|date:"d.m.Y." }}</span></span><b class="{% if entry.stars < 0 %}minus{% else %}plus{% endif %}">{% if entry.stars > 0 %}+{% endif %}{{ entry.stars|floatformat:"-2" }} ★</b></div>
+        {% empty %}<div class="mu">Kupac još nema promjena zvjezdica.</div>{% endfor %}
+    </div>
+
+    <div class="bar mk-foot">
+        {% if selected_card.user.is_active and not selected_card.user.is_staff and not selected_card.user.is_superuser %}
+        <form method="post" action="{{ request.path }}?popup=1&amp;pogled=clan" data-popup-form data-confirm-twice>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="mk_obrisi">
+            <button class="d" type="submit">Obriši člana</button>
+        </form>
+        {% else %}<span class="mu">{% if not selected_card.user.is_active %}Nalog je deaktiviran.{% endif %}</span>{% endif %}
+        <button class="g" type="button" data-close-profile-inline>Zatvori</button>
+    </div>
+</div>

@@ -1,0 +1,110 @@
+<div class="ld-profile" data-loyalty-profile>
+    <div class="ld-member-card" data-issued-card>
+        <div>
+            <strong class="ld-member-name">{{ cardholder_name }}</strong>
+            <span class="ld-label">Broj kartice</span>
+            <span class="ld-code">{{ selected_card.kod }}</span>
+        </div>
+        <div class="ld-discount">
+            <strong>{{ club_stars_fmt }} ★</strong>
+            <span class="ld-label">Zvjezdice</span>
+            <span class="ld-badge ld-club-level{% if club.plus %} is-plus{% endif %}">{% if club.plus %}★ {% endif %}{{ club_level }}</span>
+        </div>
+    </div>
+
+    <div class="ld-cols">
+        <div class="ld-col">
+        <div class="ld-use-coupons" data-use-coupons>
+            <h4>Aktivirani kuponi kupca{% if club.active %} ({{ club.active|length }}){% endif %}</h4>
+            {% for message in messages %}{% if message.extra_tags == 'mk-popup' %}<p class="ld-message {% if message.level >= 40 %}ld-error{% else %}ld-success{% endif %}" role="status">{{ message }}</p>{% endif %}{% endfor %}
+            {% for coupon in club.active %}
+            <div class="ld-use-coupon">
+                <b>{% if coupon.vrsta == 'dostava' %}🚚{% else %}{{ coupon.postotak|floatformat:"-2" }}%{% endif %}</b>
+                <span><strong>{% if coupon.vrsta == 'dostava' %}Besplatna dostava{% else %}Popust {{ coupon.postotak|floatformat:"-2" }}%{% endif %}</strong><small>Važi do {{ coupon.club_vrijedi_do|date:"d.m.Y." }} · {{ coupon.kod }}</small></span>
+                <form method="post" action="{{ request.path }}?popup=1" data-popup-form data-confirm-twice data-confirm-label="Potvrdi">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="mk_iskoristi_kupon">
+                    <input type="hidden" name="kupon" value="{{ coupon.pk }}">
+                    <button class="ld-primary" type="submit">Iskoristi</button>
+                </form>
+            </div>
+            {% empty %}
+            <p class="ld-muted">Kupac nema aktiviranih kupona.</p>
+            {% endfor %}
+        </div>
+
+        <section class="ld-profile-entry">
+            <h3>Evidentiranje kupovine</h3>
+            <form method="post" action="{{ request.path }}?popup=1" class="ld-form" data-record-purchase
+                  data-club-points="{{ club.points|stringformat:'s' }}" data-club-threshold="{{ club.plus_threshold|stringformat:'s' }}"
+                  data-club-start-rate="{{ club_start_rate|stringformat:'s' }}" data-club-plus-rate="{{ club_plus_rate|stringformat:'s' }}" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="evidentiraj_kupovinu">
+                <label>Stvarno plaćena vrijednost artikala (KM)<input name="iznos" type="text" inputmode="decimal" autocomplete="off" placeholder="npr. 120,00" maxlength="16" required></label>
+                <p class="ld-club-preview" data-club-preview aria-live="polite">Upišite iznos za obračun Nivo bodova i zvjezdica.</p>
+                <p class="ld-message ld-error" role="alert" data-purchase-error hidden></p>
+                <button class="ld-primary" type="submit">Evidentiraj kupovinu</button>
+            </form>
+            {% if receipt_purchase %}
+            <p class="ld-message ld-success" role="status" data-purchase-saved>Kupovina evidentirana: {{ receipt_amount_fmt }} KM · +{{ receipt_amount_fmt }} Nivo bodova · +{{ receipt_stars_fmt }} ★{% if receipt_crossed %} · prešao/la u nivo PLUS!{% endif %}</p>
+            {% if purchase_viber.url %}
+            <a href="{{ purchase_viber.url }}" data-purchase-viber>Otvori potvrdu u Viberu</a>
+            <details class="ld-receipt">
+                <summary>Prikaži potvrdu</summary>
+                <textarea readonly rows="6" aria-label="Poruka za Viber">{{ purchase_viber.message }}</textarea>
+            </details>
+            <p class="ld-muted">U Viberu pregledajte poruku i pritisnite Pošalji.</p>
+            {% else %}
+            <p class="ld-muted">Dodajte ispravan broj telefona kupca za slanje potvrde putem Vibera.</p>
+            {% endif %}
+            {% endif %}
+            {% for message in messages %}
+            {% if message.level >= 40 and message.extra_tags != 'loyalty-points-reset-error' %}<p class="ld-message ld-error" role="alert">{{ message }}</p>{% endif %}
+            {% endfor %}
+        </section>
+
+        <section>
+            <h3>Istorija zvjezdica</h3>
+            <ul class="ld-profile-history">
+                {% for entry in club_history %}
+                <li><span><strong>{{ entry.label }}</strong><small>{{ entry.date|date:"d.m.Y H:i" }}</small></span><span>{% if entry.amount is not None %}<strong>{{ entry.amount|floatformat:2 }} KM</strong>{% endif %}<small class="{% if entry.stars >= 0 %}ld-points{% else %}ld-club-minus{% endif %}">{% if entry.stars >= 0 %}+{% endif %}{{ entry.stars|floatformat:2 }} ★</small></span></li>
+                {% empty %}
+                <li class="ld-empty">Kupac još nema kupovina u Moj Klubu.</li>
+                {% endfor %}
+            </ul>
+        </section>
+        </div>
+        <div class="ld-col">
+        <section>
+            <h3>Moj Klub</h3>
+            <dl class="ld-profile-details">
+                <div><dt>Nivo</dt><dd>{{ club_level }} · {{ club_rate_fmt }} ★ po 1 KM</dd></div>
+                <div><dt>Nivo bodovi</dt><dd>{{ club_points_fmt }}</dd></div>
+                <div><dt>Zvjezdice na stanju</dt><dd>{{ club_stars_fmt }} ★</dd></div>
+                <div><dt>Telefon</dt><dd>{{ member_phone_fmt|default:"—" }}</dd></div>
+                <div><dt>E-mail</dt><dd>{{ selected_card.user.email|default:"—" }}</dd></div>
+                <div><dt>Rođendan</dt><dd>{{ selected_card.datum_rodjenja|date:"d.m.Y."|default:"—" }}</dd></div>
+            </dl>
+            <progress class="ld-progress" max="100" value="{{ club.progress }}" aria-label="Napredak do nivoa PLUS"></progress>
+            <p class="ld-muted">{% if club.plus %}Nivo PLUS — nivo se trošenjem zvjezdica ne gubi.{% else %}Još {{ club_remaining_fmt }} Nivo bodova do nivoa PLUS ({{ club_threshold_fmt }}).{% endif %}</p>
+            {% include "staff/loyalty_reset_points.html" with reset_popup=True reset_button_class="ld-reset-points" %}
+        </section>
+
+        <section>
+            <h3>Cijene kupona</h3>
+            <p class="ld-muted">Kuponi: {% for reward in club.rewards %}{{ reward.percent }}% = {{ reward.cost }} ★{% if not forloop.last %} · {% endif %}{% endfor %}. Aktivacija se ne može poništiti.</p>
+        </section>
+
+        <section>
+            <h3>Evidencija</h3>
+            <dl class="ld-profile-stats">
+                <div><dt>Broj kupovina</dt><dd>{{ member_orders_count }}</dd></div>
+                <div><dt>Ukupno potrošeno</dt><dd>{{ member_spend_fmt }} KM</dd></div>
+                <div><dt>Prosječna korpa</dt><dd>{{ member_avg_fmt }} KM</dd></div>
+                <div><dt>Zarađene zvjezdice</dt><dd class="ld-points">+{{ club_earned_fmt }} ★</dd></div>
+            </dl>
+        </section>
+        </div>
+    </div>
+    <a class="ld-profile-link" href="{{ request.path }}">Otvori puni profil kupca →</a>
+</div>

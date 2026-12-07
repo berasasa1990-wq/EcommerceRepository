@@ -335,5 +335,24 @@ def nav_categories(request):
     }
 
 
+def moj_klub(request):
+    from django.utils import timezone
+
+    from .moj_klub import club_enabled
+    today = timezone.localdate()
+
+    def signup_stars():
+        # Poziva se samo ako šablon koristi vrijednost (bez upita na ostalim stranicama).
+        from .models import MojKlubPostavke
+        return MojKlubPostavke.load().registracija_zvjezdice
+
+    return {
+        'mk_enabled': club_enabled(getattr(request, 'user', None)),
+        'mk_signup_stars': signup_stars,
+        # Novogodišnji ukrasi u headeru: od 1. decembra do 15. januara.
+        'ny_active': today.month == 12 or (today.month == 1 and today.day <= 15),
+    }
+
+
 def csrf_settings(request):
     return {'csrf_cookie_name': settings.CSRF_COOKIE_NAME}

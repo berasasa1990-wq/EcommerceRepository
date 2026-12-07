@@ -114,12 +114,13 @@ class BannerManagerTests(TestCase):
     def test_registration_banner_has_fixed_text_and_benefits(self):
         from django.template.loader import render_to_string
         site = SiteSettings(registration_slika='site/registration/banner.jpg')
-        html = render_to_string('partials/home_registration_banner.html', {'site_settings': site})
+        html = render_to_string('partials/home_registration_banner.html', {'site_settings': site, 'mk_signup_stars': 50})
         self.assertNotIn('site/registration/banner.jpg', html)
         self.assertIn('/registracija/?loyalty_popup=1', html)
         self.assertIn('img/carpologija-nav-logo-dark.jpg', html)
         self.assertNotIn('registration-banner-1600x320.png', html)
-        self.assertIn('Registruj se i ostvari 10% popusta', html)
+        self.assertIn('Registruj se i dobij 50 zvjezdica', html)
+        self.assertNotIn('10%', html)
         self.assertIn('Lista želja', html)
         self.assertIn('Pregled narudžbi', html)
 

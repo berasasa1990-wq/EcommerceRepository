@@ -552,15 +552,11 @@ class Cart:
         return izracunaj_pdv(self.ukupno)
 
     def sazetak(self, user=None):
-        from .live_visitor_offer import (
-            has_free_shipping_reward,
-            registration_reward_coupon_code,
-        )
+        from .live_visitor_offer import registration_reward_coupon_code
         from .pricing import izracunaj_sazetak
         from .online_gift import (
             reward_discount_km,
             reward_discount_percent,
-            reward_free_shipping,
         )
 
         # Ručno primijenjeni kupon ima prioritet; inače legacy reg. % kupon.
@@ -568,21 +564,14 @@ class Cart:
         if not coupon_code:
             coupon_code = registration_reward_coupon_code(user)
 
-        free_shipping_reward = (
-            self.has_free_shipping_first()
-            or has_free_shipping_reward(self.request, user)
-        )
-
         summary = izracunaj_sazetak(
             self.ukupno,
             user=user,
             coupon_code=coupon_code,
             cart_items=list(self),
             recovery_discount_percent=self.get_recovery_discount_percent(),
-            free_shipping_reward=free_shipping_reward,
             prize_discount_percent=reward_discount_percent(self.request),
             prize_discount_km=reward_discount_km(self.request),
-            prize_free_shipping=reward_free_shipping(self.request),
             viber_claims=self.request.session.get(self.VIBER_COUPON_CLAIMS_KEY, ()),
         )
         return summary

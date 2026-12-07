@@ -32,50 +32,33 @@
     width: 100%; min-height: 40px; border: 0; border-radius: 8px;
     background: #0095d2; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
 }
-.account-mobile-overview, .account-mobile-back { display: none; }
-@media(max-width:767px) {
- .page-account .account-loyalty-link-notice { display: none; }
- .page-account .acc-dash-crumb, .page-account .acc-dash-hero, .page-account .acc-dash-nav, .page-account .home-trust-bar { display:none; }
- .page-account .account-page { padding: 8px 16px 24px; margin: 0; width:100%; max-width:none; box-sizing:border-box; background:white; }
- .page-account .acc-dash-layout { display:block; }
- .page-account .acc-dash-main { min-width:0; }
- .page-account [data-acc-panel="pregled"] > :not(.account-mobile-overview) { display:none; }
- .account-mobile-overview { display:block; color:#080808; }
- .account-mobile-overview h1 { font-size:28px; line-height:1.15; letter-spacing:-.8px; margin:5px 0; overflow-wrap:anywhere; }
- .account-mobile-overview header > p { font-size:13px; color:#737783; margin:0 0 12px; }
- .am-profile { display:flex; align-items:center; gap:10px; padding:10px; background:#f5f5f7; border-radius:10px; margin-bottom:8px; }
- .am-avatar { display:grid; place-items:center; border-radius:50%; background:#999da7; color:white; font-size:19px; width:42px; height:42px; flex-shrink:0; }
- .am-profile > div { flex:1; min-width:0; }
- .am-profile strong { font-size:14px; display:block; }
- .am-profile div > span { display:block; color:#737783; font-size:11px; overflow-wrap:anywhere; }
- .am-profile > a { border:1px solid #666973; border-radius:7px; padding:8px; color:#111; font-size:11px; white-space:nowrap; }
- .am-loyalty { padding:14px; border-radius:10px; background:linear-gradient(115deg,#080808,#252525); color:#fff; }
- .am-loyalty > small { font-size:9px; letter-spacing:2px; color:#b9bbc1; }
- .am-loyalty h2 { font-size:24px; margin:3px 0 8px; color:white; }
- .am-loyalty h2 span, .am-loyalty a { color:#0095d2; }
- .am-loyalty p { margin:0 0 7px; font-size:11px; }
- .am-progress { height:7px; background:#494949; border-radius:9px; overflow:hidden; }
- .am-progress span { display:block; height:100%; background:#0095d2; border-radius:9px; }
- .am-loyalty footer { display:flex; justify-content:space-between; gap:8px; font-size:10px; margin-top:8px; }
- .am-loyalty-barcode { margin: 8px 0; border: 1px solid #dce1e7; border-radius: 10px; }
- .am-loyalty-barcode summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 650; cursor: pointer; }
- .am-loyalty-barcode summary::-webkit-details-marker { display: none; }
- .am-loyalty-barcode-panel { display: grid; justify-items: center; gap: 8px; padding: 12px 16px 16px; background: #fff; border-radius: 0 0 10px 10px; }
- .am-loyalty-barcode-panel img { display: block; width: auto; max-width: 100%; max-height: 100px; object-fit: contain; }
- .am-loyalty-barcode-panel strong { font-size: 16px; letter-spacing: .08em; overflow-wrap: anywhere; }
- .am-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:8px 0; }
- .am-stats a { display:flex; align-items:center; gap:9px; padding:10px 8px; border-radius:9px; background:#f5f5f7; color:#111; }
- .account-mobile-overview svg { width:24px; height:24px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
- .am-stats strong { font-size:16px; display:block; }
- .am-stats div > span { font-size:9px; color:#737783; display:block; }
- .am-menu a { display:flex; align-items:center; gap:16px; min-height:44px; padding:8px 14px; border:1px solid #e6e8ed; border-radius:7px; color:#111; box-sizing:border-box; }
- .am-menu strong { display:block; font-size:12px; font-weight:650; }
- .am-menu div > span { display:block; color:#737783; font-size:10px; margin-top:2px; }
- .am-menu b { margin-left:auto; font-size:23px; font-weight:400; color:#737783; }
- .am-menu .am-logout { margin-top:9px; color:#e01020; }
- .account-mobile-back { display:block; color:#656976; margin-bottom:12px; font-size:13px; }
- .acc-dash-main:has([data-acc-panel="pregled"]:not([hidden])) > .account-mobile-back { display:none; }
- .page-account .acc-panel[hidden] { display:none !important; }
+.account-mobile-back, .am-desktop-extras { display: none; }
+.page-account .acc-panel[hidden] { display: none !important; }
+
+body.page-account:has([data-account-dash]),
+body.page-account main:has([data-account-dash]) {
+    color-scheme: light;
+    background: #e6e6e6;
+}
+.page-account .account-page.acc-dash:has([data-acc-panel="pregled"]:not([hidden])) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 452px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+    background: transparent;
+}
+.account-page:has([data-acc-panel="pregled"]:not([hidden])) :is(.acc-dash-crumb, .acc-dash-hero, .acc-dash-nav) { display: none; }
+.account-page:has([data-acc-panel="pregled"]:not([hidden])) .acc-dash-layout { display: block; }
+
+@media (max-width: 767px) {
+    .page-account .account-loyalty-link-notice { display: none; }
+    .page-account :is(.acc-dash-crumb, .acc-dash-hero, .acc-dash-nav, .home-trust-bar) { display: none; }
+    .page-account .account-page { box-sizing: border-box; width: 100%; max-width: none; margin: 0; padding: 16px; }
+    .page-account .acc-dash-layout { display: block; }
+    .page-account .acc-dash-main { min-width: 0; }
+    .account-mobile-back { display: inline-flex; align-items: center; min-height: 44px; color: #536174; }
+    .acc-dash-main:has([data-acc-panel="pregled"]:not([hidden])) > .account-mobile-back { display: none; }
 }
 
 .account-tracking { padding: 20px; margin: 0 0 20px; border: 1px solid #e5e7eb; border-radius: 16px; background: #fff; overflow-wrap: anywhere; }
@@ -196,4 +179,187 @@
     border-radius: 10px;
     background: #f8fafc;
     text-align: center;
+}
+
+/* Loyalty wallet on the account overview. */
+[data-acc-panel="pregled"] {
+    --am-border: #d7d7d7;
+    --am-muted: #606060;
+    --am-orange: #d9480f;
+    --am-number-font: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    color: #191919;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.account-overview { display: grid; gap: 14px; min-width: 0; }
+#am-membership-title {
+    margin: 0 0 10px 2px;
+    color: var(--am-muted);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+}
+.am-loyalty {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: space-between;
+    gap: 6px;
+    aspect-ratio: 1.586;
+    padding: clamp(12px, 4.2vw, 20px);
+    overflow: hidden;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #0a0a0a 35%, #ff7a00 100%);
+    color: white;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+}
+.am-loyalty::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 154px;
+    aspect-ratio: 1;
+    top: -62px;
+    right: -31px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 10%);
+    pointer-events: none;
+}
+.am-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+.am-store-name { font-size: 18px; line-height: 1.12; overflow-wrap: anywhere; }
+.am-card-discount {
+    flex: 0 0 auto;
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    line-height: 1;
+}
+.am-card-discount > strong { font-size: clamp(26px, 8vw, 32px); font-weight: 800; }
+.am-card-label {
+    color: rgb(255 255 255 / 88%);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .11em;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+.am-card-tier {
+    margin-top: 3px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #fff;
+    color: #222;
+    font-size: 11px;
+    font-weight: 750;
+    text-shadow: none;
+}
+.am-card-member, .am-card-dates { margin: 0; }
+.am-card-member dd, .am-card-dates dd { margin: 0; }
+.am-card-name { font-size: clamp(17px, 5vw, 20px); font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.am-card-member .am-card-label:nth-of-type(2) { margin-top: 4px; }
+.am-card-number, .am-loyalty-barcode-panel strong {
+    font-family: var(--am-number-font);
+    letter-spacing: .12em;
+    overflow-wrap: anywhere;
+}
+.am-card-number { font-size: clamp(13px, 4vw, 16px); line-height: 1.25; }
+.am-card-dates { display: flex; align-items: end; justify-content: space-between; gap: 8px; }
+.am-card-dates > div:last-child { text-align: right; }
+.am-card-dates dd { font-size: 13px; font-weight: 650; line-height: 1.25; }
+
+.am-membership-stats, .am-loyalty-barcode, .am-menu, .am-desktop-extras {
+    min-width: 0;
+    border: 1px solid var(--am-border);
+    border-radius: 16px;
+    background: white;
+}
+.am-membership-stats { padding: 14px 16px; }
+.am-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 12px; }
+.am-stats > div + div { border-inline-start: 1px solid #ebebeb; padding-inline-start: 14px; }
+.am-stats dt { color: var(--am-muted); font-size: 13px; }
+.am-stats dd { margin: 2px 0 0; font-size: clamp(22px, 7vw, 28px); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+.am-progress { height: 8px; border-radius: 99px; overflow: hidden; background: #eee; }
+.am-progress span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #d9480f, #ff951e);
+}
+.am-loyalty-next { margin: 8px 0 0; color: var(--am-muted); font-size: 13px; }
+
+.am-loyalty-barcode { padding: 0 12px 10px; }
+.am-loyalty-barcode summary {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 6px 24px;
+    border-radius: 8px;
+    color: #222;
+    font-size: 14px;
+    font-weight: 700;
+    list-style: none;
+    cursor: pointer;
+}
+.am-loyalty-barcode summary::-webkit-details-marker { display: none; }
+.am-loyalty-barcode summary::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 6px;
+    width: 6px;
+    height: 6px;
+    border: solid #737373;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+}
+.am-loyalty-barcode[open] summary::after { transform: rotate(225deg); }
+.am-loyalty-barcode-panel { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.am-loyalty-barcode-panel img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    background: #fff;
+    image-rendering: pixelated;
+}
+.am-loyalty-barcode-panel strong { font-size: 16px; }
+
+.am-menu a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 46px;
+    padding: 8px 16px;
+    color: #202020;
+    font-size: 15px;
+    text-decoration: none;
+}
+.am-menu a + a { border-top: 1px solid #ebebeb; }
+.am-menu a:first-child { border-radius: 15px 15px 0 0; }
+.am-menu a:last-child { border-radius: 0 0 15px 15px; }
+.am-menu a::after {
+    content: "›";
+    color: #737373;
+    font-size: 23px;
+    line-height: 1;
+}
+.am-menu a.am-logout { color: var(--am-orange); font-weight: 800; }
+.am-menu a.am-logout::after { color: currentColor; }
+.am-menu a:hover { background: #faf6f3; }
+[data-acc-panel="pregled"] :is(a, summary):focus-visible { outline: 2px solid var(--am-orange); outline-offset: 2px; }
+
+@media (min-width: 768px) {
+    .am-desktop-extras { display: block; margin-top: 14px; padding: 8px 12px; }
+    .am-desktop-extras summary { min-height: 44px; padding: 12px 0; font-weight: 650; cursor: pointer; }
+    .am-extra-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .am-extra-links a { display: inline-flex; align-items: center; min-height: 44px; color: #a43400; }
+    .am-desktop-extras :is(.acc-stats, .acc-split) { grid-template-columns: minmax(0, 1fr); }
+    .am-desktop-extras .acc-table-wrap { overflow-x: auto; }
 }

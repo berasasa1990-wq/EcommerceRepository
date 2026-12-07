@@ -3,9 +3,8 @@
 <html lang="bs">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    {% block viewport %}<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">{% endblock %}
     <link rel="manifest" href="{% url 'pwa_manifest' %}">
-    <meta name="theme-color" content="#0095d2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="icon" type="image/x-icon" href="{% static 'img/carpologija-favicon.ico' %}">
@@ -84,7 +83,7 @@
     <link rel="dns-prefetch" href="https://www.google-analytics.com">
     <link rel="dns-prefetch" href="https://www.googletagmanager.com">
     <style>@media(max-width:1024px){.desktop-category-extra,.desktop-category-nav,.desktop-sale-link{display:none!important}}</style>
-    <link rel="stylesheet" href="{% static 'css/desktop-reference.css' %}?v=20261103-full-width-images" media="(min-width: 1025px)">
+    <link rel="stylesheet" href="{% static 'css/desktop-reference.css' %}?v=20261127-account-overview" media="(min-width: 1025px)">
 
     {% if meta_pixel_id %}
     <link rel="preconnect" href="https://connect.facebook.net" crossorigin>
@@ -367,6 +366,7 @@
     <link rel="stylesheet" href="{% static 'css/product-sale-remaining.css' %}?v=20261030-orange-buttons-badges">
     <link rel="stylesheet" href="{% static 'css/site-page-spacing.css' %}?v=20261030-mobile-banners-aligned">
     <link rel="stylesheet" href="{% static 'css/no-pulsing.css' %}?v=20261030-disable-pulses">
+    <link rel="stylesheet" href="{% static 'css/header-premium.css' %}?v=20261206-akcijske-cijene3">
     <style>
         @media (max-width: 767px) {
             html body .product-card.product-card.product-card.product-card.product-card.product-card .home-card-heart,
@@ -428,20 +428,18 @@
     <div class="site-chrome-backdrop" aria-hidden="true"></div>
 
     <div class="site-chrome-sticky">
-    <a class="site-sale-notice" href="{% url 'register' %}"><strong>Registruj se i ostvari 10% pri prvoj kupovini</strong></a>
+    <a class="site-sale-notice" href="{% url 'register' %}"><strong>Registruj se i dobij {{ mk_signup_stars }} ★ zvjezdica na poklon</strong></a>
     <div class="promo-bar site-contact-strip">
         <div class="site-viber-contacts">
             <a href="viber://chat?number=%2B38765838653" aria-label="Otvori Viber za 065838653"><img src="{% static 'img/contact/viber.svg' %}" alt="" aria-hidden="true" width="22" height="22">065838653</a>
             <span class="site-viber-separator">/</span>
             <a href="viber://chat?number=%2B38765497431" aria-label="Otvori Viber za 065497431">065497431</a>
         </div>
-        <strong class="site-delivery-notice">BESPLATNA DOSTAVA iznad 250 KM</strong>
     </div>
 
     <div class="promo-bar desktop-original-promo">
         <div class="desktop-trust-bar">
             <div class="desktop-trust-benefits">
-                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h13v13H2zM15 9h4l3 4v4h-7M5 8h7M5 11h7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Besplatna dostava za narudžbe iznad {{ site_settings.besplatna_dostava_od|default:'250'|floatformat:'-2' }} KM</span>
                 <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></svg>Brza dostava u roku 24h</span>
                 <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6zM7 11l3 3 6-6"/></svg>Sigurna kupovina</span>
             </div>

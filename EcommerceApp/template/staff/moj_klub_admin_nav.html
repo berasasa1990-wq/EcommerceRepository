@@ -1,0 +1,20 @@
+{% url 'staff_loyalty_system' as mk_admin_url %}
+<header class="mk-admin-head">
+    <div class="lg"><i class="sb" aria-hidden="true">★</i><div><b>MOJ KLUB</b><span>ADMINISTRACIJA</span></div></div>
+    <div class="hb">
+        <a class="hbtn" href="{% url 'staff_admin_panel' %}">← Admin panel</a>
+    </div>
+</header>
+<nav class="mk-admin-tabs" aria-label="Moj Klub administracija">
+    <div class="mk-tab-row">
+    <a href="{{ mk_admin_url }}"{% if desk_tab == 'pregled' %} aria-current="page"{% endif %}>Pregled</a>
+    <a href="{{ mk_admin_url }}?tab=clanovi"{% if desk_tab == 'clanovi' %} aria-current="page"{% endif %}>Članovi</a>
+    <a href="{{ mk_admin_url }}?tab=kupovine"{% if desk_tab == 'kupovine' %} aria-current="page"{% endif %}>Kupovine</a>
+    <a href="{{ mk_admin_url }}?tab=dodjela"{% if desk_tab == 'dodjela' %} aria-current="page"{% endif %}>Dodjela</a>
+    </div>
+    <div class="mk-tab-row">
+    <a href="{{ mk_admin_url }}?tab=ponude"{% if desk_tab == 'ponude' %} aria-current="page"{% endif %}>PLUS ponude</a>
+    <a href="{{ mk_admin_url }}?tab=postavke"{% if desk_tab == 'postavke' %} aria-current="page"{% endif %}>Postavke programa</a>
+    <a href="{{ mk_admin_url }}?tab=dnevnik"{% if desk_tab == 'dnevnik' %} aria-current="page"{% endif %}>Dnevnik</a>
+    </div>
+</nav>

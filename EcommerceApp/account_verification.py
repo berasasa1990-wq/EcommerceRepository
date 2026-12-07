@@ -16,6 +16,9 @@ class EmailVerificationTokenGenerator(PasswordResetTokenGenerator):
 
 verification_token_generator = EmailVerificationTokenGenerator()
 
+# Sesija: email potvrđen linkom; nalog se aktivira prvom prijavom emailom i lozinkom.
+PENDING_ACTIVATION_SESSION_KEY = 'pending_account_activation'
+
 
 class VerificationEmailError(Exception):
     pass

@@ -14,6 +14,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/cart-page.css' %}?v=20261018-mobile-cart-hide-in-stock">
 <link rel="stylesheet" href="{% static 'css/coupon-choice.css' %}?v=20260920">
+<link rel="stylesheet" href="{% static 'css/moj-klub.css' %}?v=20261207-rok">
 {% endblock %}
 
 {% block content %}
@@ -170,7 +171,7 @@
         </div>
 
         <aside class="cart-summary">
-            {% include 'partials/coupon_form.html' with coupon_next='cart' %}
+            {% if club %}{% include 'account/club_cart.html' %}{% endif %}
             <div class="cart-review">
                 <h2>Pregled narudžbe</h2>
                 {% include 'partials/order_totals.html' with summary=summary %}<p class="cart-mobile-only cart-tax-note">PDV je uključen u cijenu.</p>
@@ -181,7 +182,6 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
                 </span>
             </div>
-            <div class="cart-shipping-mobile">{% include 'partials/cart_free_shipping_bar.html' with summary=summary %}</div>
             <p class="cart-secure-note">Sigurna kupovina i plaćanje pouzećem</p><a class="cart-mobile-only cart-bottom-continue" href="{% url 'home' %}">Nastavi kupovinu</a>
             {% include 'partials/upsell_cart_banner.html' with position='banner_ispod' upsell_offers=upsell_banners_below %}
         </aside>
@@ -192,11 +192,10 @@
     {% endif %}
     {% include 'partials/seo_text_block.html' with text=seo_tekst_ispod placement='below' %}
 </section>
-{% include 'partials/coupon_choice_modal.html' with coupon_next='cart' %}
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/coupon-choice.js' %}?v=20260920" defer></script>
 <script src="{% static 'js/cart-qty.js' %}?v=20260925-mobile-qty" defer></script>
 <script src="{% static 'js/cart-stock.js' %}?v=20260907" defer></script>
+<script src="{% static 'js/account-overview.js' %}?v=20261201-nalog" defer></script>
 {% endblock %}

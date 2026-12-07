@@ -1,0 +1,21 @@
+{% load i18n %}
+{% language 'bs' %}
+<div id="moj-klub" class="moj-klub mk-cart" data-moj-klub>
+    <button class="mk-button" type="button" data-club-open="club-cart-rewards">★ Primijeni popust / Utroši zvjezdice</button>
+    <dialog class="mk-dialog mk-cart-dialog" id="club-cart-rewards" aria-labelledby="club-cart-title">
+        <form method="dialog" class="mk-cart-x-form"><button type="submit" class="mk-cart-x" aria-label="Zatvori"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+        <div class="mk-cart-rewards-head">
+            <h2 id="club-cart-title">Primijeni popust / Utroši zvjezdice</h2>
+            <p class="mk-pill" aria-label="Zvjezdice na stanju">{{ club.stars|floatformat:2 }} ★</p>
+        </div>
+        <section class="mk-cart-reward-section">
+            {% include "account/club_active_rewards.html" with in_cart=True club_next=club_next %}
+        </section>
+        <section class="mk-cart-reward-section">
+            <h3>Aktiviraj novi kupon <small>(važi 30 dana, odmah se primjenjuje)</small></h3>
+            {% include "account/club_reward_tiles.html" with club_return_to=club_next|default:"cart" %}
+        </section>
+        <form method="dialog" class="mk-cart-dismiss"><button class="mk-outline">Zatvori</button></form>
+    </dialog>
+</div>
+{% endlanguage %}

@@ -6,7 +6,7 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Coupon, UserProfile
+from .models import Coupon, SiteSettings, UserProfile
 from .emails import send_coupon_reward_email
 from .pricing import izracunaj_sazetak
 from .forms import LoginForm
@@ -92,8 +92,9 @@ class CustomerAdminTests(TestCase):
         summary = izracunaj_sazetak(Decimal('100'), user=self.customer, coupon_code=coupon.kod)
         self.assertEqual(summary['kupon_popust'], Decimal('10'))
 
-    def test_personal_free_shipping_coupon_changes_delivery(self):
+    def test_personal_free_shipping_coupon_is_unavailable_in_webshop(self):
         coupon = Coupon.objects.create(kod='DOSTAVA1', naziv='Dostava', vlasnik=self.customer,
                                        vrsta=Coupon.Vrsta.DOSTAVA, postotak=0)
         summary = izracunaj_sazetak(Decimal('10'), user=self.customer, coupon_code=coupon.kod)
-        self.assertEqual(summary['dostava'], Decimal('0'))
+        self.assertEqual(summary['dostava'], SiteSettings.load().dostava_cijena)
+        self.assertFalse(summary['kupon_primijenjen'])

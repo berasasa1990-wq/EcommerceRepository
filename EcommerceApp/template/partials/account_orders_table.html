@@ -1,9 +1,9 @@
-{% if orders %}
+{% if purchase_history %}
 <div class="acc-table-wrap">
     <table class="acc-table">
         <thead>
             <tr>
-                <th>Narudžba</th>
+                <th>Narudžba / kupovina</th>
                 <th>Datum</th>
                 <th>Status</th>
                 <th>Plaćanje</th>
@@ -13,23 +13,26 @@
             </tr>
         </thead>
         <tbody>
-            {% for order in orders %}
-            <tr>
-                <td data-label="Narudžba"><strong>#{{ order.broj }}</strong></td>
-                <td data-label="Datum">{{ order.kreirana|date:"d.m.Y." }}</td>
-                <td data-label="Status"><span class="order-status order-status--{{ order.status }}">{{ order.get_status_display }}</span></td>
-                <td data-label="Plaćanje">{{ order.web_placanje_label }}</td>
-                <td data-label="Stavke">{{ order.stavke.all|length }}</td>
-                <td data-label="Iznos"><strong>{{ order.ukupno }} KM</strong></td>
-                <td data-label=""><a href="{% url 'account_order_detail' broj=order.broj %}" class="acc-table-link">Prati narudžbu</a></td>
-            </tr>
+            {% for entry in purchase_history %}
+                {% if entry.order %}
+                    {% include 'partials/account_order_row.html' with order=entry.order %}
+                {% else %}
+                    <tr>
+                        <td data-label="Mjesto kupovine"><strong>Radnja</strong></td>
+                        <td data-label="Datum"><time datetime="{{ entry.date|date:'c' }}">{{ entry.date|date:"d.m.Y. H:i" }}</time></td>
+                        <td data-label="Status">Evidentirana</td>
+                        <td colspan="2" aria-hidden="true"></td>
+                        <td data-label="Iznos"><strong>{{ entry.purchase.iznos|floatformat:2 }} KM</strong></td>
+                        <td aria-hidden="true"></td>
+                    </tr>
+                {% endif %}
             {% endfor %}
         </tbody>
     </table>
 </div>
 {% else %}
 <div class="acc-empty">
-    <p>{{ empty_text|default:'Još nemate narudžbi povezanih s ovim nalogom.' }}</p>
+    <p>Još nemate narudžbi ni kupovina povezanih s ovim nalogom.</p>
     <a href="{% url 'home' %}" class="btn acc-btn-orange">Kreni u kupovinu</a>
 </div>
 {% endif %}

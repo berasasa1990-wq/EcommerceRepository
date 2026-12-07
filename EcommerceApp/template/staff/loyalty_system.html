@@ -2,322 +2,186 @@
 {% load static %}
 
 {% block meta_robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block page_title %}
-<title>Članovi / Kartice — Admin — opremazaribolov.ba</title>
-{% endblock %}
-
-{% block extra_css %}
-<style>
-.staff-shell-page,.staff-shell-page .site-main{background:#f5f6f8!important}
-.staff-shell-page .contact-float-group,
-.staff-shell-page .site-chat,
-.staff-shell-page .site-chat-launchers,
-.staff-shell-page .site-chat-launcher{display:none!important}
-body.loy-full #header,
-body.loy-full .header,
-body.loy-full .promo-bar,
-body.loy-full .site-chrome-backdrop,
-body.loy-full .header-row--categories,
-body.loy-full footer.site-footer,
-body.loy-full .site-footer,
-body.loy-full .footer{display:none!important}
-body.loy-full main{padding-top:28px!important;max-width:none}
-.loy-desk{width:100%;max-width:none;margin:0;padding:12px 28px 48px;color:#006a96;font-family:Inter,"Segoe UI",sans-serif;box-sizing:border-box}
-.loy-grid{display:grid;grid-template-columns:minmax(640px,1fr) 360px;gap:24px;align-items:start}
-.loy-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;color:#6b7280;text-decoration:none;font-size:13px;font-weight:600}
-.loy-back:hover{color:#111}
-.loy-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
-.loy-top h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.035em;color:#006a96;line-height:1.1}
-.loy-btn-new{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border:0;border-radius:10px;background:#0094cd;color:#fff;font:inherit;font-size:13.5px;font-weight:700;text-decoration:none;box-shadow:none}
-.loy-btn-new:hover{background:#0094cd;color:#fff}
-.loy-tabs{display:flex;gap:26px;border-bottom:1px solid #e8eaed;margin:0 0 16px}
-.loy-tabs a{padding:8px 0 11px;color:#9aa1a9;text-decoration:none;font-size:14px;font-weight:600}
-.loy-tabs a.is-on{color:#0094cd;border-bottom:2px solid #0094cd;margin-bottom:-1px}
-.loy-search-card{background:#fff;border:1px solid #eceef1;border-radius:16px;padding:18px 18px 16px;margin-bottom:14px;box-shadow:none}
-.loy-kicker{margin:0 0 5px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#0094cd}
-.loy-sub{margin:0 0 14px;color:#0094cd;font-size:13px;line-height:1.45}
-.loy-phone{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px 0 14px;border:1px solid #e4e6ea;border-radius:12px;background:#fff}
-.loy-phone:focus-within{border-color:#95deef;box-shadow:none}
-.loy-phone .ico{color:#9aa3ad;display:grid;place-items:center;flex:0 0 auto}
-.loy-cc{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:0 8px;border:1px solid #e5e7eb;border-radius:8px;background:#f8faf9;font:inherit;font-size:13.5px;font-weight:700;color:#006a96;cursor:default;flex:0 0 auto}
-.loy-cc svg{color:#9aa3ad}
-.loy-phone input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:15px;background:transparent;color:#006a96}
-.loy-phone input::placeholder{color:#c0c5cb}
-.loy-phone .clr{border:0;background:transparent;color:#c0c5cb;cursor:pointer;font-size:20px;line-height:1;padding:4px}
-.loy-phone .clr:hover{color:#6b7280}
-.loy-foreign{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13.5px;font-weight:650;color:#006a96;cursor:pointer;user-select:none}
-.loy-foreign input{width:16px;height:16px;accent-color:#0094cd;flex:0 0 auto}
-.loy-send-lab{margin:14px 0 8px;font-size:13px;color:#6b7280}
-.loy-ch-row{display:flex;gap:8px;flex-wrap:wrap}
-.loy-ch{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:10px;background:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;text-decoration:none}
-.loy-ch.is-viber{color:#0094cd;border:1.5px solid #95deef}
-.loy-ch.is-viber:hover{background:#effaff}
-.loy-ch.is-wa{color:#0094cd;border:1.5px solid #95deef}
-.loy-ch.is-wa:hover{background:#effaff}
-.loy-hint{display:flex;align-items:flex-start;gap:8px;margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#effaff;color:#0094cd;font-size:12.5px;line-height:1.45}
-.loy-hint svg{flex:0 0 auto;margin-top:1px}
-.loy-offline{margin-top:0}
-.loy-find{display:flex;gap:8px;align-items:stretch}
-.loy-find input{flex:1;min-width:0;min-height:46px;padding:0 14px;border:1px solid #e4e6ea;border-radius:12px;font:inherit;font-size:15px}
-.loy-find input:focus{outline:none;border-color:#95deef;box-shadow:none}
-.loy-find button{flex:0 0 auto;min-height:46px;padding:0 16px;border:0;border-radius:12px;background:#006a96;color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
-.loy-find button:hover{background:#000}
-.loy-new{display:grid;gap:10px}
-.loy-new input[type=text],.loy-new input[type=tel]{min-height:44px;padding:0 12px;border:1px solid #e5e7eb;border-radius:10px;font:inherit;width:100%;box-sizing:border-box}
-.loy-table{background:#fff;border:1px solid #eceef1;border-radius:16px;overflow:auto;box-shadow:none}
-.loy-table table{width:100%;min-width:720px;border-collapse:collapse;table-layout:auto}
-.loy-table th{padding:12px 16px;text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#b0b6bd;font-weight:700;white-space:nowrap}
-.loy-table td{padding:13px 16px;font-size:14px;border-top:1px solid #f3f4f6;color:#006a96;vertical-align:middle;white-space:nowrap}
-.loy-table td.num{color:#6b7280;font-variant-numeric:tabular-nums}
-.loy-table td.muted{color:#9aa3ad;font-variant-numeric:tabular-nums}
-.loy-table a.row{color:#9aa3ad;text-decoration:none;font-weight:600;font-variant-numeric:tabular-nums}
-.loy-table tbody tr{cursor:pointer}
-.loy-table tbody tr:hover{background:#fafafa}
-.loy-badge{display:inline-block;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.04em}
-.loy-badge.bronza,.loy-badge.bronze{color:#0094cd;background:#effaff}
-.loy-badge.srebrna,.loy-badge.silver{color:#64748b;background:#effaff}
-.loy-badge.zlatna,.loy-badge.gold{color:#0094cd;background:#effaff}
-.loy-badge.platinum{color:#0094cd;background:#effaff}
-.loy-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;color:#9aa3ad;font-size:12.5px}
-.loy-pages{display:flex;gap:4px;align-items:center}
-.loy-pages a,.loy-pages span{min-width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;text-decoration:none;color:#6b7280;font-size:13px}
-.loy-pages .is-on{background:#0094cd;color:#fff;font-weight:700}
-.loy-pages .dots{min-width:18px}
-.loy-side{display:flex;flex-direction:column;gap:12px}
-.loy-stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.loy-stat article{background:#fff;border:1px solid #eceef1;border-radius:14px;padding:14px 12px 12px;box-shadow:none}
-.loy-stat .lab{display:block;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#9aa3ad;margin-bottom:6px}
-.loy-stat b{display:block;font-size:22px;letter-spacing:-.03em;line-height:1.15;color:#006a96}
-.loy-stat b a{color:inherit;text-decoration:none}
-.loy-stat b a:hover{color:#0094cd}
-.loy-stat .top-name{font-size:15px;line-height:1.25;word-break:break-word}
-.loy-stat span.sub{color:#9aa3ad;font-size:12px}
-.loy-stat .ic{width:30px;height:30px;border-radius:999px;display:grid;place-items:center;margin-bottom:8px}
-.loy-stat .g{background:#effaff;color:#0094cd}
-.loy-stat .p{background:#effaff;color:#0094cd}
-.loy-stat .o{background:#effaff;color:#0094cd}
-.loy-card{background:#fff;border:1px solid #eceef1;border-radius:14px;padding:16px 16px 14px;box-shadow:none}
-.loy-card h3{margin:0 0 12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#6b7280;font-weight:800}
-.loy-tier{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0}
-.loy-tier + .loy-tier{border-top:1px solid #f3f4f6}
-.loy-tier .left{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:.02em}
-.loy-tier em{font-style:normal;color:#9aa3ad;font-size:12px;text-align:right;line-height:1.35;font-weight:500}
-.loy-medal{width:26px;height:26px;flex:0 0 auto}
-.loy-contact-p{margin:0 0 12px;color:#6b7280;font-size:13px;line-height:1.45}
-.loy-contact-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.loy-ch-wide{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:10px;color:#fff;font-weight:700;font-size:12px;text-decoration:none;border:0;width:100%;cursor:pointer;padding:0 6px;white-space:nowrap}
-.loy-ch-wide.viber{background:#0094cd}
-.loy-ch-wide.wa{background:#0094cd}
-.loy-help{margin:0;padding-left:18px;color:#6b7280;font-size:13px;line-height:1.55;list-style:disc!important}
-.loy-help li{margin:0 0 6px;list-style:disc!important}
-.loy-years{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-.loy-years a{min-height:30px;padding:0 12px;border-radius:8px;border:1px solid #e5e7eb;background:#fff;color:#6b7280;text-decoration:none;font-size:13px;font-weight:700;display:inline-flex;align-items:center}
-.loy-years a:hover{border-color:#95deef;color:#006a96}
-.loy-years .is-on{background:#0094cd;border-color:#0094cd;color:#fff}
-.loy-year-sum{margin:0 0 10px;color:#6b7280;font-size:12.5px}
-.loy-ledger{margin-top:16px}
-.loy-ledger h2{margin:0 0 12px;font-size:16px;font-weight:800;letter-spacing:0;color:#111}
-.loy-table td a.mem{color:#111;font-weight:700;text-decoration:none}
-.loy-table td a.mem:hover{color:#0094cd}
-.loy-fab{position:fixed;right:24px;bottom:24px;width:58px;height:58px;border-radius:999px;border:0;background:#fff;box-shadow:none;color:#111;cursor:pointer;display:grid;place-items:center;z-index:30}
-.loy-fab:hover{box-shadow:none}
-.loy-modal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
-.loy-modal[hidden]{display:none}
-.loy-scrim{position:absolute;inset:0;background:rgba(15,23,42,.22)}
-.loy-panel{position:relative;width:min(460px,100%);background:#fff;border-radius:18px;padding:22px 24px 20px;box-shadow:none}
-.loy-panel h2{margin:0 28px 18px 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:#006a96}
-.loy-x{position:absolute;top:14px;right:14px;border:0;background:transparent;font-size:22px;color:#9aa3ad;cursor:pointer;line-height:1;padding:4px}
-.loy-prog{display:flex;align-items:flex-start;justify-content:center;gap:0;margin:0 0 22px;font-size:11px;color:#9aa3ad}
-.loy-prog .s{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:86px;text-align:center;font-style:normal}
-.loy-prog .n{width:24px;height:24px;border-radius:999px;background:#e5e7eb;color:#6b7280;display:grid;place-items:center;font-weight:700;font-size:11px;font-style:normal;font-family:inherit}
-.loy-prog .on .n,.loy-prog .done .n{background:#0094cd;color:#fff}
-.loy-prog .on{color:#0094cd;font-weight:700}
-.loy-prog .ln{width:42px;height:2px;background:#e5e7eb;margin-top:11px;position:relative}
-.loy-prog .ln:after{content:"";position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left-color:#e5e7eb}
-.loy-prog .done + .ln{background:#95deef}
-.loy-prog .done + .ln:after{border-left-color:#95deef}
-.loy-sent{text-align:center}
-.loy-sent .ok{color:#0094cd;font-weight:700;margin:0 0 8px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px}
-.loy-sent p{margin:0 0 6px;color:#6b7280;font-size:13.5px}
-.loy-sent strong{display:block;margin:8px 0 0;font-size:16px;color:#006a96}
-.loy-otp{display:flex;gap:8px;justify-content:center;margin:18px 0 12px}
-.loy-otp-d{width:46px;height:52px;text-align:center;font-size:22px;font-weight:700;border:1px solid #e5e7eb;border-radius:10px;color:#006a96;background:#fff}
-.loy-otp-d:focus{outline:none;border-color:#95deef;box-shadow:none}
-.loy-resend{text-align:center;font-size:13px;color:#6b7280;margin:0}
-.loy-resend button{border:0;background:none;color:#0094cd;font:inherit;font-weight:700;cursor:pointer;padding:0}
-.loy-resend button[disabled]{color:#95deef;cursor:default}
-.loy-modal-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px}
-.loy-modal-actions a.loy-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-.loy-btn{min-height:40px;padding:0 18px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;font-size:14px}
-.loy-btn-ghost{border:1px solid #e5e7eb;background:#fff;color:#006a96}
-.loy-btn-go{border:0;background:#0094cd;color:#fff}
-.loy-btn-go:hover{background:#006a96}
-.loyalty-scan-modal{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
-.loyalty-scan-modal[hidden]{display:none}
-.loyalty-scan-modal__backdrop{position:absolute;inset:0;background:rgba(15,23,42,.28)}
-.loyalty-scan-modal__panel{position:relative;width:min(440px,100%);background:#fff;border-radius:16px;padding:20px;box-shadow:none}
-.loyalty-scan-modal__reader{min-height:180px;margin:12px 0;border-radius:10px;overflow:hidden;background:#111}
-.loyalty-scan-modal__hint,.loyalty-scan-modal__status{color:#6b7280;font-size:13px}
-.loyalty-scan-modal__actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-@media (max-width:1100px){
-  .loy-desk{padding:16px 14px 88px}
-  .loy-grid{grid-template-columns:1fr}
-  .loy-top h1{font-size:24px}
-  .loy-contact-row{grid-template-columns:1fr}
-  .loy-otp-d{width:40px;height:48px}
-  .loy-table table{min-width:0}
-  .loy-table td{white-space:normal}
-}
-</style>
-<link rel="stylesheet" href="{% static 'css/staff-loyalty.css' %}?v=20261020-loyalty-search-first">
-<link rel="stylesheet" href="{% static 'css/loyalty-site-theme.css' %}?v=20261020-warning-text-spacing">
-{% endblock %}
-
-{% block body_class %}loyalty-site-page staff-shell-page loy-full{% endblock %}
+{% block viewport %}<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">{% endblock %}
+{% block page_title %}<title>Moj Klub — Admin</title>{% endblock %}
+{% block body_class %}loyalty-desk-page staff-shell-page mk-admin-page{% endblock %}
+{% block mobile_dock %}{% endblock %}
+{% block extra_css %}{% include 'staff/moj_klub_admin_head.html' %}{% endblock %}
 
 {% block content %}
-<section class="loy-desk loyalty-search-first">
-    <a class="loy-back" href="{% url 'staff_admin_panel' %}">← Admin panel</a>
-    <header class="loyalty-welcome"><span>Loyalty sistem</span>
-        <div class="loyalty-welcome-row"><h1>Pronađite kupca</h1>{% if desk_tab != 'novi' %}<a href="?tab=novi" class="loyalty-new-member">+ Novi član</a>{% endif %}</div>
-        <p>Pretražite ime, telefon ili broj kartice i otvorite sve podatke o članu.</p>
-    </header>
-            {% if desk_tab == 'novi' %}
-            <div class="loy-search-card">
-                <p class="loy-kicker">Novi član</p>
-                <p class="loy-sub">Unesite ime, prezime i telefon (06 i broj, bez razmaka). Za Srbiju i ostale: Strani državljanin, npr. 00381… Isti telefon nije dozvoljen.</p>
-                <form method="post" action="{% url 'staff_loyalty_system' %}" class="loy-new" id="loyNewForm">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="open_card">
-                    <input type="hidden" name="channel" value="admin">
-                    <input type="text" name="ime" placeholder="Ime" required>
-                    <input type="text" name="prezime" placeholder="Prezime" required>
-                    <div class="loy-phone">
-                        <span class="ico" aria-hidden="true">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.35 1.9.68 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.33 1.85.55 2.81.68A2 2 0 0 1 22 16.92z"/></svg>
-                        </span>
-                        <input type="tel" name="telefon" class="loy-local-phone" placeholder="061234567" value="{{ phone_local }}" autocomplete="tel" inputmode="numeric" maxlength="10" pattern="06[0-9]{7,8}" required>
-                    </div>
-                    <label class="loy-foreign">
-                        <input type="checkbox" name="strani" value="1">
-                        Strani državljanin (npr. 00381 Srbija)
-                    </label>
-                    <button type="submit" class="loy-btn-new" style="border:0;justify-content:center">Kreiraj i otvori karticu</button>
-                </form>
-            </div>
-            {% else %}
-            <div class="loy-search-card loy-offline">
-                <p class="loy-kicker">Pretraga kupca</p>
-                <p class="loy-sub">Pretraga po imenu, telefonu ili broju kartice — otvara karticu bez koda.</p>
-                <form method="get" class="loy-find" action="{% url 'staff_loyalty_system' %}">
-                    <input type="hidden" name="mode" value="any">
-                    <input type="search" name="q" value="{% if loyalty_search_mode == 'any' %}{{ loyalty_search_query }}{% endif %}" placeholder="Pretraži kupca (ime, prezime, broj kartice, telefon)" autocomplete="off" id="loyOfflineQ" aria-label="Pretraga člana" required>
-                    <button type="submit">Pretraži</button>
-                </form>
-            </div>
+<div class="mk-admin" id="moj-klub-admin">
+{% include 'staff/moj_klub_admin_nav.html' %}
+<main class="mk-admin-main">
+<section class="loyalty-desk" data-loyalty-desk>
+    {% if request.GET.step == '2' and pending_open %}
+    <section class="ld-panel" aria-labelledby="ld-verify-title">
+        <h2 id="ld-verify-title">Verifikacija koda</h2>
+        <p class="ld-muted">{{ pending_open.telefon_fmt }} · {{ pending_open.channel_label }}</p>
+        <div class="ld-toolbar">
+            {% if pending_open.viber_url %}<a href="{{ pending_open.viber_url }}">Otvori Viber</a>{% endif %}
+            {% if pending_open.whatsapp_url %}<a href="{{ pending_open.whatsapp_url }}" target="_blank" rel="noopener">Otvori WhatsApp</a>{% endif %}
+        </div>
+        <form method="post" action="{% url 'staff_loyalty_system' %}" class="ld-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="open_card_verify">
+            <label>Kod za potvrdu<input name="otp_code" inputmode="numeric" autocomplete="one-time-code" required></label>
+            <button class="ld-primary" type="submit">Potvrdi i otvori karticu</button>
+        </form>
+        <form method="post" action="{% url 'staff_loyalty_system' %}" class="ld-pagination">
+            {% csrf_token %}
+            <button class="ld-primary" name="action" value="open_card_admin">Otvori kao administrator</button>
+            <button class="ld-primary" name="action" value="open_card_cancel">Odustani</button>
+        </form>
+    </section>
+    {% endif %}
 
+    {% if desk_tab == 'pregled' %}
+    {% with o=club_overview %}
+    <div class="c ev">
+        <div><h3>Moj Klub Evidencija</h3><span class="mu">Pretraži kupca i evidentiraj kupovinu</span></div>
+        <button type="button" class="b" data-evidencija-open aria-haspopup="dialog" aria-controls="ldEvidencija">★ Moj Klub Evidencija</button>
+    </div>
+
+    <dialog class="ld-dialog ld-evidencija" id="ldEvidencija" data-evidencija-dialog aria-labelledby="ld-search-title"{% if evidencija_open %} data-autoopen{% endif %}>
+        <div class="ld-dialog-head">
+            <h2 id="ld-search-title">★ Moj Klub Evidencija</h2>
+            <button type="button" data-evidencija-close aria-label="Zatvori evidenciju">×</button>
+        </div>
+        <form method="get" action="{% url 'staff_loyalty_system' %}" class="ld-form ld-filters" data-loyalty-filter>
+            <input type="hidden" name="mode" value="any">
+            <input type="hidden" name="results" value="1">
+            <label>Pronađite Moj Klub člana<input type="search" name="q" id="loyOfflineQ" value="{{ loyalty_search_query }}" placeholder="Ime, telefon ili broj Moj Klub kartice" maxlength="120" autocomplete="off"></label>
+            <button class="b" type="submit">Pretraži</button>
+        </form>
+        <p class="ld-muted ld-evidencija-hint">Kliknite na člana, upišite stvarno plaćenu vrijednost artikala i evidentirajte kupovinu — Nivo bodovi i ★ se dodjeljuju po pravilima Moj Klub.</p>
+        <div data-loyalty-results aria-live="polite">
+            {% if searched %}
+            {% if table_cards %}
+            <ul class="ld-results">
+                {% for card in table_cards %}
+                <li><a href="{{ card.desk_url }}" data-open-profile>
+                    <span><strong>{{ card.user.get_full_name|default:card.kod }}</strong><span class="ld-code">{{ card.kod }}</span>{% if card.desk_phone %}<span class="ld-code">{{ card.desk_phone }}</span>{% endif %}</span>
+                    <span class="ld-club-result">
+                        <span class="ld-club-tier{% if card.club.plus %} is-plus{% endif %}">{% if card.club.plus %}★ PLUS{% else %}START{% endif %}</span>
+                        <span class="ld-club-stars">{{ card.club_stars_fmt }} ★</span>
+                    </span>
+                </a></li>
+                {% endfor %}
+            </ul>
+            {% else %}<p class="ld-empty">Nema rezultata.</p>{% endif %}
+            {% if table_page.paginator.num_pages > 1 %}
+            <nav class="ld-pagination" aria-label="Stranice rezultata">
+                {% if table_page.has_previous %}<a data-loyalty-page href="?mode={{ loyalty_search_mode }}&amp;results=1&amp;q={{ loyalty_search_query|urlencode }}&amp;page={{ table_page.previous_page_number }}">← Prethodna</a>{% endif %}
+                <span>{{ table_page.number }} / {{ table_page.paginator.num_pages }}</span>
+                {% if table_page.has_next %}<a data-loyalty-page href="?mode={{ loyalty_search_mode }}&amp;results=1&amp;q={{ loyalty_search_query|urlencode }}&amp;page={{ table_page.next_page_number }}">Sljedeća →</a>{% endif %}
+            </nav>
             {% endif %}
+            {% endif %}
+        </div>
+        <p class="ld-message ld-error" data-filter-error role="alert" hidden></p>
+    </dialog>
 
-    {% if searched %}
-            <div class="loy-table">
-                <h2 class="loyalty-results-title">Rezultati ({{ table_page.paginator.count|default:0 }})</h2>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Broj kartice</th>
-                            <th>Član</th>
-                            <th>Nivo</th>
-                            <th>Bodovi</th>
-                            <th>Potrošnja</th>
-                            <th>Datum</th>
-                        </tr>
-                    </thead>
+    {% if o %}
+    <div class="kp">
+        <div class="c"><small>Članova</small><b>{{ o.total }}</b></div>
+        <div class="c"><small>PLUS članova</small><b>{{ o.plus_count }} ({{ o.plus_percent }}%)</b></div>
+        <div class="c"><small>Zvjezdica u opticaju</small><b>{{ o.stars_total|floatformat:"-2" }} ★</b></div>
+        <div class="c"><small>Ukupna potrošnja</small><b>{{ o.spend_total|floatformat:"-2" }} KM</b></div>
+    </div>
+    <div class="two">
+        <div class="c">
+            <h3>Raspodjela po nivoima</h3>
+            <div class="br"><span>START</span><div class="bb"><i style="width:{{ o.start_percent }}%"></i></div><b>{{ o.start_count }}</b></div>
+            <div class="br"><span>PLUS</span><div class="bb"><i style="width:{{ o.plus_percent }}%"></i></div><b>{{ o.plus_count }}</b></div>
+            <small>PLUS od {{ o.plus_threshold|floatformat:"-2" }} Nivo bodova · START {{ o.start_rate|floatformat:"-2" }} ★/KM · PLUS {{ o.plus_rate|floatformat:"-2" }} ★/KM</small>
+        </div>
+        <div class="c">
+            <h3>Blizu nivoa PLUS</h3>
+            {% for m in o.near_plus %}
+            <div class="r"><a href="{% url 'staff_loyalty_member' m.card.kod %}?pogled=clan" data-open-profile>{{ m.name }}</a><span class="mu">fali {{ m.remaining|floatformat:"-2" }} bodova</span></div>
+            {% empty %}<div class="mu">Nema članova blizu praga.</div>{% endfor %}
+        </div>
+    </div>
+    <div class="two" style="margin-top:14px">
+        <div class="c">
+            <h3>Top 5 po potrošnji</h3>
+            {% for m in o.top %}
+            <div class="r"><span><a href="{% url 'staff_loyalty_member' m.card.kod %}?pogled=clan" data-open-profile>{{ m.name }}</a> <span class="bd{% if m.plus %} PLUS{% endif %}">{% if m.plus %}PLUS{% else %}START{% endif %}</span></span><b>{{ m.points|floatformat:"-2" }} KM</b></div>
+            {% empty %}<div class="mu">Još nema kupovina.</div>{% endfor %}
+        </div>
+        <div class="c">
+            <h3>Posljednje aktivnosti</h3>
+            {% for entry in o.log %}
+            <div class="r"><span>{{ entry.tekst }}</span><span class="mu">{{ entry.kreiran|date:"d.m. H:i" }}</span></div>
+            {% empty %}<div class="mu">Nema zapisa.</div>{% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% endwith %}
+    {% elif desk_tab == 'kupovine' %}
+    <section class="ld-total" data-loyalty-total aria-live="polite">
+        <span>Ukupno kupljeno karticama</span>
+        <strong>{{ desk_ledger.displayed_total }} KM</strong>
+        <span>{{ desk_ledger.displayed_count }} kupovina</span>
+    </section>
+    <section class="ld-panel">
+        <form method="get" action="{% url 'staff_loyalty_system' %}" class="ld-form ld-filters" data-loyalty-filter>
+            <input type="hidden" name="tab" value="kupovine">
+            <label>Filter po broju kartice (opciono)<input type="search" name="kartica" value="{{ ledger_query }}" maxlength="40" autocomplete="off" inputmode="numeric"></label>
+            {% if desk_ledger.years %}
+            <label>Godina
+                <select name="godina">
+                    {% for year in desk_ledger.years %}<option value="{{ year }}"{% if year == desk_ledger.year %} selected{% endif %}>{{ year }}</option>{% endfor %}
+                </select>
+            </label>
+            {% endif %}
+            <button class="b" type="submit">Filtriraj</button>
+        </form>
+    </section>
+    <div data-loyalty-results>
+        <section id="loyLedger" class="ld-panel">
+            <h2>Zadnje kupovine</h2>
+            {% if desk_ledger.displayed_count %}
+            <div class="ld-table-wrap" tabindex="0" aria-label="Tabela zadnjih kupovina">
+                <table class="ld-table">
+                    <thead><tr><th scope="col">Datum</th><th scope="col">Kupac i kartica</th><th scope="col">Prodavnica</th><th scope="col">Iznos</th><th scope="col">Poeni</th></tr></thead>
                     <tbody>
-                    {% for card in table_cards %}
-                        <tr onclick="window.location='{{ card.desk_url }}'">
-                            <td class="num"><a class="row" href="{{ card.desk_url }}">{{ card.kod }}</a></td>
-                            <td>{{ card.user.get_full_name|default:"—" }}</td>
-                            <td><span class="loy-badge {{ card.nivo }} {{ card.desk_tier|lower }}">{{ card.desk_tier }}</span></td>
-                            <td>{{ card.desk_points_fmt }}</td>
-                            <td>{{ card.desk_spend_fmt }} KM</td>
-                            <td class="muted">{{ card.azurirana|date:"d.m.Y. H:i" }}</td>
+                        {% for row in desk_ledger.page %}
+                        <tr>
+                            <td>{{ row.date|date:"d.m.Y H:i" }}</td>
+                            <td><a href="{{ row.url }}" data-open-profile><strong>{{ row.name }}</strong><span class="ld-code">{{ row.kod }}</span></a></td>
+                            <td>Prodavnica</td>
+                            <td>{{ row.amount_fmt }} KM</td>
+                            <td class="ld-points">+{{ row.points_fmt }}</td>
                         </tr>
-                    {% empty %}
-                        <tr><td colspan="6">{% if searched %}Nema rezultata.{% else %}Još nema članova.{% endif %}</td></tr>
-                    {% endfor %}
+                        {% endfor %}
                     </tbody>
                 </table>
-                <div class="loy-foot">
-                    <span>Prikazano {{ table_page.start_index|default:0 }} do {{ table_page.end_index|default:0 }} od {{ table_page.paginator.count|default:0 }} članova</span>
-                    {% if table_page.paginator.num_pages > 1 %}
-                    <div class="loy-pages">
-                        {% if table_page.has_previous %}
-                        <a href="?page={{ table_page.previous_page_number }}{% if loyalty_search_query %}&amp;q={{ loyalty_search_query|urlencode }}{% endif %}{% if loyalty_search_mode and loyalty_search_mode != 'code' %}&amp;mode={{ loyalty_search_mode }}{% endif %}{% if desk_tab == 'novi' %}&amp;tab=novi{% endif %}">‹</a>
-                        {% endif %}
-                        {% for item in page_items %}
-                            {% if item == '...' %}
-                            <span class="dots">…</span>
-                            {% elif item == table_page.number %}
-                            <span class="is-on">{{ item }}</span>
-                            {% else %}
-                            <a href="?page={{ item }}{% if loyalty_search_query %}&amp;q={{ loyalty_search_query|urlencode }}{% endif %}{% if loyalty_search_mode and loyalty_search_mode != 'code' %}&amp;mode={{ loyalty_search_mode }}{% endif %}{% if desk_tab == 'novi' %}&amp;tab=novi{% endif %}">{{ item }}</a>
-                            {% endif %}
-                        {% endfor %}
-                        {% if table_page.has_next %}
-                        <a href="?page={{ table_page.next_page_number }}{% if loyalty_search_query %}&amp;q={{ loyalty_search_query|urlencode }}{% endif %}{% if loyalty_search_mode and loyalty_search_mode != 'code' %}&amp;mode={{ loyalty_search_mode }}{% endif %}{% if desk_tab == 'novi' %}&amp;tab=novi{% endif %}">›</a>
-                        {% endif %}
-                    </div>
-                    {% endif %}
-                </div>
             </div>
-
+            {% endif %}
+            {% if not desk_ledger.displayed_count %}<p class="ld-empty">Nema kupovina za zadati filter.</p>{% endif %}
+            {% if desk_ledger.page.paginator.num_pages > 1 %}
+            <nav class="ld-pagination" aria-label="Stranice kupovina">
+                {% if desk_ledger.page.has_previous %}<a data-loyalty-page href="?tab=kupovine&amp;godina={{ desk_ledger.year }}&amp;kartica={{ ledger_query|urlencode }}&amp;page={{ desk_ledger.page.previous_page_number }}">← Prethodna</a>{% endif %}
+                <span>{{ desk_ledger.page.number }} / {{ desk_ledger.page.paginator.num_pages }}</span>
+                {% if desk_ledger.page.has_next %}<a data-loyalty-page href="?tab=kupovine&amp;godina={{ desk_ledger.year }}&amp;kartica={{ ledger_query|urlencode }}&amp;page={{ desk_ledger.page.next_page_number }}">Sljedeća →</a>{% endif %}
+            </nav>
+            {% endif %}
+        </section>
+    </div>
     {% endif %}
-    <nav class="loyalty-tools"><a href="{% url 'staff_loyalty_system' %}">Pretraga članova</a>{% if user.is_superuser %}<a href="{% url 'staff_loyalty_sync' %}">Sync kartica</a>{% endif %}</nav>
+    {% if desk_tab != 'pregled' %}<p class="ld-message ld-error" data-filter-error role="alert" hidden></p>{% endif %}
 </section>
-<dialog id="loyaltyMemberWarning" class="loyalty-member-warning" aria-labelledby="loyaltyMemberWarningTitle">
-    <h2 id="loyaltyMemberWarningTitle">Član nije kreiran</h2>
-    <p data-member-warning role="alert"></p>
-    <form method="dialog"><button type="submit">U redu</button></form>
+</main>
+
+<dialog id="ldProfil" class="ld-dialog" data-profile-dialog aria-labelledby="ld-profile-title">
+    <div class="ld-dialog-head">
+        <h2 id="ld-profile-title">Profil kupca</h2>
+        <button type="button" data-close-profile aria-label="Zatvori profil">×</button>
+    </div>
+    <div data-profile-body></div>
 </dialog>
+</div>
 {% endblock %}
-{% block extra_js %}
-<script>
-(function () {
-    const form = document.getElementById('loyNewForm');
-    const warning = document.getElementById('loyaltyMemberWarning');
-    form?.addEventListener('submit', async event => {
-        event.preventDefault();
-        const submit = form.querySelector('[type="submit"]');
-        if (submit.disabled) return;
-        submit.disabled = true;
-        let userError = 'Unos trenutno nije uspio. Pokušajte ponovo.';
-        try {
-            const response = await fetch(form.getAttribute('action') || location.pathname, {
-                method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
-                body: new FormData(form)
-            });
-            const data = await response.json();
-            if (!response.ok || !data.ok) {
-                userError = data.error || 'Unos nije uspio. Provjerite podatke.';
-                throw new Error(userError);
-            }
-            if (data.redirect) location.assign(data.redirect);
-        } catch (error) {
-            warning.querySelector('[data-member-warning]').textContent = userError;
-            warning.showModal();
-        } finally {
-            submit.disabled = false;
-        }
-    });
-    const foreign = document.querySelector('#loyNewForm [name="strani"]');
-    const phone = document.querySelector('#loyNewForm [name="telefon"]');
-    foreign?.addEventListener('change', () => {
-        phone.maxLength = foreign.checked ? 16 : 10;
-        phone.pattern = foreign.checked ? '[0-9]{8,16}' : '06[0-9]{7,8}';
-        phone.placeholder = foreign.checked ? '00381…' : '061234567';
-    });
-    document.querySelector('#loyNewForm .clr')?.addEventListener('click', () => { phone.value = ''; phone.focus(); });
-})();
-</script>
-{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/staff-loyalty-desk.js' %}?v=20261203-clan" defer></script>{% endblock %}

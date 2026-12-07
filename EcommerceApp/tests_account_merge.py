@@ -85,13 +85,23 @@ class AccountMergeTests(TestCase):
 
     def test_account_shows_merged_purchases_and_order_tracking(self):
         order = self.order(self.store, 'ACCOUNT-1')
-        povezi_rucnu_karticu_sa_nalogom('123456', '', actor=self.admin, target_user_id=self.customer.pk)
         self.client.force_login(self.customer)
+        response = self.client.get(reverse('account'))
+        self.assertEqual([entry['purchase'].iznos for entry in response.context['purchase_history']], [Decimal('60')])
+
+        povezi_rucnu_karticu_sa_nalogom('123456', '', actor=self.admin, target_user_id=self.customer.pk)
+        latest_purchase = LoyaltyPurchase.objects.create(kartica=self.physical, iznos=Decimal('25'))
         response = self.client.get(reverse('account'))
         self.assertNotContains(response, 'Detalji programa')
         self.assertNotContains(response, 'data-acc-panel="loyalty"')
         self.assertContains(response, 'ACCOUNT-1')
-        self.assertEqual(self.physical.evidentirane_kupovine.count(), 2)
+        self.assertContains(response, 'Moje narudžbe / kupovine')
+        self.assertContains(response, '<td data-label="Mjesto kupovine"><strong>Radnja</strong></td>', count=6)
+        self.assertRegex(response.content.decode(), r'<strong>40[,.]00 KM</strong>')
+        history = response.context['purchase_history']
+        self.assertEqual(history[0]['purchase'], latest_purchase)
+        self.assertEqual(history[1]['order'], order)
+        self.assertEqual(response.context['account_purchase_count'], 4)
         detail = self.client.get(reverse('account_order_detail', args=[order.broj]))
         self.assertContains(detail, 'Praćenje narudžbe #ACCOUNT-1')
         self.assertContains(detail, 'označena kao poslana')
@@ -123,68 +133,9 @@ class AccountMergeTests(TestCase):
         self.assertEqual(self.physical.evidentirane_kupovine.count(), 1)
         self.assertEqual(self.online.evidentirane_kupovine.count(), 1)
 
-    def test_sync_queue_matches_normalized_phone_and_email_once(self):
-        from .loyalty import loyalty_sync_pairs
-        profile = self.customer.profil
-        profile.telefon = '+387 61 123 456'
-        profile.save()
-        pairs = loyalty_sync_pairs()
-        self.assertEqual(len(pairs), 1)
-        self.assertEqual(set(pairs[0]['reasons']), {'telefon', 'email'})
-        self.customer.email = 'different@example.com'
-        self.customer.save()
-        pairs = loyalty_sync_pairs()
-        self.assertEqual(len(pairs), 1)
-        self.assertEqual(pairs[0]['reasons'], ['telefon'])
-
-    def test_sync_queue_ignores_blank_contacts_and_inactive_users(self):
-        from .loyalty import loyalty_sync_pairs
-        self.customer.email = ''
-        self.customer.save()
-        self.customer.profil.telefon = ''
-        self.customer.profil.save()
-        self.assertEqual(loyalty_sync_pairs(), [])
-        self.customer.email = self.store.email
-        self.customer.is_active = False
-        self.customer.save()
-        self.assertEqual(loyalty_sync_pairs(), [])
-
-    def test_sync_page_shows_both_purchase_histories_and_merges(self):
-        self.order(self.customer, 'SYNC-WEB')
-        self.client.force_login(self.admin)
-        url = reverse('staff_loyalty_sync')
-        response = self.client.get(url)
-        self.assertContains(response, 'Nalog sa sajta')
-        self.assertContains(response, 'Kartica iz loyalty sistema')
-        self.assertContains(response, 'SYNC-WEB')
-        pair = response.context['sync_pairs'][0]
-        self.assertEqual(len(pair['store_purchases']), 1)
-        self.assertEqual(len(pair['web_purchases']), 1)
-        self.assertEqual(pair['combined_spend'], Decimal('150'))
-        response = self.client.post(url, {'card_id': self.physical.pk, 'customer_id': self.customer.pk})
-        self.assertRedirects(response, url)
-        self.physical.refresh_from_db()
-        self.assertEqual(self.physical.ukupna_potrosnja, Decimal('150'))
-        self.assertEqual(self.physical.evidentirane_kupovine.count(), 2)
-        self.assertEqual(self.physical.user_id, self.customer.pk)
-        self.assertContains(self.client.get(url), 'Nema kartica za spajanje')
-        self.client.post(url, {'card_id': self.physical.pk, 'customer_id': self.customer.pk})
-        self.assertEqual(LoyaltyPurchase.objects.count(), 2)
-
-    def test_sync_queue_rejects_changed_match_and_customer_access(self):
-        self.client.force_login(self.customer)
-        self.assertEqual(self.client.get(reverse('staff_loyalty_sync')).status_code, 302)
-        self.customer.email = 'different@example.com'
-        self.customer.save()
-        self.customer.profil.telefon = '061999999'
-        self.customer.profil.save()
-        self.client.force_login(self.admin)
-        self.client.post(reverse('staff_loyalty_sync'), {'card_id': self.physical.pk, 'customer_id': self.customer.pk})
-        self.assertEqual(LoyaltyCard.objects.count(), 2)
-        self.physical.refresh_from_db()
-        self.assertEqual(self.physical.user_id, self.store.pk)
-
+    @override_settings(MOJ_KLUB_SAMO_SUPERUSERI=False)
     def test_customer_account_has_no_sync_controls(self):
+        LoyaltyCard.objects.filter(pk=self.online.pk).update(nivo=LoyaltyCard.Nivo.SREBRNA, ukupna_potrosnja=Decimal('370.99'))
         self.client.force_login(self.customer)
         response = self.client.get(reverse('account'))
         self.assertEqual(response.status_code, 200)
@@ -192,4 +143,11 @@ class AccountMergeTests(TestCase):
         self.assertNotContains(response, 'sinhronizuj-loyalty')
         self.assertNotIn('loyalty_sync', response.context)
         self.assertNotContains(response, 'href="#loyalty"')
-        self.assertContains(response, 'LOYALTY STATUS')
+        self.assertContains(response, 'Moj Klub')
+        self.assertContains(response, 'Prikaži barkod kartice')
+        self.assertContains(response, 'Još 240 nivo bodova do nivoa PLUS')
+        self.assertContains(response, '<div class="bcd">654321</div>')
+        self.assertContains(response, reverse('account_loyalty_barcode'))
+        self.assertContains(response, 'id="moj-klub" class="mk-nalog')
+        self.assertContains(response, 'data-confirm-logout')
+        self.assertContains(response, 'Dodatni pregled')

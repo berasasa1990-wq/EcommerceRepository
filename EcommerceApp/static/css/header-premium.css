@@ -1,0 +1,685 @@
+/* =====================================================================
+   Header sajta u premium crno-zlatnim bojama Moj Kluba.
+   Padajući meniji (kategorije, mega meni) ostaju svoje boje.
+   ===================================================================== */
+html:root body.shared-site-header .site-chrome-backdrop { background: #050505 !important; }
+/* Bijela pozadina iznad headera (cart-page.css, desktop-reference.css, home-mobile-reference.css) */
+html:root body.shared-site-header .site-chrome-sticky { background: #050505 !important; }
+
+/* Gornje trake */
+html:root body.shared-site-header .site-chrome-sticky .site-sale-notice {
+    background: linear-gradient(90deg, #a8892a, #ecd38a 50%, #a8892a) !important;
+    color: #111 !important; border: 0 !important;
+}
+html:root body.shared-site-header .site-chrome-sticky .site-sale-notice strong { color: #111 !important; }
+html:root body.shared-site-header .site-chrome-sticky .promo-bar {
+    background: #050505 !important; color: #e8e0cc !important;
+    border-bottom: 1px solid #2a2416 !important;
+}
+html:root body.shared-site-header .site-chrome-sticky .promo-bar :is(a, span, p, strong) { color: #e8e0cc !important; }
+html:root body.shared-site-header .site-chrome-sticky .promo-bar a:hover { color: #ecd38a !important; }
+html:root body.shared-site-header .site-chrome-sticky .promo-bar svg { stroke: #d4af37 !important; color: #d4af37 !important; }
+html:root body.shared-site-header .site-chrome-sticky .promo-bar .site-wholesale-link { color: #d4af37 !important; font-weight: 800; }
+
+/* Header */
+html:root body.shared-site-header #header.header {
+    background:
+        radial-gradient(ellipse at 100% 0, rgba(212, 175, 55, .22), transparent 45%),
+        radial-gradient(ellipse at 0 100%, rgba(212, 175, 55, .12), transparent 40%),
+        linear-gradient(135deg, #050505 0%, #0b0b0b 55%, #161616 100%) !important;
+    border-bottom: 2px solid #d4af37 !important;
+    box-shadow: 0 4px 24px rgba(212, 175, 55, .25) !important;
+    color: #f5f0e3;
+}
+html:root body.shared-site-header #header :is(.header-shell, .header-row, .header-row--primary, .header-row--categories, .header-leading, .logo-brand, .nav-actions, .mobile-header-tools) {
+    background: transparent !important; border-color: #2a2416 !important;
+}
+html:root body.shared-site-header #header .header-row--categories { border-top: 1px solid #2a2416 !important; }
+
+/* Logo (PNG s bijelom pozadinom): obrnut za tamnu pozadinu, narandžasta ostaje */
+html:root body.shared-site-header #header .logo-image { filter: invert(1) hue-rotate(180deg) saturate(1.15); mix-blend-mode: lighten; }
+html:root body.shared-site-header #header .logo, html:root body.shared-site-header #header .logo-text, html:root body.shared-site-header #header .logo-name { color: #fff !important; }
+html:root body.shared-site-header #header .logo-accent, html:root body.shared-site-header #header .logo-tld { color: #d4af37 !important; }
+
+/* Ikone i natpisi u headeru */
+html:root body.shared-site-header #header :is(.nav-toggle, .nav-action-link, .header-phone, .ref-home-nav, .cats-dropdown__btn) {
+    color: #f5f0e3 !important; background: transparent !important; border-color: #4a3f1f !important; box-shadow: none !important;
+}
+html:root body.shared-site-header #header :is(.nav-toggle, .nav-action-link, .header-phone, .cats-dropdown__btn) svg { stroke: #d4af37 !important; color: #d4af37 !important; }
+html:root body.shared-site-header #header .nav-action-link:hover, html:root body.shared-site-header #header .ref-home-nav:hover, html:root body.shared-site-header #header .cats-dropdown__btn:hover { color: #ecd38a !important; }
+html:root body.shared-site-header #header .nav-action-label, html:root body.shared-site-header #header .header-phone__num { color: #f5f0e3 !important; }
+html:root body.shared-site-header #header .header-phone__kicker { color: #d4af37 !important; }
+html:root body.shared-site-header #header .ref-home-nav[aria-current] { color: #ecd38a !important; }
+html:root body.shared-site-header #header .cart-badge {
+    background: linear-gradient(180deg, #ecd38a, #d4af37) !important; color: #111 !important; border-color: #050505 !important;
+}
+html:root body.shared-site-header #header .header-register-badge { background: linear-gradient(180deg, #ecd38a, #d4af37) !important; color: #111 !important; }
+html:root body.shared-site-header #header :is(.staff-admin-nav-btn, .logo-admin-panel) { color: #ecd38a !important; border-color: #4a3f1f !important; background: #121212 !important; }
+
+/* Desktop navigacija u headeru */
+html:root body.shared-site-header #header .ref-desktop-nav a { color: #e8e0cc !important; }
+html:root body.shared-site-header #header .ref-desktop-nav a:hover { color: #ecd38a !important; }
+html:root body.shared-site-header #header .nav-menu > .nav-item > a:not(.nav-link-akcija) { color: #f5f0e3 !important; }
+html:root body.shared-site-header #header .nav-menu > .nav-item > a:not(.nav-link-akcija):hover { color: #ecd38a !important; }
+
+/* Pretraga */
+html:root body.shared-site-header #header .header-search :is(form, .search-combobox) { background: transparent !important; }
+html:root body.shared-site-header #header .header-search form {
+    background: #0b0b0b !important; border: 1.5px solid #4a3f1f !important; border-radius: 12px;
+}
+html:root body.shared-site-header #header .header-search form:focus-within { border-color: #d4af37 !important; box-shadow: 0 0 0 3px rgba(212, 175, 55, .22) !important; }
+html:root body.shared-site-header #header .header-search :is(input, select) {
+    background: transparent !important; color: #f5f0e3 !important; border-color: #2a2416 !important; color-scheme: dark;
+}
+html:root body.shared-site-header #header .header-search input::placeholder { color: #9a8f72 !important; }
+html:root body.shared-site-header #header .header-search .header-search-icon svg { stroke: #d4af37 !important; }
+html:root body.shared-site-header #header .header-search .header-search-submit {
+    background: linear-gradient(180deg, #ecd38a, #d4af37) !important; color: #111 !important; border: 0 !important;
+}
+html:root body.shared-site-header #header .header-search .header-search-submit * { color: #111 !important; stroke: #111 !important; }
+html:root body.shared-site-header #header .header-search .search-close svg { stroke: #e8e0cc !important; }
+
+/* Telefon/tablet: meni, pretraga i nalog su u donjem meniju — bez duplih ikona u headeru */
+@media (max-width: 1024px) {
+    html:root body.shared-site-header #header .mobile-header-tools,
+    html:root body.shared-site-header #header .header-leading > .nav-toggle { display: none !important; }
+}
+
+/* Desktop: korpa zlatna (desktop-reference.css je boji u crno) */
+@media (min-width: 1025px) {
+    html:root body.shared-site-header #header .cart-btn,
+    html:root body.shared-site-header #header .cart-btn .nav-action-icon,
+    html:root body.shared-site-header #header .cart-btn svg,
+    html:root body.shared-site-header #header .cart-btn svg :is(path, circle) {
+        color: #d4af37 !important;
+        stroke: #d4af37 !important;
+    }
+    html:root body.shared-site-header #header .cart-btn svg { fill: none !important; }
+    html:root body.shared-site-header #header .cart-btn .nav-action-label { color: #f5f0e3 !important; stroke: none !important; }
+    html:root body.shared-site-header #header .header-search input {
+        color: #f5f0e3 !important;
+        -webkit-text-fill-color: #f5f0e3 !important;
+    }
+    html:root body.shared-site-header #header .header-search input::placeholder {
+        color: #a89a72 !important;
+        -webkit-text-fill-color: #a89a72 !important;
+    }
+}
+
+/* Pretraga: storefront-theme koristi #header form#searchForm (dva ID-a) s bijelom pozadinom */
+html:root body.shared-site-header #header form#searchForm {
+    background: #0b0b0b !important; border: 1.5px solid #4a3f1f !important; color: #f5f0e3 !important;
+}
+html:root body.shared-site-header #header form#searchForm:focus-within { border-color: #d4af37 !important; box-shadow: 0 0 0 3px rgba(212, 175, 55, .22) !important; }
+html:root body.shared-site-header #header form#searchForm #searchInput {
+    background: transparent !important; color: #f5f0e3 !important; -webkit-text-fill-color: #f5f0e3 !important;
+}
+html:root body.shared-site-header #header form#searchForm #searchInput::placeholder { color: #a89a72 !important; -webkit-text-fill-color: #a89a72 !important; }
+
+/* Popup „X iz Y je kupio …“ — premium crno-zlatni (jači od site-orange-theme.css) */
+html:root body #socialProofToast {
+    background: linear-gradient(135deg, #0b0b0b, #161616) !important;
+    border: 1.5px solid rgba(212, 175, 55, .7) !important;
+    border-left: 4px solid #d4af37 !important;
+    border-radius: 14px;
+    box-shadow: 0 0 24px rgba(212, 175, 55, .3), 0 12px 28px rgba(0, 0, 0, .45) !important;
+    padding-left: 46px;
+}
+html:root body #socialProofToast::before {
+    content: "★"; position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(180deg, #ecd38a, #d4af37); color: #111; font-size: 13px; line-height: 1;
+}
+html:root body #socialProofToast .social-proof-toast__text { color: #e8e0cc; }
+html:root body #socialProofToast .social-proof-toast__text strong { color: #fff; }
+html:root body #socialProofToast .social-proof-toast__text [data-social-proof-city] { color: #ecd38a; font-weight: 600; }
+html:root body #socialProofToast .social-proof-toast__text a { color: #d4af37 !important; }
+html:root body #socialProofToast .social-proof-toast__text a:hover { color: #ecd38a !important; }
+html:root body #socialProofToast button.social-proof-toast__close { color: #d4af37 !important; background: transparent !important; }
+html:root body #socialProofToast button.social-proof-toast__close:hover { color: #fff !important; }
+
+/* Dugmad „Dodaj u korpu“ — premium: crna sa zlatnim tekstom, okvirom i sjajem koji prelazi.
+   Jače od site-orange-theme.css (:not(#_) daje ID jačinu). Rasprodano / obavijesti me / onemogućeno ostaju kakva jesu. */
+html:root body :is(button, a):is(.product-card-add-btn, .btn-add-to-bag, .btn-detail-variation-add):not(.product-card-add-btn--disabled, .product-card-add-btn--sold, .product-card-add-btn--notify, .btn-add-to-bag--notify, .hm-cart-btn--disabled, [data-stock-notify], #_),
+html:root body #mainAddToCartForm button#mainAddToCartBtn:not(#_) {
+    --gold-1: #f7e7a1; --gold-2: #d4af37;
+    position: relative !important; overflow: hidden !important; isolation: isolate;
+    background: linear-gradient(180deg, #2a2a2a, #0d0d0d) !important;
+    color: var(--gold-1) !important;
+    border: 1.5px solid var(--gold-2) !important;
+    border-radius: 14px !important;
+    font-weight: 700 !important; letter-spacing: .3px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(247, 231, 161, .25) !important;
+    text-shadow: none !important;
+    transition: transform .15s ease, box-shadow .15s ease !important;
+}
+html:root body :is(button, a):is(.product-card-add-btn, .btn-add-to-bag, .btn-detail-variation-add):not(.product-card-add-btn--disabled, .product-card-add-btn--sold, .product-card-add-btn--notify, .btn-add-to-bag--notify, .hm-cart-btn--disabled, [data-stock-notify], #_):is(:hover, :focus-visible),
+html:root body #mainAddToCartForm button#mainAddToCartBtn:not(#_):is(:hover, :focus-visible) {
+    background: linear-gradient(180deg, #2a2a2a, #0d0d0d) !important;
+    color: var(--gold-1) !important;
+    box-shadow: 0 6px 18px rgba(212, 175, 55, .35), inset 0 1px 0 rgba(247, 231, 161, .3) !important;
+}
+html:root body :is(button, a):is(.product-card-add-btn, .btn-add-to-bag, .btn-detail-variation-add):not(.product-card-add-btn--disabled, .product-card-add-btn--sold, .product-card-add-btn--notify, .btn-add-to-bag--notify, .hm-cart-btn--disabled, [data-stock-notify], #_):active,
+html:root body #mainAddToCartForm button#mainAddToCartBtn:not(#_):active { transform: scale(.97); }
+/* Tekst u zlatnom prelivu */
+html:root body :is(button, a):is(.product-card-add-btn, .btn-add-to-bag, .btn-detail-variation-add):not(.product-card-add-btn--disabled, .product-card-add-btn--sold, .product-card-add-btn--notify, .btn-add-to-bag--notify, .hm-cart-btn--disabled, [data-stock-notify], #_) > span,
+html:root body #mainAddToCartForm button#mainAddToCartBtn:not(#_) > span {
+    background: linear-gradient(90deg, #f7e7a1, #d4af37, #f7e7a1) !important;
+    -webkit-background-clip: text !important; background-clip: text !important;
+    color: transparent !important; -webkit-text-fill-color: transparent !important;
+    position: relative; z-index: 1;
+}
+/* Ikonica korpe */
+html:root body :is(button, a):is(.product-card-add-btn, .btn-add-to-bag, .btn-detail-variation-add):not(.product-card-add-btn--disabled, .product-card-add-btn--sold, .product-card-add-btn--notify, .btn-add-to-bag--notify, .hm-cart-btn--disabled, [data-stock-notify], #_) svg,
+html:root body #mainAddToCartForm button#mainAddToCartBtn:not(#_) svg {
+    color: #d4af37 !important; stroke: #d4af37 !important; flex-shrink: 0; position: relative; z-index: 1;
+}
+/* Sjaj koji prelazi preko dugmeta (::after je rezervisan za kvačicu nakon dodavanja) */
+html:root body :is(button, a):is(.product-card-add-btn, .btn-add-to-bag, .btn-detail-variation-add):not(.product-card-add-btn--disabled, .product-card-add-btn--sold, .product-card-add-btn--notify, .btn-add-to-bag--notify, .hm-cart-btn--disabled, [data-stock-notify], #_):not(.cart-add-confirmed)::before,
+html:root body #mainAddToCartForm button#mainAddToCartBtn:not(#_)::before {
+    content: "" !important; display: block !important;
+    position: absolute !important; top: 0; left: -75%; width: 50%; height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(247, 231, 161, .35), transparent) !important;
+    border: 0 !important; transform: skewX(-20deg); pointer-events: none; z-index: 0;
+    animation: mk-btn-shine 3.5s ease-in-out infinite;
+}
+@keyframes mk-btn-shine { 0% { left: -75%; } 60%, 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) {
+    html:root body :is(button, a):is(.product-card-add-btn, .btn-add-to-bag, .btn-detail-variation-add):not(.product-card-add-btn--disabled, .product-card-add-btn--sold, .product-card-add-btn--notify, .btn-add-to-bag--notify, .hm-cart-btn--disabled, [data-stock-notify], #_)::before,
+    html:root body #mainAddToCartForm button#mainAddToCartBtn:not(#_)::before { animation: none; display: none !important; }
+}
+/* Kvačica nakon dodavanja: zlatna (crna se ne bi vidjela) */
+html:root body .product-card-add-btn.cart-add-confirmed:not(#_)::after { border-color: #d4af37 !important; }
+
+/* =====================================================================
+   Pozadina sajta u bojama Moj Kluba (kartice artikala ostaju bijele).
+   ===================================================================== */
+html:root:has(body.shared-site-header:not([class*="staff"])) { background: #050505; }
+html:root body.shared-site-header:not([class*="staff"]) {
+    background:
+        radial-gradient(ellipse at 100% 0, rgba(212, 175, 55, .16), transparent 45%),
+        radial-gradient(ellipse at 0 60%, rgba(212, 175, 55, .09), transparent 45%),
+        #050505 !important;
+    background-attachment: fixed !important;
+}
+html:root body.shared-site-header:not([class*="staff"]) main { background: transparent !important; }
+
+/* Sve osim kartica artikala tamno (bijelo ostaje samo na karticama artikala) */
+html:root body.shared-site-header:not([class*="staff"], #_) main :is(.home-products, .category-page, .product-catalog, .catalog-layout, .catalog-products, .latest-blog, .ref-bottom, .home-featured-categories, .home-product-carousel, .home-product-carousel__viewport, .home-product-carousel__track) {
+    background: transparent !important;
+}
+/* Naslovi sekcija */
+html:root body.shared-site-header:not([class*="staff"], #_) main :is(h1, h2):not(.product-card *, .home-loyalty-banner *, .home-registration-banner *) { color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .home-section-header__title { color: #ecd38a !important; letter-spacing: .02em; }
+html:root body.shared-site-header:not([class*="staff"], #_) main :is(.home-section-header a, .home-products-header a, .latest-blog__more, .latest-blog__header a) { color: #d4af37 !important; }
+
+/* Izdvojene kategorije */
+html:root body.shared-site-header:not([class*="staff"], #_) main .home-featured-category {
+    background: linear-gradient(160deg, #121212, #1b1b1b) !important;
+    border: 1px solid #4a3f1f !important; color: #e8e0cc !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) main .home-featured-category :is(span, p, strong, b, div) { color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .home-featured-category:hover { border-color: #d4af37 !important; box-shadow: 0 0 14px rgba(212, 175, 55, .25) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .home-featured-category img { border-radius: 8px; background: #fff; }
+
+/* Popularni brendovi: tamna traka, logotipi svijetli */
+html:root body.shared-site-header:not([class*="staff"], #_) main :is(.ref-brands, .ref-brands-track, .home-brand-grid, .home-brand-grid__item) { background: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .ref-brands {
+    background: linear-gradient(160deg, #0b0b0b, #161616) !important;
+    border: 1px solid #4a3f1f !important; border-radius: 16px;
+}
+/* invert + lighten: bijela pozadina slike nestaje u crnom, logo ostaje vidljiv */
+html:root body.shared-site-header:not([class*="staff"], #_) main .ref-brands img { filter: invert(1) hue-rotate(180deg) brightness(1.1); mix-blend-mode: lighten; opacity: .9; transition: opacity .2s; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .ref-brands a:hover img { opacity: 1; }
+
+/* Pogodnosti (dostava, sigurna kupovina…) */
+html:root body.shared-site-header:not([class*="staff"], #_) main :is(.ref-bottom-benefits, .mobile-home-benefits) {
+    background: linear-gradient(160deg, #0b0b0b, #161616) !important;
+    border: 1px solid #4a3f1f !important; border-radius: 16px; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) main :is(.ref-bottom-benefits, .mobile-home-benefits) * { color: #e8e0cc !important; border-color: #2a2416 !important; background-color: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main :is(.ref-bottom-benefits, .mobile-home-benefits) :is(strong, b, h3, h4) { color: #fff !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main :is(.ref-bottom-benefits, .mobile-home-benefits) svg { stroke: #d4af37 !important; color: #d4af37 !important; }
+
+/* Newsletter */
+html:root body.shared-site-header:not([class*="staff"], #_) main .ref-newsletter { background: linear-gradient(160deg, #0b0b0b, #161616) !important; border: 1px solid #4a3f1f !important; color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .ref-newsletter :is(p, span, label) { color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .ref-newsletter svg { stroke: #d4af37 !important; color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .ref-newsletter input { background: #0b0b0b !important; color: #fff !important; border: 1.5px solid #4a3f1f !important; -webkit-text-fill-color: #fff; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .ref-newsletter :is(button, input[type="submit"]) { background: linear-gradient(180deg, #ecd38a, #d4af37) !important; color: #111 !important; border: 0 !important; }
+
+/* Blog */
+html:root body.shared-site-header:not([class*="staff"], #_) main .latest-blog__card {
+    background: linear-gradient(160deg, #121212, #1b1b1b) !important; border: 1px solid #4a3f1f !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) main .latest-blog__card :is(h3, h3 a) { color: #fff !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .latest-blog__card :is(p, time, span, small) { color: #c9c0aa !important; }
+
+/* Baner za registraciju: zlatni umjesto narandžastog */
+html:root body.shared-site-header:not([class*="staff"], #_) main .home-registration-banner { border-color: #4a3f1f !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .home-registration-banner :is(.home-registration-banner__discount, .home-registration-banner__eyebrow) { color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .home-registration-banner__discount span { color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .home-registration-banner li::before { color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .home-registration-banner__cta a {
+    background: linear-gradient(180deg, #ecd38a, #d4af37) !important; color: #111 !important; border: 0 !important;
+    box-shadow: 0 0 18px rgba(212, 175, 55, .35) !important;
+}
+
+/* Footer */
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.footer, .footer-bottom, .footer-main, .footer-payment-security, .footer-payment-security__inner) {
+    background: #050505 !important; color: #c9c0aa !important; border-color: #2a2416 !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .footer { border-top: 2px solid #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .footer :is(.footer-section-title, .footer-brand-title, .footer-payment-security__title, h2, h3, h4) { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .footer :is(p, li, span, address, .footer-hours, .footer-brand-desc, .footer-version) { color: #c9c0aa !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .footer a { color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .footer a:hover { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .footer svg { stroke: #d4af37; color: #d4af37; }
+html:root body.shared-site-header:not([class*="staff"], #_) .footer .footer-payment-security__logos img { background: #fff; border-radius: 6px; padding: 3px; }
+
+/* Pločice kategorija ispod banera */
+html:root body.shared-site-header:not([class*="staff"], #_) main :is(.mobile-home-categories, .home-category-controls, .mobile-home-category-grid) { background: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .mobile-home-category-grid > a {
+    background: linear-gradient(160deg, #121212, #1b1b1b) !important;
+    border: 1px solid #4a3f1f !important; box-shadow: none !important; color: #e8e0cc !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) main .mobile-home-category-grid > a :is(span, small, strong, b):not(.cat-ico) { color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .mobile-home-category-grid > a:is(:hover, :focus-visible) { border-color: #d4af37 !important; box-shadow: 0 0 14px rgba(212, 175, 55, .25) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main .mobile-home-category-grid img { background: #fff; border-radius: 8px; }
+
+/* Kartice artikala u Moj Klub premium bojama (slika ostaje na bijeloj podlozi) */
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card {
+    background: linear-gradient(160deg, #121212, #1b1b1b) !important;
+    border: 1px solid #4a3f1f !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .35) !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card:hover { border-color: #d4af37 !important; box-shadow: 0 0 18px rgba(212, 175, 55, .22) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.product-card__body, .product-card__footer, .product-card__top, .product-card__price-block, .product-card__cart-row) { background: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card .product-card__media { background: #fff !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.product-card__title, .product-card__title a, h2, h3) { color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.product-card__price-row, .product-sale-box, .product-sale-row) {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.price-sale, .price-sale *, .card-dwell-now, .product-card__price-row strong) { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.price-currency) { color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.price-original, .price-original *, .card-dwell-was) { color: #8a8170 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.card-dwell-label, .card-dwell-deal) { color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.reference-card-stock, .stock-quantity) { color: #c9c0aa !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is([class*="stock"]):is([class*="in"], [class*="available"]) { color: #4cd98a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.product-card-add-btn--notify, [data-stock-notify]) {
+    background: transparent !important; color: #d4af37 !important; border: 1px solid #d4af37 !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card .product-card__price-row { border-radius: 10px !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card .product-card__price-row :is(.product-sale-box, .product-sale-row, div, span) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.product-card__price-row, .product-card__price-block) :is(strong, b, span, div, p):not(.price-original, .price-original *, .card-dwell-was, .card-dwell-label) { color: #ecd38a !important; }
+/* Cijena: isti zlatni preliv kao tekst na dugmetu „Dodaj u korpu“ */
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.product-card__price-row, .product-card__price-block) :is(strong, b, span, div, p):not(.price-original, .price-original *, .card-dwell-was, .card-dwell-label) {
+    background: linear-gradient(90deg, #f7e7a1, #d4af37, #f7e7a1) !important;
+    -webkit-background-clip: text !important; background-clip: text !important;
+    color: transparent !important; -webkit-text-fill-color: transparent !important;
+}
+
+/* =====================================================================
+   Stranica artikla u Moj Klub premium bojama
+   ===================================================================== */
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail, html:root body.shared-site-header:not([class*="staff"], #_) .product-detail :is(.product-detail-content, .product-detail-info, .product-detail-purchase, .pd-reference-overview, .pd-options-below-description, .pd-bottom-related, .product-why-buy) {
+    background: transparent !important; color: #e8e0cc !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail :is(hr, .pd-reference-facts > div, .pd-reference-facts dt, .pd-reference-facts dd) { border-color: #2a2416 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.shop-breadcrumb, .breadcrumb) a { color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.shop-breadcrumb, .breadcrumb) :is(span, li, [aria-current]) { color: #c9c0aa !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .pd-reference-category { color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail :is(h1, .product-detail-title-row h1) { color: #fff !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail :is(.product-detail-section-title, h2:not(.product-card *)) { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .pd-reference-facts dt { color: #a89a72 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .pd-reference-facts dd, html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .pd-reference-facts dd a { color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail :is(p, li, .product-description, .product-description *):not(.product-card *, [class*="stock"], [class*="price"]) { color: #e8e0cc; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .pd-reference-share-status, html:root body.shared-site-header:not([class*="staff"], #_) .product-detail [class*="share"] svg { color: #d4af37 !important; stroke: #d4af37 !important; }
+
+/* Cijena: zlatni preliv kao na dugmetu */
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .product-detail-info [class*="price"]:not([class*="old"], [class*="original"], [class*="was"], [class*="stock"], .product-card *) {
+    background: linear-gradient(90deg, #f7e7a1, #d4af37, #f7e7a1) !important;
+    -webkit-background-clip: text !important; background-clip: text !important;
+    color: transparent !important; -webkit-text-fill-color: transparent !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .product-detail-info [class*="price"] :is(del, s, [class*="old"], [class*="original"], [class*="was"]) { color: #8a8170 !important; -webkit-text-fill-color: #8a8170 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .product-stock-label--out { color: #ff8a98 !important; }
+
+/* Slika artikla na bijeloj podlozi sa zlatnim okvirom */
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail :is(.product-gallery, .pd-gallery, .product-main-image, [class*="gallery-main"]) { border-color: #4a3f1f !important; }
+
+/* „Obavijesti pri dolasku“ — zlatni okvir (stranica artikla i kartice) */
+html:root body.shared-site-header:not([class*="staff"], #_) button.btn-add-to-bag--notify:not(#_),
+html:root body.shared-site-header:not([class*="staff"], #_) :is(button, a).product-card-add-btn--notify:not(#_) {
+    background: transparent !important; color: #d4af37 !important; border: 1.5px solid #d4af37 !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) button.btn-add-to-bag--notify:not(#_):hover,
+html:root body.shared-site-header:not([class*="staff"], #_) :is(button, a).product-card-add-btn--notify:not(#_):hover { background: rgba(212, 175, 55, .12) !important; color: #ecd38a !important; }
+
+/* Zašto kupovati kod nas */
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .product-why-buy-item {
+    background: linear-gradient(160deg, #121212, #1b1b1b) !important; border: 1px solid #4a3f1f !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .product-why-buy-title { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .product-why-buy-body :is(p, span) { color: #c9c0aa !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .product-why-buy-icon { filter: sepia(1) saturate(3) hue-rotate(5deg); }
+
+/* Količina, varijante, opcije */
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+    background: #0b0b0b !important; color: #f5f0e3 !important; border-color: #4a3f1f !important; color-scheme: dark;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) :is(button, a):is(.btn-add-to-bag--notify, .product-card-add-btn--notify):not(#_) :is(span, [data-stock-notify-label], svg) {
+    color: #d4af37 !important; -webkit-text-fill-color: #d4af37 !important; background: transparent !important; stroke: currentColor;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .pd-reference-breadcrumb a { color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .pd-reference-breadcrumb :is(span, li, [aria-current]) { color: #c9c0aa !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail button.pd-reference-share:not(#_) {
+    background: #121212 !important; border: 1.5px solid #4a3f1f !important; color: #d4af37 !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail button.pd-reference-share:not(#_) svg { stroke: #d4af37 !important; color: #d4af37 !important; }
+
+/* Sva dugmad za kupovinu na stranici artikla: crna sa zlatnim tekstom — i pri prelasku/kliku (bez narandžaste) */
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.product-detail, .product-other-options-modal, #productOtherOptionsModal, .pd-inline-bundle) :is(button, a):is(.btn-primary, .btn-add-to-bag, .btn-detail-variation-add, .product-other-options-add, .pd-inline-bundle__button):not(.btn-add-to-bag--notify, .staff-product-btn, #_),
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.product-detail, .product-other-options-modal, #productOtherOptionsModal, .pd-inline-bundle) :is(button, a):is(.btn-primary, .btn-add-to-bag, .btn-detail-variation-add, .product-other-options-add, .pd-inline-bundle__button):not(.btn-add-to-bag--notify, .staff-product-btn, #_):is(:hover, :focus, :focus-visible, :active) {
+    background: linear-gradient(180deg, #2a2a2a, #0d0d0d) !important;
+    background-image: linear-gradient(180deg, #2a2a2a, #0d0d0d) !important;
+    color: #f7e7a1 !important;
+    border: 1.5px solid #d4af37 !important;
+    border-radius: 14px !important;
+    text-shadow: none !important; filter: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.product-detail, .product-other-options-modal, #productOtherOptionsModal, .pd-inline-bundle) :is(button, a):is(.btn-primary, .btn-add-to-bag, .btn-detail-variation-add, .product-other-options-add, .pd-inline-bundle__button):not(.btn-add-to-bag--notify, .staff-product-btn, #_) { box-shadow: 0 4px 12px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(247, 231, 161, .25) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.product-detail, .product-other-options-modal, #productOtherOptionsModal, .pd-inline-bundle) :is(button, a):is(.btn-primary, .btn-add-to-bag, .btn-detail-variation-add, .product-other-options-add, .pd-inline-bundle__button):not(.btn-add-to-bag--notify, .staff-product-btn, #_):is(:hover, :focus-visible) { box-shadow: 0 6px 18px rgba(212, 175, 55, .35), inset 0 1px 0 rgba(247, 231, 161, .3) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.product-detail, .product-other-options-modal, #productOtherOptionsModal, .pd-inline-bundle) :is(button, a):is(.btn-primary, .btn-add-to-bag, .btn-detail-variation-add, .product-other-options-add, .pd-inline-bundle__button):not(.btn-add-to-bag--notify, .staff-product-btn, #_) svg { color: #d4af37 !important; stroke: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.product-detail, .product-other-options-modal, #productOtherOptionsModal, .pd-inline-bundle) :is(button, a):is(.btn-primary, .btn-add-to-bag, .btn-detail-variation-add, .product-other-options-add, .pd-inline-bundle__button):not(.btn-add-to-bag--notify, .staff-product-btn, #_) span { color: #f7e7a1 !important; }
+/* Glavno dugme: i pri prelasku isti tamni preliv */
+html:root body #mainAddToCartForm button#mainAddToCartBtn:not(#_):is(:hover, :focus, :focus-visible, :active) {
+    background: linear-gradient(180deg, #2a2a2a, #0d0d0d) !important;
+    background-image: linear-gradient(180deg, #2a2a2a, #0d0d0d) !important;
+    color: #f7e7a1 !important; border-color: #d4af37 !important;
+}
+
+/* Dok se artikal dodaje (dugme privremeno onemogućeno): ostaje crno-zlatno, samo prigušeno */
+html:root body #mainAddToCartForm button#mainAddToCartBtn:not(#_):disabled,
+html:root body.shared-site-header:not([class*="staff"], #_) :is(button, a):is(.product-card-add-btn, .btn-add-to-bag, .btn-detail-variation-add, .product-other-options-add, .pd-inline-bundle__button):not(.product-card-add-btn--disabled, .product-card-add-btn--sold, .product-card-add-btn--notify, .btn-add-to-bag--notify, .hm-cart-btn--disabled, [data-stock-notify], #_):disabled {
+    background: linear-gradient(180deg, #2a2a2a, #0d0d0d) !important;
+    background-image: linear-gradient(180deg, #2a2a2a, #0d0d0d) !important;
+    color: #f7e7a1 !important; border: 1.5px solid #d4af37 !important;
+    opacity: .75 !important; cursor: progress !important;
+}
+
+/* =====================================================================
+   Korpa u Moj Klub premium bojama
+   ===================================================================== */
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.cart-page, .cart-layout, .cart-main, .cart-form, .cart-head, .cart-intro, .cart-items, .cart-review) { background: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) main:has(.cart-page), html:root body.shared-site-header:not([class*="staff"], #_) main:has(.cart-page) > * { background-color: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(.cart-items, .cart-summary) {
+    background: linear-gradient(160deg, #121212, #1b1b1b) !important;
+    border: 1px solid #4a3f1f !important; border-radius: 18px !important; box-shadow: 0 4px 14px rgba(0, 0, 0, .35) !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(.cart-head-title, .cart-desktop-title, h1) { color: #fff !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-head-ico, html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-head-ico svg { color: #d4af37 !important; stroke: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(.cart-head-count, .cart-tax-note, .cart-secure-note) { color: #a89a72 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-item { border-color: #2a2416 !important; background: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(.cart-item-title, .cart-item-title a, .item-display-name, .item-display-product) { color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-item-brand { color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-item-stock { color: #4cd98a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(.cart-item-price, .cart-item-total) { background: linear-gradient(90deg, #f7e7a1, #d4af37, #f7e7a1) !important;
+    -webkit-background-clip: text !important; background-clip: text !important;
+    color: transparent !important; -webkit-text-fill-color: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(.cart-item-image, .product-image-placeholder) { background: #fff !important; border-color: #4a3f1f !important; border-radius: 10px; }
+
+/* Količina */
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-item-qty { background: #0b0b0b !important; border: 1.5px solid #4a3f1f !important; border-radius: 12px !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-item-qty button.cart-qty-btn:not(#_) { background: transparent !important; color: #d4af37 !important; border: 0 !important; box-shadow: none !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-item-qty button.cart-qty-btn:not(#_):hover { background: rgba(212, 175, 55, .12) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-item-qty :is(input, .form-input--qty) { background: transparent !important; color: #fff !important; -webkit-text-fill-color: #fff; border: 0 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-qty-label { color: #a89a72 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(button, a).cart-item-remove:not(#_) {
+    background: #121212 !important; background-image: none !important; color: #ff8a98 !important;
+    border: 1.5px solid #4a3f1f !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(button, a).cart-item-remove:not(#_):hover { border-color: #ff8a98 !important; background: rgba(255, 138, 152, .1) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(button, a).cart-item-remove:not(#_) svg { stroke: currentColor !important; color: #ff8a98 !important; }
+
+/* Pregled narudžbe */
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-summary :is(h2, h3, .cart-summary-title) { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .order-totals-row { color: #e8e0cc !important; border-color: #2a2416 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .order-totals-row :is(span, strong, dt, dd, b) { color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .order-totals-row--total { border-color: #4a3f1f !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .order-totals-row--total :is(span, strong, dt, b):first-child { color: #fff !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .order-totals-row--total :is(span, strong, dd, b):last-child { background: linear-gradient(90deg, #f7e7a1, #d4af37, #f7e7a1) !important;
+    -webkit-background-clip: text !important; background-clip: text !important;
+    color: transparent !important; -webkit-text-fill-color: transparent !important; }
+
+/* Dugmad */
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(a, button).cart-continue-shop:not(#_) {
+    background: linear-gradient(180deg, #2a2a2a, #0d0d0d) !important; color: #f7e7a1 !important;
+    border: 1.5px solid #d4af37 !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(a, button).cart-continue-shop:not(#_) svg { stroke: #d4af37 !important; color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(a, button, span, div).cart-checkout-lock:not(#_) {
+    background: #121212 !important; border: 1.5px solid #4a3f1f !important; color: #d4af37 !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-checkout-lock svg { stroke: #d4af37 !important; color: #d4af37 !important; }
+
+/* Pogodnosti ispod liste */
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-trust { border-color: #2a2416 !important; background: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-trust-item { color: #c9c0aa !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-trust-item :is(strong, b) { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-trust-item svg { stroke: #d4af37 !important; color: #d4af37 !important; }
+
+/* Kupon / Moj Klub forma u korpi */
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="hidden"], .form-input--qty) {
+    background: #0b0b0b !important; color: #f5f0e3 !important; border-color: #4a3f1f !important; color-scheme: dark;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .cart-page .cart-summary .cart-review { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-inline: 0; }
+
+/* =====================================================================
+   Meni kategorija (desktop „Sve kategorije“ + mobilni dijalog) u Moj Klub bojama
+   ===================================================================== */
+html:root body.shared-site-header:not([class*="staff"], #_) #header :is(.cats-dropdown__panel, .cats-dropdown__list, .cats-dropdown__sub, .mega-menu, .mega-menu-panel, .mega-menu-inner, .nav-submenu, .nav-submenu-nested) {
+    background: linear-gradient(160deg, #0b0b0b, #161616) !important;
+    border-color: #4a3f1f !important; color: #e8e0cc !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .55), 0 0 0 1px #4a3f1f !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) #header :is(.cats-dropdown__panel, .mega-menu-panel, .nav-submenu) { border-top: 2px solid #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header :is(.cats-dropdown__item, .mega-menu-group, .nav-submenu-group) { background: transparent !important; border-color: #2a2416 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header :is(.cats-dropdown__link, .cats-dropdown__name, .cats-dropdown__sub a, .mega-menu-subcategories a, .nav-submenu a, .mega-menu a) {
+    color: #e8e0cc !important; background: transparent !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) #header :is(.cats-dropdown__link, .cats-dropdown__sub a, .mega-menu a, .nav-submenu a):is(:hover, :focus-visible, [aria-expanded="true"], .is-active),
+html:root body.shared-site-header:not([class*="staff"], #_) #header .cats-dropdown__item:is(:hover, .is-active, .is-open) > .cats-dropdown__link {
+    background: rgba(212, 175, 55, .1) !important; color: #ecd38a !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) #header .cats-dropdown__item:is(:hover, .is-active, .is-open) > .cats-dropdown__link .cats-dropdown__name { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header :is(.mega-menu-group-title, .nav-submenu-title, .mobile-nav-subview-title) { color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header :is(.cats-dropdown__sub-all, .nav-submenu-all) { color: #d4af37 !important; font-weight: 700; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header :is(.cats-dropdown__chevron, .cats-dropdown__sub-arrow) { color: #d4af37 !important; stroke: #d4af37 !important; border-color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .cats-dropdown__category-image { background: #fff; border-radius: 6px; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header :is(.cats-dropdown__link--sale, .cats-dropdown__item--sale .cats-dropdown__name) { color: #ff6b73 !important; font-weight: 800; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .cats-dropdown__btn { border: 1px solid #4a3f1f !important; border-radius: 10px; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .cats-dropdown__btn:is(:hover, [aria-expanded="true"]) { border-color: #d4af37 !important; color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .cats-dropdown__burger :is(span, i) { background: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header :is(.cats-dropdown__panel, .cats-dropdown__sub, .mega-menu-panel) ::-webkit-scrollbar-thumb { background: #4a3f1f; }
+
+/* Mobilni dijalog kategorija */
+html:root body.shared-site-header:not([class*="staff"], #_) dialog.mobile-categories-dialog {
+    background: linear-gradient(160deg, #050505, #161616) !important; color: #e8e0cc !important;
+    border: 1.5px solid #d4af37 !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) dialog.mobile-categories-dialog::backdrop { background: rgba(0, 0, 0, .7); }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog :is(.mobile-categories-dialog__head, .mobile-categories-dialog__scroll) { background: transparent !important; border-color: #2a2416 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog :is(h2, #mobileCategoriesTitle) { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog :is(.mobile-category-entry, .mobile-category-entry > *, .mobile-category-entry__children, .mobile-category-entry__nested, details, summary) {
+    background: transparent !important; border-color: #2a2416 !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog :is(a, summary, span):not(.category-available-count) { color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog :is(a, summary):is(:hover, :focus-visible) { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry__all { color: #d4af37 !important; font-weight: 700; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .category-available-count { background: rgba(212, 175, 55, .14) !important; color: #ecd38a !important; border-color: #4a3f1f !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog svg { stroke: #d4af37 !important; color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog img { background: #fff; border-radius: 6px; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-categories-extra--sale :is(a, span) { color: #ff6b73 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog button:not(#_) { background: #121212 !important; color: #d4af37 !important; border: 1px solid #4a3f1f !important; box-shadow: none !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog :is(.mobile-categories-extra, .mobile-categories-extra--sale) {
+    background: linear-gradient(160deg, #121212, #1b1b1b) !important; border: 1px solid #4a3f1f !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-categories-extra--sale { border-color: rgba(255, 107, 115, .55) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-categories-extra--sale :is(a, span, strong, b) { color: #ff6b73 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-categories-extra--sale :is(span, i, b):first-child { background: rgba(255, 107, 115, .12) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog a.mobile-categories-extra--sale { color: #ff6b73 !important; }
+
+/* =====================================================================
+   Plaćanje (checkout) u Moj Klub premium bojama
+   ===================================================================== */
+html:root body.shared-site-header:not([class*="staff"], #_) main:has(.checkout-page), html:root body.shared-site-header:not([class*="staff"], #_) main:has(.checkout-page) > * { background-color: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_).is-checkout-page .checkout-page { background: transparent !important; color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-heading h1 { color: #fff !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-heading p { color: #a89a72 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page a.checkout-back { color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-auth-note { background: rgba(212, 175, 55, .08) !important; border: 1px solid #4a3f1f !important; color: #c9c0aa !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-auth-note a { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page :is(.checkout-form, .checkout-summary) {
+    background: linear-gradient(160deg, #121212, #1b1b1b) !important;
+    border: 1px solid #4a3f1f !important; border-radius: 18px !important; box-shadow: 0 4px 14px rgba(0, 0, 0, .35) !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page :is(.checkout-form, .checkout-summary) > h2 { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .form-group label { color: #c9c0aa !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="hidden"]) {
+    background: #0b0b0b !important; color: #f5f0e3 !important; border: 1px solid #4a3f1f !important; color-scheme: dark;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="hidden"])::placeholder { color: #6f6754 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page :is(input, select, textarea):focus-visible { outline: 2px solid #d4af37 !important; outline-offset: 1px; border-color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #0b0b0b inset !important; -webkit-text-fill-color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page :is(.form-error, .checkout-form-errors) { color: #ff8a98 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .form-group--error :is(input, select, textarea) { border-color: #ff8a98 !important; }
+
+/* Način plaćanja */
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-payment-note { background: rgba(212, 175, 55, .06) !important; border: 1px solid #2a2416 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-payment-note legend { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-payment-note p { color: #a89a72 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page #id_payment_method label { background: #0b0b0b !important; border-color: #4a3f1f !important; color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page #id_payment_method input { accent-color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page #id_payment_method label:has(input:checked) { background: rgba(212, 175, 55, .12) !important; border-color: #d4af37 !important; box-shadow: 0 0 0 1px #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page #id_payment_method label:has(input:focus-visible) { outline-color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-secure-note { color: #a89a72 !important; }
+
+/* Pregled narudžbe */
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-items li { border-color: #2a2416 !important; color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-items :is(a, .item-display-name, .item-display-product) { color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-items .checkout-item-qty { color: #a89a72 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-items li > span:last-child { background: linear-gradient(90deg, #f7e7a1, #d4af37, #f7e7a1) !important;
+    -webkit-background-clip: text !important; background-clip: text !important;
+    color: transparent !important; -webkit-text-fill-color: transparent !important; font-weight: 700; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .order-totals-row { color: #e8e0cc !important; border-color: #2a2416 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .order-totals-row :is(span, strong) { color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .order-totals-row--total { border-color: #4a3f1f !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .order-totals-row--total > span:first-child { color: #fff !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .order-totals-row--total > strong { background: linear-gradient(90deg, #f7e7a1, #d4af37, #f7e7a1) !important;
+    -webkit-background-clip: text !important; background-clip: text !important;
+    color: transparent !important; -webkit-text-fill-color: transparent !important; }
+
+/* Ponuda uz narudžbu (upsell) */
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-upsell-title { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-upsell-subtitle { color: #a89a72 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-upsell-card { background-color: #121212 !important; background-image: none !important; border-color: #4a3f1f !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-upsell-card-bg { opacity: .08 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-upsell-name { color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-upsell-media { background: #fff !important; border-color: #4a3f1f !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-upsell-discount { color: #ff6b73 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-upsell-prices .original { color: #8a8170 !important; opacity: 1 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-upsell-prices .discounted { background: linear-gradient(90deg, #f7e7a1, #d4af37, #f7e7a1) !important;
+    -webkit-background-clip: text !important; background-clip: text !important;
+    color: transparent !important; -webkit-text-fill-color: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-upsell :is(button, a).btn-banner:not(#_) {
+    background: linear-gradient(180deg, #2a2a2a, #0d0d0d) !important; color: #f7e7a1 !important;
+    border: 1.5px solid #d4af37 !important; box-shadow: none !important; text-shadow: none !important;
+}
+/* Dugme „Potvrdi narudžbu“ preko cijele širine forme */
+html:root body.shared-site-header:not([class*="staff"], #_) .checkout-page .checkout-form > button.btn-add-to-bag:not(#_) { grid-column: 1 / -1 !important; width: 100% !important; max-width: none !important; min-height: 50px !important; justify-content: center !important; }
+
+/* Mobilne kategorije bez ikonica: zlatna crtica, zlatna strelica, otvorena kategorija istaknuta */
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry { border-bottom: 1px solid #2a2416 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry > summary { gap: 12px; min-height: 52px; padding: 6px 12px !important; border-radius: 12px; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry > summary::before { content: ''; width: 4px; height: 22px; flex-shrink: 0; border-radius: 4px; background: linear-gradient(180deg, #f7e7a1, #d4af37 60%, #8a6d1d); }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry > summary::after { border-color: #d4af37 !important; transition: transform .2s; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry[open] > summary { background: rgba(212, 175, 55, .1) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry[open] > summary::after { transform: rotate(135deg); }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry[open] > summary > span:not(.category-available-count) { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry__children a { border-color: #2a2416 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry[open] > summary::before { position: static !important; width: 4px; height: 22px; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog .mobile-category-entry[open] > summary::after { transform: rotate(135deg) !important; border-color: #d4af37 !important; }
+/* Logo u dijalogu: kao u headeru (bez bijelog okvira) */
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog__head img { filter: invert(1) hue-rotate(180deg) saturate(1.15); mix-blend-mode: lighten; background: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog__head a { background: transparent !important; border: 0 !important; outline: none; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-categories-dialog__head a:focus-visible { outline: 2px solid #d4af37; outline-offset: 2px; }
+
+/* =====================================================================
+   Pretraga u Moj Klub premium bojama
+   ===================================================================== */
+/* Telefon: prozor pretrage */
+html:root body.shared-site-header:not([class*="staff"], #_) dialog.mobile-search-dialog { background: radial-gradient(120% 60% at 50% 0%, rgba(212, 175, 55, .12), transparent 60%), #0a0a0a !important; color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) dialog.mobile-search-dialog::backdrop { background: rgba(0, 0, 0, .75); }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-head { border-bottom: 1px solid #2a2416; padding-bottom: 10px; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-head img { filter: invert(1) hue-rotate(180deg) saturate(1.15); mix-blend-mode: lighten; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-head :is(button, a) { color: #d4af37 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-head svg { stroke: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-form > div { background: #0b0b0b !important; border: 1.5px solid #d4af37 !important; border-radius: 14px !important; box-shadow: 0 0 14px rgba(212, 175, 55, .15); }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-form input { color: #f5f0e3 !important; -webkit-text-fill-color: #f5f0e3; background: transparent !important; border: 0 !important; color-scheme: dark; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-form input::placeholder { color: #7d7460 !important; -webkit-text-fill-color: #7d7460; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-form button:not(#_) { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-form svg { stroke: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-hint { color: #a89a72 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-scroll h2 { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-scroll :is([data-search-status], .mobile-search-tip) { color: #a89a72 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-result { border-bottom-color: #2a2416 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-result__main { color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-result__main strong { color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-result__main img { background: #fff !important; border: 1px solid #4a3f1f; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-result__side strong { background: linear-gradient(90deg, #f7e7a1, #d4af37, #f7e7a1) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-all { color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog [data-search-related] h3 { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog [data-search-related] a { color: #e8e0cc !important; background: #121212 !important; border: 1px solid #4a3f1f !important; }
+
+/* Desktop: prijedlozi ispod polja za pretragu */
+html:root body.shared-site-header:not([class*="staff"], #_) #header .search-suggestions { background: linear-gradient(160deg, #121212, #1b1b1b) !important; border: 1px solid #4a3f1f !important; border-top: 2px solid #d4af37 !important; box-shadow: 0 14px 30px rgba(0, 0, 0, .55) !important; color: #e8e0cc !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .search-suggestions .search-suggestion { background: transparent !important; border-color: #2a2416 !important; color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .search-suggestions .search-suggestion:is(:hover, :focus-visible, [aria-selected="true"], .is-active, .active) { background: rgba(212, 175, 55, .1) !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .search-suggestions :is(.search-suggestion-name, .search-suggestion-tag-text) { color: #f5f0e3 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .search-suggestions :is(.search-suggestion-meta, .search-suggestion-pack, .search-suggestion-tag-cat, .search-suggestions-section-label, .search-suggestions-empty, .search-suggestions-loading) { color: #a89a72 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .search-suggestions .search-suggestion-thumb { background: #fff !important; border-color: #4a3f1f !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .search-suggestions .search-suggestion-thumb--tag { background: rgba(212, 175, 55, .14) !important; color: #d4af37 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .search-suggestions .search-suggestion-price { background: linear-gradient(90deg, #f7e7a1, #d4af37, #f7e7a1) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .search-suggestions .search-suggestions-footer { background: #0d0d0d !important; border-color: #2a2416 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) #header .search-suggestions .search-suggestions-footer :is(a, button):not(#_) { color: #d4af37 !important; background: transparent !important; border-color: #4a3f1f !important; box-shadow: none !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-tip { background: rgba(212, 175, 55, .08) !important; border: 1px solid #4a3f1f !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .mobile-search-dialog .mobile-search-form > button:not(#_) { color: #ecd38a !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.mobile-search-dialog, #header) input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+/* site-orange-theme.css boji dugmad u #mobileSearchDialog u sivo (2 ID-a) — ovdje 3 ID-a */
+html:root body #mobileSearchDialog button:not(.mobile-home-dock *, #_):not(#__) { color: #d4af37 !important; border-color: transparent !important; background: transparent !important; }
+html:root body #mobileSearchDialog .mobile-search-form > button:not(#_):not(#__) { color: #ecd38a !important; font-weight: 700; }
+
+/* =====================================================================
+   Akcijske cijene: nova (zlatna) i stara (prekrižena) u istoj liniji
+   ===================================================================== */
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.product-sale-row, .card-dwell-prices) {
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: baseline !important; justify-content: center !important; gap: 8px !important; white-space: nowrap !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card .product-sale-row > .price-original { order: 2 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card .product-sale-box { display: flex !important; align-items: baseline !important; gap: 6px !important; }
+/* Stara cijena: prigušena, manja, prekrižena istom bojom (bez crvene i bez kose crte) */
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.product-card, .product-detail, .mobile-search-dialog, #header .search-suggestions) :is(.price-original, .card-dwell-was, del.price-original),
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.product-card, .product-detail) :is(.price-original, .card-dwell-was) * {
+    position: relative; background: none !important; color: #8a8170 !important; -webkit-text-fill-color: #8a8170 !important;
+    font-size: 14px !important; font-weight: 500 !important; line-height: 1.2 !important; opacity: 1 !important;
+    text-decoration: line-through !important; text-decoration-color: rgba(201, 192, 170, .75) !important; text-decoration-thickness: 1.5px !important;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.product-card, .product-detail) :is(.price-original, .card-dwell-was)::before,
+html:root body.shared-site-header:not([class*="staff"], #_) :is(.product-card, .product-detail) :is(.price-original, .card-dwell-was)::after { content: none !important; display: none !important; }
+/* Nova cijena: veća, zlatna */
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.price-sale, .card-dwell-now) {
+    font-size: 20px !important; font-weight: 800 !important; line-height: 1.15 !important; letter-spacing: -.01em;
+}
+html:root body.shared-site-header:not([class*="staff"], #_) .product-card :is(.price-sale, .card-dwell-now) .price-currency { font-size: 14px !important; font-weight: 700 !important; }
+html:root body.shared-site-header:not([class*="staff"], #_) .product-detail .product-detail-info :is(.price-original, .card-dwell-was) { font-size: 17px !important; align-self: center; }

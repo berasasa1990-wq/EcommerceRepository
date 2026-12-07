@@ -1,0 +1,13 @@
+<form method="post" action="{{ request.path }}{% if reset_popup %}?popup=1{% endif %}" class="loyalty-reset-form" data-reset-points onsubmit="return confirm('Resetovati poene ovog kupca na 0? Kartica se vraća na početni nivo, a historija kupovina ostaje sačuvana.');">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="resetuj_poene">
+    <label>Lozinka za resetovanje poena <input type="password" name="reset_password" autocomplete="off" required></label>
+    <button type="submit" class="{{ reset_button_class }}">Resetuj poene</button>
+    {% if reset_popup %}
+        <p class="ld-message ld-error" role="alert" data-reset-error hidden></p>
+        {% for message in messages %}
+            {% if message.extra_tags == 'loyalty-points-reset' %}<p class="ld-message ld-success" role="status" data-points-reset>{{ message }}</p>{% endif %}
+            {% if message.extra_tags == 'loyalty-points-reset-error' %}<p class="ld-message ld-error" role="alert" data-reset-rejected>{{ message }}</p>{% endif %}
+        {% endfor %}
+    {% endif %}
+</form>

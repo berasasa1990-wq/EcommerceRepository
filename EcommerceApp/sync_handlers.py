@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.utils.dateparse import parse_datetime
 
 from .loyalty import sync_loyalty_coupon, tier_info
 from .models import Coupon, LoyaltyCard, Order, OrderItem, Product, ProductVariation, UserProfile
@@ -131,18 +132,19 @@ def upsert_korisnik(payload):
         return {'ok': True, 'email': email, 'loyalty': False}
 
     kod = loyalty['kod']
-    card = LoyaltyCard.objects.filter(kod=kod).select_related('user').first()
+    card = LoyaltyCard.objects.select_for_update().filter(kod=kod).first()
     if card and card.user_id != user.pk:
         card = None
     if card is None:
-        card = getattr(user, 'loyalty_kartica', None)
+        card = LoyaltyCard.objects.select_for_update().filter(user=user).first()
     if card is None:
         card = LoyaltyCard(user=user)
 
     card.kod = kod
     card.barkod = loyalty.get('barkod') or kod
-    card.nivo = loyalty.get('nivo', LoyaltyCard.Nivo.BRONZA)
-    card.ukupna_potrosnja = _decimal(loyalty.get('ukupna_potrosnja'))
+    if not card.poeni_resetovani_at:
+        card.nivo = loyalty.get('nivo', LoyaltyCard.Nivo.BRONZA)
+        card.ukupna_potrosnja = _decimal(loyalty.get('ukupna_potrosnja'))
     card.save()
     sync_loyalty_coupon(card)
 
@@ -182,7 +184,12 @@ def upsert_narudzba(payload):
             'status': payload.get('status', Order.Status.NOVA),
         },
     )
-    if not created:
+    if created:
+        original_date = parse_datetime(payload.get('kreirana') or '')
+        if original_date is not None:
+            order.kreirana = original_date
+            order.save(update_fields=['kreirana'])
+    else:
         order.korisnik = user
         order.ime_prezime = payload['ime_prezime']
         order.email = email

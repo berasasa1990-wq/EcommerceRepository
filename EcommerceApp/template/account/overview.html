@@ -1,0 +1,299 @@
+{% load i18n %}
+{% language 'bs' %}
+<section id="moj-klub" class="mk-nalog{% if ny_active %} ny{% endif %}" data-moj-klub aria-labelledby="mk-title">
+    <div class="mk-top">
+    <h1 id="mk-title">{% if ny_active %}<span class="ny-title"><span class="ny-title-hat">{% include 'partials/ny_hat.html' %}</span>Moj Klub</span>{% else %}Moj Klub{% endif %}</h1>
+    <div class="mu">Nivo, zvjezdice i popusti na jednom mjestu.</div>
+
+    {# —— Kartica statusa —— #}
+    <div class="hero" style="--tc:{% if club.plus %}#d4af37{% else %}#b8ab8a{% endif %}">
+        {% if ny_active %}
+        <span class="ny-hero-snow" aria-hidden="true"><i>❄</i><i>❅</i><i>❆</i><i>❄</i><i>❅</i><i>❆</i><i>❄</i><i>❅</i></span>
+        <span class="ny-hero-balls" aria-hidden="true">
+            {% include 'partials/ny_bauble.html' with color='#d6202c' len='14' pos='right: 74px;' %}
+            {% include 'partials/ny_bauble.html' with color='#d4af37' len='30' pos='right: 42px;' %}
+            {% include 'partials/ny_bauble.html' with color='#1e88e5' len='8' pos='right: 14px;' %}
+        </span>
+        <span class="ny-hero-drift" aria-hidden="true"></span>
+        {% endif %}
+        <div class="lab">MOJ KLUB · ČLANSTVO</div>
+        <div class="big">{% if club.plus %}PLUS{% else %}START{% endif %}</div>
+        <div class="rate">1 KM = {{ club_ui.rate }} {{ club_ui.rate_word }}</div>
+        <div>{% if club.plus %}Najviši nivo{% else %}Još {{ club_ui.remaining }} nivo bodova do nivoa PLUS (1 KM = {{ club_ui.plus_rate }} {{ club_ui.plus_rate_word }}){% endif %}</div>
+        <div class="pb"><i style="width:{{ club.progress }}%"></i></div>
+        <div class="row hero-scale"><span>{{ club_ui.points }} nivo bodova</span><span>{% if club.plus %}MAX{% else %}{{ club_ui.threshold }}{% endif %}</span></div>
+        <div class="ptsb"><span>Zvjezdice<br><small>za popuste u korpi</small></span><b>{{ club.stars|floatformat:"-2" }} <span class="zv">★</span></b></div>
+        <div class="cn">{{ cardholder_name|upper }}{% if loyalty.kartica.kod %} · {{ loyalty.kartica.kod }}{% endif %}</div>
+    </div>
+    </div>
+    <div class="mk-side">
+    {% if loyalty.kartica.kod %}
+    <button class="btn" type="button" data-club-open="club-account-barcode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5v14M8 5v14M11 5v14M15 5v14M18 5v14M21 5v14"/></svg>Prikaži barkod kartice</button>
+    {% endif %}
+    {% if loyalty.kartica and not loyalty.kartica.datum_rodjenja %}
+    <form class="bday" method="post" action="{% url 'account' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="club_birthday">
+        <label>Datum rođenja <small>(poklon zvjezdice za rođendan)</small>
+            <input type="date" name="datum_rodjenja" required max="{% now 'Y-m-d' %}">
+        </label>
+        <button type="submit">Sačuvaj</button>
+    </form>
+    {% endif %}
+
+    <div class="stats">
+        <div class="st"><b>{{ club.stars|floatformat:"-2" }}</b><small>Zvjezdica</small></div>
+        <a class="st" href="#narudzbe"><b>{{ orders_count }}</b><small>Narudžbi</small></a>
+        <div class="st"><b>{{ club_ui.points }}</b><small>Nivo bodova</small></div>
+    </div>
+    </div>
+
+    <div class="mk-main">
+    {# —— Aktivni kuponi —— #}
+    <section class="acc hot mk-active-box" id="aktivni-kuponi">
+        <div class="ab">
+            <div class="sub sub-hot" style="margin-top:0">Aktivni kuponi <span class="cnt">{{ club_ui.active_count }}</span></div>
+            {% for coupon in club.active %}
+            <div class="cp act">
+                <b>{% if coupon.vrsta == 'dostava' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Besplatna dostava"><path d="M1 4h13v12H1zM14 8h4l4 4v4h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg>{% else %}<span>{{ coupon.postotak|floatformat:0 }}%</span>{% endif %}{% if coupon.club_vrijedi_do %}<small class="mk-exp">još {{ coupon.club_dana_preostalo }} {% if coupon.club_dana_preostalo == 1 %}dan{% else %}dana{% endif %}</small>{% endif %}</b>
+                <div>
+                    <b class="cpt">{% if coupon.vrsta == 'dostava' %}Besplatna dostava na jednu narudžbu{% else %}Popust {{ coupon.postotak|floatformat:0 }}% na cijelu narudžbu{% endif %}</b>
+                    <small>Aktiviran {{ coupon.kreiran|date:"d.m.Y." }}</small>
+                    {% if coupon.club_vrijedi_do %}<small>Važi do {{ coupon.club_vrijedi_do|date:"d.m.Y." }}</small>{% endif %}
+                </div>
+                {% if coupon.club_payment_id %}<a class="tag3" href="{% url 'monri_start' token=coupon.club_payment.token %}">Nastavi plaćanje</a>{% endif %}
+            </div>
+            {% empty %}
+            <div class="empty">Nemate aktivnih kupona. Aktivirajte ih zvjezdicama u „Utroši zvjezdice“.</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    {# —— Utroši zvjezdice —— #}
+    <details class="acc hot" name="mk-acc" id="utrosi-zvjezdice">
+        <summary><div><b>Utroši zvjezdice</b><small>{{ club.stars|floatformat:"-2" }} <span class="zv">★</span> na stanju</small></div><i></i></summary>
+        <div class="ab">
+            <div class="sub">Vaše zvjezdice</div>
+            <div class="bal"><b>{{ club.stars|floatformat:"-2" }} <svg viewBox="0 0 24 24" fill="#d4af37" stroke="#111" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.7 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg></b><small>ukupno zvjezdica</small></div>
+
+            <div class="sub">Aktiviraj novi kupon (važi 30 dana)</div>
+            {% for reward in club.rewards %}
+            <div class="cp rw{% if reward.missing %} off{% endif %}">
+                <b>{{ reward.percent }}%</b>
+                <div>
+                    <b class="cpt">Popust {{ reward.percent }}%</b>
+                    <span class="code">Cijena: <svg viewBox="0 0 24 24" fill="#d4af37" stroke="#111" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.7 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg> {{ reward.cost }}</span>
+                    <small>Imate ukupno: <svg viewBox="0 0 24 24" fill="#d4af37" stroke="#111" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.7 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg> {{ club.stars|floatformat:"-2" }}</small>
+                </div>
+                {% if reward.missing %}
+                <small class="need">Fali {{ reward.missing|floatformat:"-2" }}</small>
+                {% else %}
+                <button type="button" data-club-open="club-confirm-{{ reward.percent }}">Aktiviraj</button>
+                {% endif %}
+            </div>
+            {% if not reward.missing %}
+            <dialog class="sh" id="club-confirm-{{ reward.percent }}" aria-labelledby="club-confirm-title-{{ reward.percent }}">
+                <b class="sh-t" id="club-confirm-title-{{ reward.percent }}">Potvrda aktivacije</b>
+                <p>Aktivirati <b>popust {{ reward.percent }}%</b> za <b>{{ reward.cost }} <span class="zv">★</span></b>?</p>
+                <div class="sh-m">Imate {{ club.stars|floatformat:"-2" }} <span class="zv">★</span> → ostaje {{ reward.remaining|floatformat:"-2" }} <span class="zv">★</span></div>
+                <div class="sh-n">Kupon važi 30 dana od aktivacije.</div>
+                <div class="sh-w">Aktivaciju kupona nije moguće poništiti.</div>
+                <div class="cf">
+                    <form method="dialog"><button class="no" autofocus>Otkaži</button></form>
+                    <form method="post" action="{% url 'account' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="activate_club_reward">
+                        <input type="hidden" name="percent" value="{{ reward.percent }}">
+                        <button class="yes" type="submit">Potvrdi</button>
+                    </form>
+                </div>
+            </dialog>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </details>
+
+    {# —— PLUS ponuda —— #}
+    <details class="acc plus" name="mk-acc" id="plus-ponuda">
+        <summary><div><b>PLUS ponuda</b><small>{% if club.plus %}{{ club_ui.offers_label }}{% else %}<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Dostupno samo PLUS članovima{% endif %}</small></div><i></i></summary>
+        <div class="ab">
+            {% if not club.plus %}
+            <div class="po-lock">
+                <div class="po-lock-h">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+                    <b>PLUS ponude su zaključane</b>
+                </div>
+                <p>Postanite PLUS član i dobijate posebne popuste po nižoj cijeni u zvjezdicama i rani pristup akcijama.</p>
+                <div class="po-rows">
+                    <div><span>Potrebno za PLUS</span><b>{{ club_ui.threshold }} bodova</b></div>
+                    <div><span>Vi imate</span><b>{{ club_ui.points }} bodova</b></div>
+                    <div><span>Fali još</span><b class="hi">{{ club_ui.remaining }} bodova</b></div>
+                </div>
+                <div class="pg2"><i style="width:{{ club.progress }}%"></i></div>
+                <small>1 KM potrošnje = 1 Nivo bod</small>
+            </div>
+            {% elif club.offers %}
+            {% for item in club.offers %}
+            <div class="po{% if item.missing and not item.bought %} off{% endif %}{% if item.bought %} done{% endif %}">
+                <div class="po-h">
+                    <span class="po-pct">{% if item.offer.je_dostava %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Besplatna dostava"><path d="M1 4h13v12H1zM14 8h4l4 4v4h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg>{% else %}{{ item.offer.postotak }}%{% endif %}</span>
+                    <div>
+                        <b class="po-t">{{ item.offer.naziv }}</b>
+                        <small>{% if item.offer.je_dostava %}Besplatna dostava na jednu narudžbu{% else %}Popust {{ item.offer.postotak }}% na narudžbu{% endif %}</small>
+                    </div>
+                </div>
+                <div class="po-rows">
+                    <div><span>Cijena</span><b class="po-price">{% if item.regular %}<s><svg viewBox="0 0 24 24" fill="#d4af37" stroke="#111" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.7 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg> {{ item.regular }}</s> {% endif %}<span class="hi"><svg viewBox="0 0 24 24" fill="#d4af37" stroke="#111" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.7 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg> {{ item.offer.zvjezdice }}</span>{% if item.regular %} <em class="dsc">-{{ item.saving }}%</em>{% endif %}</b></div>
+                    <div><span>Ponuda važi do</span><b>{{ item.offer.kraj|date:"d.m.Y." }}</b></div>
+                </div>
+                {% if item.bought %}
+                <div class="po-st{% if item.used %} used{% else %} ok{% endif %}">{% if item.used %}Iskorišteno ✓{% else %}Kupljeno ✓ · kupon je u „Aktivni kuponi“{% endif %}</div>
+                {% elif item.missing %}
+                <div class="po-st">Fali vam još {{ item.missing|floatformat:"-2" }} zvjezdica</div>
+                {% else %}
+                <button class="po-btn" type="button" data-club-open="club-offer-{{ item.offer.pk }}">Aktiviraj ponudu</button>
+                {% endif %}
+            </div>
+            {% if not item.bought and not item.missing %}
+            <dialog class="sh" id="club-offer-{{ item.offer.pk }}" aria-labelledby="club-offer-title-{{ item.offer.pk }}">
+                <b class="sh-t" id="club-offer-title-{{ item.offer.pk }}">Potvrda aktivacije</b>
+                <p>Aktivirati <b>{% if item.offer.je_dostava %}besplatnu dostavu{% else %}popust {{ item.offer.postotak }}%{% endif %}</b> za <b>{{ item.offer.zvjezdice }} <span class="zv">★</span></b>?</p>
+                <div class="sh-m">Imate {{ club.stars|floatformat:"-2" }} <span class="zv">★</span> → ostaje {{ item.remaining|floatformat:"-2" }} <span class="zv">★</span></div>
+                {% if item.regular %}<div class="sh-n">PLUS ponuda: redovno {{ item.regular }} <span class="zv">★</span>, za vas {{ item.offer.zvjezdice }} <span class="zv">★</span></div>{% endif %}
+                <div class="sh-n">Ovu ponudu možete kupiti samo jednom, a kupon iskoristiti na jednoj narudžbi.</div>
+                <div class="sh-n">Kupon važi 30 dana od aktivacije.</div>
+                <div class="sh-w">Aktivaciju kupona nije moguće poništiti.</div>
+                <div class="cf">
+                    <form method="dialog"><button class="no" autofocus>Otkaži</button></form>
+                    <form method="post" action="{% url 'account' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="activate_plus_offer">
+                        <input type="hidden" name="offer" value="{{ item.offer.pk }}">
+                        <button class="yes" type="submit">Potvrdi</button>
+                    </form>
+                </div>
+            </dialog>
+            {% endif %}
+            {% endfor %}
+            {% else %}
+            <div class="empty">Trenutno nemate dodijeljenih ponuda.</div>
+            {% endif %}
+        </div>
+    </details>
+
+    {# —— Vaše pogodnosti —— #}
+    <details class="acc" name="mk-acc">
+        <summary><div><b>Vaše pogodnosti</b><small>{{ club_ui.perks_label }}</small></div><i></i></summary>
+        <div class="ab"><div class="card">
+            {% for perk in club_ui.perks %}<div class="li"><span class="ck">✓</span><div>{{ perk }}</div></div>{% endfor %}
+        </div></div>
+    </details>
+
+    {# —— Nivoi programa —— #}
+    <details class="acc" name="mk-acc">
+        <summary><div><b>Nivoi programa</b><small>Trenutni nivo: {% if club.plus %}PLUS{% else %}START{% endif %}</small></div><i></i></summary>
+        <div class="ab"><div class="ladder">
+            <div class="step{% if not club.plus %} cur{% endif %}" style="--c:#b8ab8a">
+                <div class="dot">✓</div>
+                <div class="stb"><div class="row"><b>START</b><span class="tag">{% if club.plus %}Ostvareno{% else %}Trenutni{% endif %}</span></div><small class="mu">Nivo bodovi 0–{{ club_ui.threshold_minus_one }} · 1 KM = {{ club_ui.start_rate }} <span class="zv">★</span></small></div>
+            </div>
+            <div class="step{% if club.plus %} cur{% else %} lock{% endif %}" style="--c:#d4af37">
+                <div class="dot">{% if club.plus %}✓{% else %}2{% endif %}</div>
+                <div class="stb"><div class="row"><b>PLUS</b><span class="tag">{% if club.plus %}Trenutni{% else %}Zaključano{% endif %}</span></div><small class="mu">Nivo bodovi {{ club_ui.threshold }}+ · 1 KM = {{ club_ui.plus_rate }} <span class="zv">★</span></small></div>
+            </div>
+        </div></div>
+    </details>
+
+    {# —— Uporedi nivoe —— #}
+    <details class="acc" name="mk-acc">
+        <summary><div><b>Uporedi nivoe</b><small>Šta donosi svaki nivo</small></div><i></i></summary>
+        <div class="ab">
+            <div class="mt">
+                <table>
+                    <thead><tr>
+                        <th class="lg"><span><span class="zv">★</span></span> MOJ<br>KLUB</th>
+                        <th>START{% if not club.plus %}<small>VAŠ NIVO</small>{% endif %}</th>
+                        <th class="top">PLUS{% if club.plus %}<small>VAŠ NIVO</small>{% endif %}</th>
+                    </tr></thead>
+                    <tbody>
+                        <tr class="a"><td>Članstvo</td><td class="sm">BESPLATNO</td><td class="sm top">AUTOMATSKI NAKON SKUPLJENIH {{ club_ui.threshold }} NIVO BODOVA</td></tr>
+                        <tr class="b"><td>Skupljanje Nivo bodova</td><td>1 KM = 1 NIVO BOD</td><td class="top">1 KM = 1 NIVO BOD</td></tr>
+                        <tr class="a"><td>Skupljanje Zvjezdica</td><td>1 KM = {{ club_ui.start_rate }} ZVJEZDICA</td><td class="top">1 KM = {{ club_ui.plus_rate }} ZVJEZDICA</td></tr>
+                        <tr class="b"><td>Zamjena Zvjezdica za popuste</td><td>{% include 'account/club_star_icon.html' with fill='#fff' %}</td><td class="top">{% include 'account/club_star_icon.html' with fill='#d4af37' %}</td></tr>
+                        <tr class="a"><td>Popusti od {{ club_ui.reward_min }}% do {{ club_ui.reward_max }}%</td><td>{% include 'account/club_star_icon.html' with fill='#fff' %}</td><td class="top">{% include 'account/club_star_icon.html' with fill='#d4af37' %}</td></tr>
+                        <tr class="b"><td>Nivo se ne gubi trošenjem</td><td>{% include 'account/club_star_icon.html' with fill='#fff' %}</td><td class="top">{% include 'account/club_star_icon.html' with fill='#d4af37' %}</td></tr>
+                        {% if club_ui.birthday_stars %}<tr class="a"><td>Poklon na rođendan</td><td>{{ club_ui.birthday_stars }} <span class="zv">★</span></td><td class="top">{{ club_ui.birthday_stars }} <span class="zv">★</span></td></tr>{% endif %}
+                        {% if club_ui.free_shipping or club_ui.plus_free_shipping %}<tr class="b"><td>Besplatna dostava</td><td class="sm">{% if club_ui.free_shipping %}PREKO {{ club_ui.free_shipping }} KM{% endif %}</td><td class="sm top">{% if club_ui.plus_free_shipping %}PREKO {{ club_ui.plus_free_shipping }} KM{% elif club_ui.free_shipping %}PREKO {{ club_ui.free_shipping }} KM{% endif %}</td></tr>{% endif %}
+                        <tr class="a"><td>Rani pristup akcijama</td><td></td><td class="top">{% include 'account/club_star_icon.html' with fill='#d4af37' %}</td></tr>
+                        <tr class="b"><td>PLUS ponude</td><td></td><td class="top">{% include 'account/club_star_icon.html' with fill='#d4af37' %}</td></tr>
+                    </tbody>
+                </table>
+                <p>*Za kupovinu u radnji ne zaboravi pokazati barkod svoje Moj Klub kartice!</p>
+            </div>
+        </div>
+    </details>
+
+    {# —— Istorija zvjezdica —— #}
+    <details class="acc" name="mk-acc">
+        <summary><div><b>Istorija zvjezdica</b><small>{{ club_ui.last_label }}</small></div><i></i></summary>
+        <div class="ab"><div class="card">
+            {% for entry in club.history %}
+            <div class="li"><div><b>{{ entry.label }}{% if entry.amount is not None %} · {{ entry.amount|floatformat:"-2" }} KM{% endif %}</b><small>{{ entry.date|date:"d.m.Y." }}{% if entry.amount is not None %} · +{{ entry.amount|floatformat:"-2" }} nivo bodova{% elif entry.stars < 0 %} · nivo ostaje isti{% endif %}</small></div><span class="pts{% if entry.stars < 0 %} neg{% endif %}">{% if entry.stars > 0 %}+{% elif entry.stars < 0 %}−{% endif %}{% if entry.stars < 0 %}{{ entry.stars|floatformat:"-2"|slice:"1:" }}{% else %}{{ entry.stars|floatformat:"-2" }}{% endif %} ★</span></div>
+            {% empty %}
+            <div class="li"><div><small>Još nema promjena stanja zvjezdica.</small></div></div>
+            {% endfor %}
+        </div></div>
+    </details>
+
+    {# —— Početak je vrlo jednostavan —— #}
+    <details class="acc" name="mk-acc">
+        <summary><div><b>Početak je vrlo jednostavan</b><small>Registruj se, skupljaj, zamijeni</small></div><i></i></summary>
+        <div class="ab"><div class="how">
+            <div><b>REGISTRUJ SE</b><span class="mu">Članstvo je besplatno — registrujte se na sajtu i potvrdite email{% if club_ui.signup_stars %} (poklon {{ club_ui.signup_stars }} zvjezdica){% endif %}. U radnji pokažite barkod kartice.</span></div>
+            <div><b>SKUPLJAJ ZVJEZDICE</b><span class="mu">Za svaku potrošenu 1 KM dobijate 1 Nivo bod i zvjezdice: u START nivou 1 KM = {{ club_ui.start_rate }} zvjezdica, u PLUS nivou 1 KM = {{ club_ui.plus_rate }} {{ club_ui.plus_rate_word }}.</span></div>
+            <div><b>NAPREDUJ</b><span class="mu">Nivo bodovi služe samo za napredovanje. Trošenjem zvjezdica nivo ne gubite. Kad skupite {{ club_ui.threshold }} Nivo bodova, automatski prelazite u PLUS.</span></div>
+            <div><b>ZAMIJENI ZA POPUSTE</b><span class="mu">Zvjezdice mijenjate za popust ({% for reward in club.rewards %}{% if forloop.first %}{{ reward.cost }} zvjezdica = {{ reward.percent }}%{% endif %}{% endfor %}) direktno u korpi. Aktivacija se ne može poništiti.</span></div>
+            <div><b>Pravila</b><span class="mu">Bodovi se obračunavaju na stvarno plaćenu vrijednost artikala i dodjeljuju nakon realizacije narudžbe.</span></div>
+        </div></div>
+    </details>
+
+    </div>
+    {# —— Postojeće stavke naloga —— #}
+    <div class="card menu">
+        <a class="li" href="#narudzbe"><div><b>Moje narudžbe</b><small>Pregled i praćenje narudžbi i kupovina</small></div><span class="chev">›</span></a>
+        <a class="li" href="#postavke"><div><b>Lični podaci</b><small>Ime, telefon i email</small></div><span class="chev">›</span></a>
+        <a class="li" href="#adrese"><div><b>Adrese za dostavu</b><small>Upravljanje adresom</small></div><span class="chev">›</span></a>
+        <a class="li" href="#obavjestenja"><div><b>Obavještenja o stanju</b><small>{{ account_stock_notices|length }} aktivnih prijava</small></div><span class="chev">›</span></a>
+        <a class="li" href="#sacuvani"><div><b>Sačuvani artikli</b><small>Lista želja</small></div><span class="chev">›</span></a>
+        <a class="li" href="#pregledano"><div><b>Nedavno pregledano</b><small>Artikli koje ste pregledali</small></div><span class="chev">›</span></a>
+        <a class="li" href="#reklamacije"><div><b>Reklamacije</b><small>Podrška za narudžbe</small></div><span class="chev">›</span></a>
+        <a class="li out" href="{% url 'logout' %}" data-confirm-logout><div><b>Odjavi se</b></div><span class="chev">›</span></a>
+    </div>
+
+    {% if loyalty.kartica.kod %}
+    <dialog class="sh bc" id="club-account-barcode" aria-labelledby="mk-barcode-title">
+        <div class="bch"><span id="mk-barcode-title"><span class="zv">★</span> MOJ KLUB</span><span class="bt">{% if club.plus %}PLUS{% else %}START{% endif %}</span></div>
+        <b class="bcn">{{ cardholder_name }}</b>
+        <div class="bcr">1 KM = {{ club_ui.rate }} {{ club_ui.rate_word }}</div>
+        <section>
+            <img src="{% url 'account_loyalty_barcode' %}" loading="lazy" alt="Barkod Moj Klub kartice">
+            <div class="bcd">{{ loyalty.kartica.kod }}</div>
+        </section>
+        <small>Pokažite kod na kasi ili u prodavnici.</small>
+        <form method="dialog"><button class="yes wide">Zatvori</button></form>
+    </dialog>
+    {% endif %}
+</section>
+<script>
+(function () {
+    /* Jedan otvoren dio u Moj Klubu: otvaranje jednog zatvara ostale (i na starijim browserima). */
+    var items = document.querySelectorAll('.mk-nalog details[name="mk-acc"]');
+    items.forEach(function (item) {
+        item.addEventListener('toggle', function () {
+            if (!item.open) return;
+            items.forEach(function (other) { if (other !== item && other.open) other.open = false; });
+        });
+    });
+})();
+</script>
+{% endlanguage %}

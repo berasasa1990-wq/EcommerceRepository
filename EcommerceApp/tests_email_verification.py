@@ -16,7 +16,10 @@ from .models import UserProfile
 
 
 @override_settings(TURNSTILE_SITE_KEY='', TURNSTILE_SECRET_KEY='', SITE_PREP_ENABLED=False,
-    SECURE_SSL_REDIRECT=False, EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    SECURE_SSL_REDIRECT=False, EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend', STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
 class EmailVerificationTests(TestCase):
     def setUp(self):
         self.payload = {'ime_prezime': 'Novi Kupac', 'email': 'verify@example.com',
@@ -35,11 +38,22 @@ class EmailVerificationTests(TestCase):
         self.assertNotIn('_auth_user_id', self.client.session)
         self.assertEqual(self.client.post(reverse('login'), self.payload).status_code, 200)
         self.assertNotIn('_auth_user_id', self.client.session)
-        self.assertRedirects(self.client.get(link), reverse('login'), fetch_redirect_response=False)
+        # Link vodi na prijavu (email upisan), ali nalog još nije aktivan.
+        self.assertRedirects(self.client.get(link), reverse('login') + '?email=verify%40example.com',
+                             fetch_redirect_response=False)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        login_page = self.client.get(reverse('login') + '?email=verify%40example.com')
+        self.assertContains(login_page, 'value="verify@example.com"')
+        # Pogrešna lozinka ne aktivira nalog.
+        self.assertEqual(self.client.post(reverse('login'), dict(self.payload, lozinka='Wrong-123!')).status_code, 200)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        # Prijava emailom i lozinkom aktivira nalog i prijavljuje kupca.
+        self.assertEqual(self.client.post(reverse('login'), self.payload).status_code, 302)
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_active)
-        self.assertNotIn('_auth_user_id', self.client.session)
-        self.assertEqual(self.client.post(reverse('login'), self.payload).status_code, 302)
         self.assertEqual(int(self.client.session['_auth_user_id']), self.user.pk)
         # A previously consumed link cannot reactivate a later disabled account.
         self.user.is_active = False
@@ -47,6 +61,26 @@ class EmailVerificationTests(TestCase):
         self.assertRedirects(self.client.get(link), reverse('register'), fetch_redirect_response=False)
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_active)
+
+    def test_moj_klub_membership_starts_only_after_email_confirmation(self):
+        from .models import LoyaltyCard
+        link = self.register()
+        self.assertFalse(LoyaltyCard.objects.filter(user=self.user).exists())
+        response = self.client.get(link, follow=True)
+        self.assertContains(response, 'Prijavite se svojim emailom i lozinkom da aktivirate nalog.')
+        self.assertFalse(LoyaltyCard.objects.filter(user=self.user).exists())
+        response = self.client.post(reverse('login'), self.payload, follow=True)
+        self.assertContains(response, 'postali ste član Moj Klub! Na poklon ste dobili 50 ★.')
+        self.assertTrue(LoyaltyCard.objects.filter(user=self.user).exists())
+        from .moj_klub import club_status
+        status = club_status(LoyaltyCard.objects.get(user=self.user))
+        self.assertEqual(status['stars'], 50)
+        self.assertEqual(status['points'], 0)
+        self.assertEqual(status['history'][0]['label'], 'Poklon za učlanjenje')
+        # Ponovni klik na link ne pravi drugu karticu ni drugi poklon.
+        self.client.get(link)
+        self.assertEqual(LoyaltyCard.objects.filter(user=self.user).count(), 1)
+        self.assertEqual(club_status(LoyaltyCard.objects.get(user=self.user))['stars'], 50)
 
     def test_invalid_expired_and_password_reset_tokens_cannot_activate(self):
         self.register()

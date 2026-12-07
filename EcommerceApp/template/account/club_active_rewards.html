@@ -1,0 +1,43 @@
+<h3 class="mk-section-title">Aktivni kuponi ({{ club.active|length }})</h3>
+<ul class="mk-active-rewards">
+    {% for coupon in club.active %}
+    <li class="mk-ticket mk-active-reward">
+        <div class="mk-ticket-icon">
+        {% if coupon.vrsta == 'dostava' %}
+        <strong class="mk-ticket-percent mk-ticket-ship" aria-label="Besplatna dostava"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Besplatna dostava"><path d="M1 4h13v12H1zM14 8h4l4 4v4h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg></strong>
+        {% else %}
+        <strong class="mk-ticket-percent" aria-label="{{ coupon.postotak|floatformat:0 }}% popusta">{{ coupon.postotak|floatformat:0 }}%</strong>
+        {% endif %}
+        {% if coupon.club_vrijedi_do %}<small class="mk-exp">još {{ coupon.club_dana_preostalo }} {% if coupon.club_dana_preostalo == 1 %}dan{% else %}dana{% endif %}</small>{% endif %}
+        </div>
+        <div>
+            <p>{% if coupon.vrsta == 'dostava' %}<b>Besplatna dostava</b> · {% endif %}Aktiviran {{ coupon.kreiran|date:"d.m.Y." }}</p>
+            {% if coupon.club_vrijedi_do %}<p>Važi do {{ coupon.club_vrijedi_do|date:"d.m.Y." }}</p>{% endif %}
+            {% if in_cart %}<small class="mk-code">{{ coupon.kod }}</small>{% endif %}
+        </div>
+        <div class="mk-active-reward-action">
+            {% if coupon.club_payment_id %}
+                <a href="{% url 'monri_start' token=coupon.club_payment.token %}">Nastavi kartično plaćanje</a>
+            {% elif in_cart and applied_coupon_code == coupon.kod %}
+                <form method="post" action="{% url 'remove_coupon' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ club_next|default:'cart' }}">
+                    <button type="submit" class="mk-outline">Ukloni iz korpe</button>
+                </form>
+            {% elif in_cart %}
+                <form method="post" action="{% url 'apply_coupon' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="kod" value="{{ coupon.kod }}">
+                    <input type="hidden" name="next" value="{{ club_next|default:'cart' }}">
+                    <button type="submit" class="mk-button">Primijeni</button>
+                </form>
+            {% else %}
+                <span class="mk-ok">Aktivan ✓</span>
+            {% endif %}
+        </div>
+    </li>
+    {% empty %}
+    <li class="mk-empty">Nemate aktivnih kupona.</li>
+    {% endfor %}
+</ul>
+{% if in_cart %}<p class="mk-note">Jedan kupon po narudžbi. Kupon se troši tek kada je narudžba poslata.</p>{% endif %}

@@ -1,0 +1,404 @@
+/* =====================================================================
+   Moj Klub — Admin (/nalog/loyalty/) · izgled po demo stranici
+   Učitava se samo na Moj Klub admin stranicama (body.mk-admin-page).
+   Samo tamna tema.
+   ===================================================================== */
+html:has(body.mk-admin-page) { background: #050505; color-scheme: dark; }
+body.mk-admin-page {
+    --bg: #050505; --cd: #121212; --soft: #1b1b1b; --tx: #f5f0e3; --mu: #e8e0cc; --bd: #4a3f1f;
+    --yl: #d4af37; --ok: #4cd98a; --er: #ff6b7a; --inp: #0a0a0a; --ph: #9a8f72;
+    --grad: linear-gradient(180deg, #ecd38a, #d4af37);
+    /* stare varijable komponenti (loyalty-desk.css) */
+    --ld-bg: var(--bg); --ld-border: var(--bd); --ld-ink: var(--tx); --ld-muted: var(--mu);
+    --ld-orange: var(--yl); --ld-navy: #111; --ld-gold: var(--yl); --ld-gold-soft: var(--soft);
+    --ld-gradient: var(--grad); --ld-panel: var(--cd); --ld-row: var(--soft);
+    margin: 0;
+    background:
+        radial-gradient(ellipse at 100% 0, rgba(212, 175, 55, .26), transparent 50%),
+        radial-gradient(ellipse at 0 60%, rgba(212, 175, 55, .14), transparent 50%),
+        radial-gradient(ellipse at 100% 100%, rgba(212, 175, 55, .16), transparent 45%),
+        #050505 !important;
+    background-attachment: fixed !important;
+    color: var(--tx);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+body.mk-admin-page :is(main, .site-main) { background: transparent !important; }
+
+/* ---------- Okvir ---------- */
+.mk-admin { color: var(--tx); }
+.mk-admin *, .mk-admin *::before, .mk-admin *::after { box-sizing: border-box; }
+.mk-admin-head {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 18px;
+    background: linear-gradient(135deg, #050505 0%, #0b0b0b 55%, #161616 100%);
+    border-bottom: 2px solid #d4af37; box-shadow: 0 4px 26px rgba(212, 175, 55, .3); color: #fff;
+}
+.mk-admin-head::before {
+    content: ""; position: absolute; right: -60px; top: -80px; width: 260px; height: 260px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(212, 175, 55, .55), transparent 65%); pointer-events: none;
+}
+.mk-admin-head > * { position: relative; }
+.mk-admin-head .lg { display: flex; align-items: center; gap: 12px; }
+.mk-admin-head .sb {
+    width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-style: normal; font-size: 24px;
+    color: #111; background: linear-gradient(145deg, #ecd38a, #d4af37); box-shadow: 0 0 22px rgba(212, 175, 55, .6);
+}
+.mk-admin-head .lg b { display: block; color: #fff; font-style: italic; font-weight: 900; font-size: 24px; letter-spacing: .04em; line-height: 1; text-shadow: 0 0 18px rgba(212, 175, 55, .55); }
+.mk-admin-head .lg span { display: block; margin-top: 5px; color: #d4af37; font-weight: 700; font-size: 11px; letter-spacing: .32em; }
+.mk-admin-head .hb { display: flex; gap: 8px; align-items: center; }
+html body.mk-admin-page .mk-admin-head :is(a, button).hbtn {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px;
+    font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 10px;
+    border: 1px solid var(--bd) !important; background: rgba(0, 0, 0, .45) !important; color: var(--mu) !important;
+    box-shadow: none !important; text-decoration: none; cursor: pointer; white-space: nowrap; text-shadow: none;
+}
+
+.mk-admin-tabs {
+    display: grid; gap: 6px; padding: 10px 20px;
+    background: #050505; border-bottom: 1px solid #4a3f1f;
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; scrollbar-width: none;
+}
+.mk-admin-tabs::-webkit-scrollbar { display: none; }
+.mk-admin-tabs .mk-tab-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.mk-admin-tabs a {
+    flex: 0 1 auto; text-align: center; color: #d9cfc4; font-weight: 600; padding: 9px 16px; border-radius: 99px; text-decoration: none; white-space: nowrap;
+}
+.mk-admin-tabs a[aria-current] { background: var(--grad); color: #111; box-shadow: 0 0 16px rgba(212, 175, 55, .45); }
+
+.mk-admin-main { max-width: 1180px; margin: 0 auto; padding: 20px 20px max(28px, env(safe-area-inset-bottom)); }
+.mk-admin h3 { margin: 18px 0 10px; font-size: 16px; }
+.mk-admin h2 { margin: 0; }
+.mk-admin .mu { color: var(--mu); }
+.mk-admin small { color: var(--mu); display: block; }
+
+/* ---------- Kartice i raspored ---------- */
+.mk-admin .c { background: var(--cd); border: 1px solid var(--bd); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.mk-admin .c:hover { border-color: #5a3a1c; }
+.mk-admin .c h3:first-child { margin-top: 0; }
+.mk-admin .kp { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.mk-admin .kp .c { margin: 0; }
+.mk-admin .kp b { font-size: 26px; color: #d4af37; font-style: italic; font-weight: 900; }
+.mk-admin .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.mk-admin .two .c { margin: 0; }
+.mk-admin .r { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--bd); }
+.mk-admin .r:last-child { border: 0; }
+.mk-admin .r a { color: var(--tx); text-decoration: none; font-weight: 600; }
+.mk-admin .r a:hover { text-decoration: underline; }
+.mk-admin .br { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.mk-admin .br span { width: 56px; font-weight: 600; }
+.mk-admin .bb, .mk-admin .pg { flex: 1; height: 12px; background: var(--bd); border-radius: 9px; overflow: hidden; }
+.mk-admin .bb i, .mk-admin .pg i { display: block; height: 100%; background: linear-gradient(90deg, #d4af37, #ecd38a); box-shadow: 0 0 10px #d4af37; }
+.mk-admin .pg { flex: none; height: 6px; width: 90px; margin-top: 5px; }
+.mk-admin .ev { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-color: #d4af37; box-shadow: 0 0 28px rgba(212, 175, 55, .28); }
+.mk-admin .ev h3 { margin: 0 0 2px !important; }
+.mk-admin .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+.mk-admin .bar input { flex: 1; min-width: 150px; }
+.mk-admin .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.mk-admin .rwr { display: flex; gap: 10px; align-items: end; margin-bottom: 10px; flex-wrap: wrap; }
+.mk-admin .rwr label { flex: 1; min-width: 110px; }
+.mk-admin label { display: grid; gap: 5px; font-size: 13px; color: var(--mu); font-weight: 600; }
+.mk-admin label.chk { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.mk-admin :is(input, select, textarea) {
+    font: inherit; padding: 10px 12px; border: 1px solid var(--bd); border-radius: 10px;
+    background: var(--inp); color: var(--tx); min-width: 0; width: 100%;
+}
+.mk-admin input[type="checkbox"] { width: auto; accent-color: #d4af37; }
+.mk-admin input::placeholder { color: var(--ph); }
+.mk-admin :is(input, select, textarea):focus { outline: 2px solid #d4af37; outline-offset: 0; }
+.mk-admin .pvp { background: var(--soft); border: 1px dashed #d4af37; border-radius: 12px; padding: 12px 14px; grid-column: 1 / -1; color: var(--tx); }
+.mk-admin .note { font-size: 13px; }
+
+/* ---------- Dugmad (jače od opšteg stila dugmadi sajta) ---------- */
+html body.mk-admin-page .mk-admin :is(button, a).b,
+html body.mk-admin-page .mk-admin :is(button, a).g,
+html body.mk-admin-page .mk-admin :is(button, a).d,
+html body.mk-admin-page #ldProfil .ld-primary,
+html body.mk-admin-page .mk-admin .ld-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; cursor: pointer;
+    text-decoration: none; text-shadow: none; min-height: 42px;
+}
+html body.mk-admin-page :is(.mk-admin, #ldProfil) :is(button.b, a.b, .ld-primary) {
+    background: var(--grad) !important; color: #111 !important; border: 1px solid #d4af37 !important;
+    box-shadow: 0 0 16px rgba(212, 175, 55, .4);
+}
+html body.mk-admin-page :is(.mk-admin, #ldProfil) :is(button.g, a.g) {
+    background: var(--soft) !important; color: var(--tx) !important; border: 1px solid #4a3320 !important; box-shadow: none !important;
+}
+html body.mk-admin-page :is(.mk-admin, #ldProfil) :is(button.d, a.d) {
+    background: none !important; color: var(--er) !important; border: 1px solid var(--er) !important; box-shadow: none !important;
+}
+html body.mk-admin-page .mk-admin .ev .b { font-size: 16px; padding: 12px 22px; }
+
+/* ---------- Oznake ---------- */
+.mk-admin .bd, #ldProfil .bd { display: inline-block; padding: 3px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; background: #6b5a2a; color: #fff; }
+.mk-admin .bd.PLUS, #ldProfil .bd.PLUS { background: var(--grad); color: #111; }
+.mk-admin .st { font-size: 13px; font-weight: 600; color: var(--ok); }
+.mk-admin .st.blokiran { color: var(--er); }
+
+/* ---------- Tabele ---------- */
+.mk-admin .tw { overflow-x: auto; background: var(--cd); border: 1px solid var(--bd); border-radius: 16px; margin-bottom: 8px; }
+.mk-admin .tw table { width: 100%; border-collapse: collapse; min-width: 820px; }
+.mk-admin .tw :is(th, td) { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--bd); white-space: nowrap; }
+.mk-admin .tw th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--mu); }
+.mk-admin tr.r2 { cursor: pointer; }
+.mk-admin tr.r2:hover { background: #1f1812; }
+.mk-admin tr.r2 a { color: var(--tx); text-decoration: none; }
+.mk-admin .fit { overflow: visible !important; }
+.mk-admin .fit table { min-width: 0 !important; table-layout: auto; }
+.mk-admin .fit :is(th, td) { white-space: normal !important; padding: 10px 6px; font-size: 13px; vertical-align: top; }
+.mk-admin .fit th { font-size: 11px; }
+.mk-admin .fit td small { overflow-wrap: anywhere; font-size: 12px; }
+.mk-admin .fit .pg { width: 48px; }
+.mk-admin .pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+.mk-admin .pager a { color: #d4af37; font-weight: 700; text-decoration: none; }
+
+/* ---------- PLUS ponude ---------- */
+.mk-admin .ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.mk-admin .oc { background: var(--cd); border: 1px solid var(--bd); border-radius: 12px; padding: 12px; display: grid; gap: 6px; align-content: start; }
+.mk-admin .oh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mk-admin .oa { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+.mk-admin .oa > * { flex: 1; }
+.mk-admin .oa form { display: grid; }
+.mk-admin .pd { border: 1.5px solid var(--bd); border-radius: 14px; overflow: hidden; background: var(--cd); margin-bottom: 14px; }
+.mk-admin .pd > summary { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; cursor: pointer; font-weight: 700; list-style: none; }
+.mk-admin .pd > summary::-webkit-details-marker { display: none; }
+.mk-admin .pd > summary i { width: 10px; height: 10px; border-right: 2px solid #d4af37; border-bottom: 2px solid #d4af37; transform: rotate(45deg); transition: .2s; margin-right: 4px; }
+.mk-admin .pd[open] > summary i { transform: rotate(-135deg); }
+.mk-admin .pd[open] { border-color: #d4af37; }
+.mk-admin .pdb { padding: 0 16px 16px; }
+
+/* ---------- Poruke sajta na admin stranici ---------- */
+body.mk-admin-page .flash-messages { max-width: 1180px; margin: 12px auto 0; padding: 0 20px; }
+body.mk-admin-page .flash-message { border-radius: 12px; background: var(--grad); color: #111; border: 0; font-weight: 600; }
+body.mk-admin-page .flash-message--error { background: var(--cd); color: var(--er); border: 1px solid var(--er); }
+
+/* =====================================================================
+   Postojeće komponente (Evidencija, profil kupca, zadnje kupovine)
+   ===================================================================== */
+body.mk-admin-page .loyalty-desk { width: 100%; max-width: none; padding: 0; gap: 14px; }
+body.mk-admin-page :is(.ld-panel, .ld-tabs) { background: var(--cd); border-color: var(--bd); color: var(--tx); }
+body.mk-admin-page .ld-panel h2, body.mk-admin-page .ld-profile h3 { color: var(--mu); }
+body.mk-admin-page .ld-total { background: linear-gradient(135deg, #0b0b0b, #161616); border: 1px solid #d4af37; color: #fff; box-shadow: 0 0 24px rgba(212, 175, 55, .25); }
+body.mk-admin-page .ld-total strong { color: #d4af37; }
+body.mk-admin-page :is(.ld-form input:not([type=checkbox], [type=hidden]), .ld-form select, .ld-form textarea, .ld-receipt textarea) {
+    background: var(--inp); color: var(--tx); border-color: var(--bd);
+}
+body.mk-admin-page .ld-form label { color: var(--mu); }
+body.mk-admin-page .ld-empty { background: var(--soft); color: var(--mu); }
+body.mk-admin-page .ld-error { background: rgb(255 107 122 / 12%); color: var(--er); }
+body.mk-admin-page .ld-success { background: rgb(76 217 138 / 12%); color: var(--ok); }
+body.mk-admin-page :is(.ld-results a, .ld-profile-history li, .ld-table a) { color: var(--tx); }
+body.mk-admin-page .ld-results a:hover { background: var(--soft); }
+body.mk-admin-page :is(.ld-results li + li, .ld-profile-history li + li) { border-color: var(--bd); }
+body.mk-admin-page .ld-table :is(th, td) { border-color: var(--bd); }
+body.mk-admin-page .ld-table th { color: var(--mu); }
+body.mk-admin-page :is(.ld-points, .ld-profile-history .ld-points) { color: var(--ok); }
+body.mk-admin-page .ld-club-minus { color: var(--er); }
+body.mk-admin-page :is(.ld-pagination a, .ld-profile-link, .ld-profile-entry > a) { color: #d4af37; }
+body.mk-admin-page .ld-club-tier { margin-left: 6px; padding: 2px 9px; border: 0; border-radius: 99px; background: #6b5a2a; color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; }
+body.mk-admin-page .ld-club-tier.is-plus { background: var(--grad); color: #111; }
+body.mk-admin-page .ld-club-result { display: inline-flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 3px; }
+body.mk-admin-page .ld-club-stars { color: #d4af37; font-size: 13px; font-weight: 800; white-space: nowrap; }
+body.mk-admin-page .ld-evidencija .ld-results a { border-radius: 12px; }
+body.mk-admin-page .ld-evidencija .ld-results .ld-code + .ld-code::before { content: " · "; }
+
+/* prozori */
+body.mk-admin-page .ld-dialog { background: var(--cd); border: 1px solid var(--bd); color: var(--tx); border-radius: 18px; box-shadow: 0 0 40px rgba(212, 175, 55, .25); }
+body.mk-admin-page .ld-dialog::backdrop { background: rgba(0, 0, 0, .72); }
+body.mk-admin-page .ld-dialog-head { background: var(--cd); }
+body.mk-admin-page .ld-dialog-head h2 { color: var(--tx); }
+html body.mk-admin-page :is(.mk-admin, #ldProfil) .ld-dialog-head button {
+    background: var(--soft) !important; color: var(--tx) !important; border: 1px solid var(--bd) !important; box-shadow: none !important;
+}
+body.mk-admin-page .ld-member-card { background: linear-gradient(135deg, #0b0b0b, #161616); border: 1px solid #d4af37; color: #fff; box-shadow: 0 0 24px rgba(212, 175, 55, .3); }
+body.mk-admin-page .ld-member-card strong { color: #fff; }
+body.mk-admin-page .ld-discount > strong { color: #d4af37; }
+html body.mk-admin-page .ld-discount .ld-badge.ld-club-level { background: #6b5a2a; color: #fff; }
+html body.mk-admin-page .ld-discount .ld-badge.ld-club-level.is-plus { background: var(--grad); color: #111; }
+body.mk-admin-page .ld-profile-entry { background: var(--soft); border-color: var(--bd); }
+body.mk-admin-page .ld-profile-details div { border-color: var(--bd); }
+body.mk-admin-page .ld-profile-stats div { border-color: var(--bd); background: var(--soft); }
+body.mk-admin-page .ld-progress { background: var(--bd); }
+body.mk-admin-page .ld-progress::-webkit-progress-bar { background: var(--bd); }
+body.mk-admin-page .ld-progress::-webkit-progress-value { background: linear-gradient(90deg, #d4af37, #ecd38a); }
+body.mk-admin-page .ld-progress::-moz-progress-bar { background: linear-gradient(90deg, #d4af37, #ecd38a); }
+body.mk-admin-page .ld-club-preview { margin: 0; padding: 10px 12px; border: 1px dashed #d4af37; border-radius: 10px; color: var(--tx); font-weight: 700; background: var(--soft); }
+body.mk-admin-page .ld-club-preview.is-cross { border-style: solid; color: #d4af37; }
+html body.mk-admin-page #ldProfil .ld-reset-points { background: none !important; color: var(--er) !important; border: 1px solid var(--er) !important; box-shadow: none !important; }
+
+@media (max-width: 640px) {
+    .mk-admin-head { padding-inline: 14px; }
+    .mk-admin-head .lg b { font-size: 20px; }
+    .mk-admin-tabs { padding-inline: 12px; }
+    .mk-admin-main { padding-inline: 12px; }
+    .mk-admin .two { grid-template-columns: minmax(0, 1fr); }
+    .mk-admin .kp { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .mk-admin .kp b { font-size: 21px; }
+    .mk-admin .fit th:nth-child(5), .mk-admin .fit td:nth-child(5) { display: none; }
+}
+
+@media (max-width: 640px) {
+    .mk-admin-tabs .mk-tab-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .mk-admin-tabs a { padding: 9px 6px; font-size: 13px; }
+}
+
+/* =====================================================================
+   Prozor člana iz taba „Članovi“ (Moj Klub · član)
+   ===================================================================== */
+body.mk-admin-page #ldProfil.mk-clan-dialog {
+    width: min(660px, calc(100% - 20px)); max-height: 92vh; padding: 0 20px 20px;
+    border-radius: 18px; overflow-y: auto; overflow-x: hidden;
+}
+body.mk-admin-page #ldProfil.mk-clan-dialog .ld-dialog-head {
+    position: sticky; top: 0; z-index: 2; margin: 0 -20px 14px; padding: 14px 20px;
+    background: var(--cd); border-bottom: 1px solid var(--bd);
+}
+body.mk-admin-page #ldProfil.mk-clan-dialog .ld-dialog-head h2 { color: var(--mu); font-size: 14px; font-weight: 600; }
+html body.mk-admin-page #ldProfil.mk-clan-dialog .ld-dialog-head button { flex: 0 0 auto; width: auto; height: auto; padding: 6px 14px; border-radius: 10px; font-size: 20px; line-height: 1; }
+.mk-member { gap: 14px; }
+.mk-member h3 { margin: 4px 0 8px; font-size: 16px; color: var(--tx); text-transform: none; letter-spacing: 0; font-weight: 700; }
+/* hero ostaje crno-narandžast i u svijetloj temi */
+.mk-member .mhero {
+    position: relative; overflow: hidden; border-radius: 16px; padding: 16px; color: #fff;
+    background: linear-gradient(135deg, #050505, #0b0b0b 55%, #161616); border: 1.5px solid #d4af37; box-shadow: 0 6px 22px rgba(212, 175, 55, .25);
+}
+.mk-member .mhero::before {
+    content: ""; position: absolute; right: -50px; top: -70px; width: 200px; height: 200px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(212, 175, 55, .5), transparent 65%); pointer-events: none;
+}
+.mk-member .mhero > * { position: relative; }
+.mk-member .mhero h2 { margin: 0; font-style: italic; font-weight: 900; font-size: 22px; color: #fff; text-shadow: 0 0 14px rgba(212, 175, 55, .5); overflow-wrap: anywhere; }
+.mk-member .mhero :is(.mu, small) { color: #e0d3c4; }
+.mk-member .mhero .bd { flex: none; background: #6b5a2a; color: #fff; }
+.mk-member .mhero .bd.PLUS { background: linear-gradient(180deg, #ecd38a, #d4af37); color: #111; }
+.mk-member .mhr { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.mk-member .mpr { margin-top: 14px; }
+.mk-member .mpt { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.mk-member .mpt b { color: #d4af37; }
+.mk-member .mhero .bb { display: block; height: 12px; background: rgba(255, 255, 255, .18); border-radius: 9px; overflow: hidden; }
+.mk-member .mhero small { display: block; margin-top: 6px; }
+.mk-member .sumg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mk-member .sumg div { background: var(--soft); border: 1px solid var(--bd); border-radius: 12px; padding: 10px; text-align: center; min-width: 0; }
+.mk-member .sumg b { font-size: 16px; display: block; color: var(--tx); overflow-wrap: anywhere; }
+.mk-member .sumg small { font-size: 11px; }
+.mk-member .mact { display: flex; gap: 8px; flex-wrap: wrap; }
+.mk-member .mact > * { flex: 1; min-width: 140px; }
+.mk-member .pd { margin: 0; }
+.mk-member .fg .wide { grid-column: 1 / -1; }
+.mk-member .bar { margin: 0; }
+.mk-member .mk-points label { flex: 1; min-width: 140px; }
+.mk-member .mk-points button { align-self: end; }
+.mk-member .mk-stars input { flex: 1 1 120px; min-width: 0; }
+.mk-member .mk-foot { justify-content: space-between; margin-top: 2px; }
+.mk-member .r { gap: 10px; }
+.mk-member .r > span { min-width: 0; overflow-wrap: anywhere; }
+.mk-member .r .plus { color: var(--ok); white-space: nowrap; }
+.mk-member .r .minus { color: var(--er); white-space: nowrap; }
+@media (max-width: 480px) {
+    body.mk-admin-page #ldProfil.mk-clan-dialog { width: calc(100% - 12px); max-height: calc(100dvh - 12px); padding: 0 14px 16px; }
+    body.mk-admin-page #ldProfil.mk-clan-dialog .ld-dialog-head { margin: 0 -14px 12px; padding: 12px 14px; }
+    .mk-member .sumg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mk-member .fg { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Bez vidljive trake za skrolanje sa strane (sadržaj se i dalje skroluje) i bez skrola lijevo-desno */
+html:has(body.mk-admin-page), body.mk-admin-page { overflow-x: hidden; scrollbar-width: none; -ms-overflow-style: none; }
+html:has(body.mk-admin-page)::-webkit-scrollbar, body.mk-admin-page::-webkit-scrollbar { display: none; width: 0; height: 0; }
+body.mk-admin-page :is(.ld-dialog, .mk-admin-tabs, .tw, .ld-table-wrap) { scrollbar-width: none; -ms-overflow-style: none; }
+body.mk-admin-page :is(.ld-dialog, .mk-admin-tabs, .tw, .ld-table-wrap)::-webkit-scrollbar { display: none; width: 0; height: 0; }
+body.mk-admin-page .mk-admin, body.mk-admin-page .mk-admin-main { max-width: 100%; overflow-x: clip; }
+
+/* Evidencija: aktivirani kuponi kupca nakon upisa kupovine */
+body.mk-admin-page .ld-use-coupons { margin-top: 14px; padding: 12px; border: 1.5px solid #d4af37; border-radius: 14px; background: var(--soft); box-shadow: 0 0 18px rgba(212, 175, 55, .2); }
+body.mk-admin-page .ld-use-coupons h4 { margin: 0 0 10px; color: #d4af37; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; }
+body.mk-admin-page .ld-use-coupon { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--bd); border-radius: 12px; background: var(--cd); }
+body.mk-admin-page .ld-use-coupon > b { flex: none; min-width: 58px; padding: 8px 6px; border-radius: 10px; background: var(--grad); color: #111; text-align: center; font-size: 18px; }
+body.mk-admin-page .ld-use-coupon > span { flex: 1; min-width: 0; }
+body.mk-admin-page .ld-use-coupon small { display: block; color: var(--mu); }
+body.mk-admin-page .ld-use-coupon form { flex: none; margin: 0; }
+
+/* Rasporedi (svi ekrani): ograničene forme na telefonu/tabletu */
+.mk-admin .mk-narrow, .mk-admin .mk-settings { max-width: 700px; }
+.mk-admin .mk-set-grid section > h3:first-child { margin-top: 0; }
+
+/* =====================================================================
+   Desktop (od 1025px): šire, poravnato i u kolonama
+   ===================================================================== */
+@media (min-width: 1025px) {
+    body.mk-admin-page { --mk-w: 1440px; --mk-pad: 36px; }
+    .mk-admin-head,
+    .mk-admin-tabs { padding-inline: max(var(--mk-pad), calc((100% - var(--mk-w)) / 2 + var(--mk-pad))); }
+    .mk-admin-head { padding-block: 22px; }
+    .mk-admin-head .lg b { font-size: 28px; }
+
+    /* Tabovi u jednom redu, poravnati lijevo sa sadržajem */
+    .mk-admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 12px; }
+    .mk-admin-tabs .mk-tab-row { display: contents; }
+    .mk-admin-tabs a { padding: 10px 20px; font-size: 15px; }
+    .mk-admin-tabs a:not([aria-current]):hover { background: #1b1b1b; color: #fff; }
+
+    .mk-admin-main { max-width: var(--mk-w); padding: 28px var(--mk-pad) 48px; }
+    body.mk-admin-page .flash-messages { max-width: var(--mk-w); padding: 0 var(--mk-pad); }
+    .mk-admin h3 { font-size: 17px; }
+    .mk-admin .c { padding: 20px 22px; }
+
+    /* Pregled */
+    .mk-admin .kp { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .mk-admin .kp .c { padding: 20px 22px; }
+    .mk-admin .kp b { font-size: 32px; }
+    .mk-admin .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .mk-admin .ev { padding: 22px 24px; }
+
+    /* Članovi: puna tabela */
+    .mk-admin .tw.fit table { table-layout: fixed; }
+    .mk-admin .tw.fit th:nth-child(1), .mk-admin .tw.fit td:nth-child(1) { width: 46%; }
+    .mk-admin .tw.fit :is(th, td) { padding: 14px 18px; font-size: 14px; vertical-align: middle; }
+    .mk-admin .tw.fit th { font-size: 12px; }
+    .mk-admin .tw.fit td small { display: inline; font-size: 13px; }
+    .mk-admin .tw.fit td small + small::before { content: " · "; color: var(--bd); }
+    .mk-admin .tw.fit td b { display: block; font-size: 15px; margin-bottom: 2px; }
+    .mk-admin .tw.fit .pg { width: 120px; }
+    .mk-admin .bar input[type="search"] { max-width: 560px; }
+
+    /* Dodjela: forma lijevo, nedavne dodjele desno */
+    .mk-admin .mk-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+    .mk-admin .mk-split > .c { max-width: none; margin: 0; }
+
+    /* PLUS ponude: obje forme jedna pored druge, kartice u više kolona */
+    .mk-admin .pd-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
+    .mk-admin .pd-row > .pd { margin: 0; }
+    .mk-admin .ol { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+    .mk-admin .oc { padding: 16px; }
+
+    /* Postavke: dvije kolone */
+    .mk-admin .mk-settings { max-width: none; }
+    .mk-admin .mk-set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+    .mk-admin .mk-set-grid .fg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    /* Kupovine i dnevnik */
+    body.mk-admin-page .ld-panel { padding: 20px 22px; }
+    body.mk-admin-page .ld-total { padding: 22px 24px; }
+}
+
+/* Evidencija: prozor kupca (kolone) */
+body.mk-admin-page .ld-cols, body.mk-admin-page .ld-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+body.mk-admin-page .ld-col > * { margin: 0; min-width: 0; }
+@media (min-width: 1025px) {
+    body.mk-admin-page .ld-evidencija { width: min(860px, calc(100% - 40px)); padding: 0 24px 22px; }
+    body.mk-admin-page .ld-evidencija .ld-results a { padding: 14px 16px; }
+    body.mk-admin-page #ldProfil:not(.mk-clan-dialog) { width: min(1180px, calc(100% - 40px)); max-height: calc(100dvh - 40px); padding: 0 26px 24px; }
+    body.mk-admin-page #ldProfil:not(.mk-clan-dialog) .ld-dialog-head { padding: 14px 0; }
+    body.mk-admin-page #ldProfil:not(.mk-clan-dialog) .ld-member-card { padding: 20px 24px; }
+    body.mk-admin-page #ldProfil:not(.mk-clan-dialog) .ld-member-name { font-size: 24px; }
+    body.mk-admin-page #ldProfil:not(.mk-clan-dialog) .ld-discount > strong { font-size: 26px; }
+    body.mk-admin-page .ld-cols { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 22px; align-items: start; }
+    body.mk-admin-page .ld-profile-entry { padding: 18px; }
+    body.mk-admin-page .ld-profile-entry .ld-form input { font-size: 20px; min-height: 52px; }
+    body.mk-admin-page .ld-profile-entry .ld-primary { width: 100%; min-height: 50px; font-size: 16px; }
+    body.mk-admin-page .ld-profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.mk-admin-page .ld-profile-history { max-height: 420px; overflow-y: auto; }
+    body.mk-admin-page .ld-col > section:not(.ld-profile-entry) { padding: 16px 18px; border: 1px solid var(--bd); border-radius: 14px; background: var(--soft); }
+    body.mk-admin-page .ld-col h3 { margin-top: 0; }
+}

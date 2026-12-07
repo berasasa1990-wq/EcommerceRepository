@@ -3,6 +3,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from .cart import izracunaj_pdv
 from .loyalty import validiraj_kupon
 from .models import Coupon, Order, SiteSettings
+from .moj_klub import calculate_club_stars, club_enabled, club_points, club_rules
 
 
 def _kvantiziraj(value):
@@ -70,52 +71,42 @@ def izracunaj_sazetak(
     coupon_code='',
     cart_items=None,
     recovery_discount_percent=None,
-    free_shipping_reward=False,
     prize_discount_percent=None,
     prize_discount_km=None,
-    prize_free_shipping=False,
     viber_claims=(),
 ):
     postavke = SiteSettings.load()
     medjuzbir = _kvantiziraj(medjuzbir)
 
-    dostava_cijena = _kvantiziraj(postavke.dostava_cijena)
-    prag_besplatne = _kvantiziraj(postavke.besplatna_dostava_od)
-    dostava = dostava_cijena
+    dostava = _kvantiziraj(postavke.dostava_cijena)
     popust = Decimal('0.00')
     pogodnosti = []
     ima_novu_pogodnost = korisnik_ima_pogodnosti(user)
 
-    if medjuzbir >= prag_besplatne:
+    club_bodovi = club_points(user) if medjuzbir > 0 else Decimal(0)
+
+    # Besplatna dostava preko praga: PLUS članovi Moj Kluba imaju niži prag
+    # (MojKlubPostavke.plus_besplatna_dostava_od, npr. 200 KM), svi ostali prag sajta (250 KM).
+    prag_besplatne, plus_prag = _prag_besplatne_dostave(user, club_bodovi, postavke)
+    if prag_besplatne > 0 and medjuzbir >= prag_besplatne:
         dostava = Decimal('0.00')
-
-    # Uživo ponuda / registracija: besplatna dostava samo na prvu kupovinu
-    if free_shipping_reward:
-        if not user or not getattr(user, 'is_authenticated', False) or ima_novu_pogodnost:
-            dostava = Decimal('0.00')
-            if 'Besplatna dostava na prvu kupovinu' not in pogodnosti:
-                pogodnosti.append('Besplatna dostava na prvu kupovinu')
-
-    # Nagradni točak: besplatna dostava (uvijek, jednokratno)
-    if prize_free_shipping:
-        dostava = Decimal('0.00')
-        if 'Nagradni točak: besplatna dostava' not in pogodnosti:
-            pogodnosti.append('Online nagrada: besplatna dostava')
-
-    if ima_novu_pogodnost:
-        if postavke.novi_korisnik_besplatna_dostava:
-            dostava = Decimal('0.00')
-            if 'Besplatna dostava za novog korisnika' not in pogodnosti:
-                pogodnosti.append('Besplatna dostava za novog korisnika')
+        pogodnosti.append(
+            f'Moj Klub PLUS: besplatna dostava preko {prag_besplatne:.0f} KM' if plus_prag
+            else f'Besplatna dostava preko {prag_besplatne:.0f} KM'
+        )
 
     kupon_osnovica = medjuzbir if cart_items is None else _loyalty_osnovica_iz_korpe(cart_items)
     kupon = None
     if coupon_code:
-        kupon, _ = validiraj_kupon(coupon_code, user, subtotal=medjuzbir, viber_claims=viber_claims)
-        if kupon_osnovica <= 0:
+        kupon, _ = validiraj_kupon(
+            coupon_code, user, subtotal=medjuzbir, viber_claims=viber_claims, webshop=True,
+        )
+        if kupon_osnovica <= 0 and not (kupon and kupon.vrsta == Coupon.Vrsta.DOSTAVA):
             kupon = None
-        if kupon and kupon.vrsta == Coupon.Vrsta.DOSTAVA:
-            dostava = Decimal('0.00')
+    if kupon and kupon.vrsta == Coupon.Vrsta.DOSTAVA and kupon.club_stars_cost:
+        # Moj Klub PLUS kupon: besplatna dostava na ovu narudžbu.
+        dostava = Decimal('0.00')
+        pogodnosti.append(f'Besplatna dostava ({kupon.kod})')
 
     # Cijene artikala i dostave su maloprodajne (sa PDV-om).
     ukupno_sa_pdvom = _kvantiziraj(medjuzbir + dostava)
@@ -123,7 +114,7 @@ def izracunaj_sazetak(
     if ima_novu_pogodnost:
         if postavke.novi_korisnik_popust_postotak:
             postotak = _kvantiziraj(postavke.novi_korisnik_popust_postotak)
-            iznos = _postotni_popust(ukupno_sa_pdvom, postotak)
+            iznos = _postotni_popust(medjuzbir, postotak)
             popust += iznos
             pogodnosti.append(f'Popust {postotak}% za novog korisnika')
         if postavke.novi_korisnik_popust_km:
@@ -167,9 +158,7 @@ def izracunaj_sazetak(
 
     kupon_popust = Decimal('0.00')
     if kupon:
-        if kupon.vrsta == Coupon.Vrsta.DOSTAVA:
-            pogodnosti.append(f'Kupon: besplatna dostava ({kupon.kod})')
-        elif kupon.vrsta == Coupon.Vrsta.IZNOS:
+        if kupon.vrsta == Coupon.Vrsta.IZNOS:
             kupon_popust = min(kupon_osnovica, kupon.iznos or Decimal('0.00'))
             popust += kupon_popust
             pogodnosti.append(f'Kupon {kupon_popust} KM ({kupon.kod})')
@@ -186,16 +175,8 @@ def izracunaj_sazetak(
         elif kupon.vrsta == Coupon.Vrsta.POSTOTAK:
             pogodnosti.append(f'Kupon {kupon.postotak}% ({kupon.kod})')
 
-    popust = min(popust, ukupno_sa_pdvom)
+    popust = min(popust, medjuzbir)
     ukupno = _kvantiziraj(ukupno_sa_pdvom - popust)
-    preostalo = _kvantiziraj(max(Decimal('0.00'), prag_besplatne - medjuzbir))
-    if prag_besplatne > 0:
-        napredak_besplatne = min(
-            Decimal('100'),
-            (medjuzbir / prag_besplatne * Decimal('100')).quantize(Decimal('1')),
-        )
-    else:
-        napredak_besplatne = Decimal('100')
     pdv_artikli = izracunaj_pdv(medjuzbir)
 
     return {
@@ -210,22 +191,46 @@ def izracunaj_sazetak(
         'pogodnosti': pogodnosti,
         'ima_novu_pogodnost': ima_novu_pogodnost,
         'pogodnosti_dostupne_gostu': bool(
-            postavke.novi_korisnik_besplatna_dostava
-            or postavke.novi_korisnik_popust_postotak
+            postavke.novi_korisnik_popust_postotak
             or postavke.novi_korisnik_popust_km
         ),
         'dostava': dostava,
         'dostava_naziv': postavke.dostava_naziv,
         'besplatna_dostava': dostava == Decimal('0.00'),
         'besplatna_dostava_od': prag_besplatne,
-        'preostalo_do_besplatne': preostalo,
-        'napredak_besplatne_postotak': napredak_besplatne,
+        'besplatna_dostava_plus': plus_prag,
+        'preostalo_do_besplatne': _kvantiziraj(max(Decimal('0.00'), prag_besplatne - medjuzbir)),
+        'napredak_besplatne_postotak': min(
+            Decimal('100'), (medjuzbir / prag_besplatne * Decimal('100')).quantize(Decimal('1')),
+        ) if prag_besplatne > 0 else Decimal('100'),
         'ukupno_prije_popusta': ukupno_sa_pdvom,
         'ukupno': ukupno,
         'pdv': izracunaj_pdv(ukupno),
         'kupon_kod': kupon.kod if kupon else '',
+        'club_coupon_id': kupon.pk if kupon and kupon.club_stars_cost and (
+            kupon_popust or kupon.vrsta == Coupon.Vrsta.DOSTAVA
+        ) else None,
         'kupon_postotak': kupon.postotak if kupon and kupon.vrsta == Coupon.Vrsta.POSTOTAK else None,
+        'club_stars_estimate': calculate_club_stars(
+            ukupno - dostava, points_before=club_bodovi,
+        ) if getattr(user, 'is_authenticated', False) else None,
     }
+
+
+def _prag_besplatne_dostave(user, club_bodovi, postavke):
+    """(prag, je_li_plus_prag): PLUS član Moj Kluba ima svoj (niži) prag, ostali prag sajta."""
+    prag = _kvantiziraj(postavke.besplatna_dostava_od)
+    if not getattr(user, 'is_authenticated', False) or not club_enabled(user):
+        return prag, False
+    if getattr(user, 'loyalty_kartica', None) is None:
+        return prag, False
+    from .models import MojKlubPostavke
+
+    plus_prag = _kvantiziraj(MojKlubPostavke.load().plus_besplatna_dostava_od or 0)
+    threshold, _start, _plus = club_rules()
+    if plus_prag > 0 and club_bodovi >= threshold and (prag <= 0 or plus_prag < prag):
+        return plus_prag, True
+    return prag, False
 
 
 def _standardna_dostava(medjuzbir, postavke=None):

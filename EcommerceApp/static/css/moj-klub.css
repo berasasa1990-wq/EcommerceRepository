@@ -1,0 +1,472 @@
+/* ===== Moj Klub — tirkizno-žuta paleta (premium loyalty) ===== */
+.moj-klub,
+.order-totals .mk-estimate,
+body.page-account:has([data-acc-panel="pregled"]:not([hidden])) {
+    --bg: #050505;
+    --card: #121212;
+    --card-hi: #1b1b1b;
+    --bd: #4a3f1f;
+    --tx: #ffffff;
+    --mu: #e8e0cc;
+    --ac: #d4af37;
+    --ac-hi: #ecd38a;
+    --ac-num: #d4af37;
+    --on-ac: #111111;
+    --ok: #4cd98a;
+    --bad: #ff6b7a;
+    --ac-grad: linear-gradient(135deg, #ecd38a, #d4af37);
+    --ac-glow: 0 0 18px rgba(212, 175, 55, .45);
+}
+.moj-klub[data-light] {
+    --bg: #ffffff;
+    --card: #fff7ef;
+    --card-hi: #ffffff;
+    --bd: #e9c7a4;
+    --tx: #1a1410;
+    --mu: #5f5246;
+    --ac-num: #b34f00;
+}
+
+/* Pozadina stranice: crna s narandžastim sjajem u uglovima (fiksirana). */
+body.page-account:has([data-acc-panel="pregled"]:not([hidden])),
+body.page-account main:has([data-acc-panel="pregled"]:not([hidden])) {
+    background:
+        radial-gradient(circle at 100% 0%, rgba(212, 175, 55, .22), transparent 38%),
+        radial-gradient(circle at 0% 50%, rgba(212, 175, 55, .14), transparent 34%),
+        radial-gradient(circle at 100% 100%, rgba(212, 175, 55, .18), transparent 38%),
+        #050505;
+    background-attachment: fixed;
+}
+body.page-account main:has([data-acc-panel="pregled"]:not([hidden])) { background: transparent; }
+body.page-account:has([data-acc-panel="pregled"]:not([hidden]) .moj-klub[data-light]) { background: #fff; }
+body.page-account main:has(.moj-klub[data-light]):has([data-acc-panel="pregled"]:not([hidden])) { background: #fff; }
+body.page-account .account-page.acc-dash:has([data-acc-panel="pregled"]:not([hidden])) {
+    max-width: 630px;
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+}
+
+.moj-klub.account-overview {
+    --mk-ink: var(--tx);
+    --mk-panel: var(--card);
+    --mk-row: var(--card-hi);
+    --mk-line: var(--bd);
+    --mk-gold: var(--ac);
+    --mk-dark: var(--on-ac);
+    display: grid;
+    gap: 12px;
+    color: var(--mk-ink);
+    font-family: system-ui, sans-serif;
+}
+.moj-klub[data-light] { --mk-ink: var(--tx); --mk-panel: var(--card); --mk-row: var(--card-hi); --mk-line: var(--bd); }
+.moj-klub :is(h1, h2, h3, p, dl, dd) { margin: 0; color: inherit; }
+.moj-klub :is(h1, h2, h3) { font-weight: 900; font-style: italic; }
+.moj-klub p + p { margin-top: 8px; }
+.mk-toolbar, .mk-cardholder, .mk-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.mk-toolbar h1 { font-size: clamp(28px, 8vw, 42px); line-height: 1.1; font-weight: 900; }
+
+/* Glavna kartica članstva */
+.mk-membership, .mk-dialog { color: #fff; background: linear-gradient(135deg, #0b0b0b, #161616); }
+.mk-membership {
+    position: relative;
+    display: grid;
+    gap: 10px;
+    padding: clamp(18px, 5vw, 28px);
+    border: 1.5px solid var(--ac);
+    border-radius: 20px;
+    box-shadow: 0 0 34px rgba(212, 175, 55, .35);
+    overflow: hidden;
+}
+.mk-membership::after {
+    content: "";
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: -1px;
+    height: 18px;
+    border-bottom: 2px solid var(--ac);
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    pointer-events: none;
+    opacity: .85;
+}
+.mk-eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .13em; color: var(--mu); }
+.moj-klub .mk-membership .mk-eyebrow { color: #e8e0cc; }
+.mk-membership h2 { font-size: clamp(36px, 10vw, 52px); line-height: 1; font-weight: 900; color: var(--ac-num); }
+.moj-klub .mk-membership h2 { color: #d4af37; }
+.moj-klub .mk-rate { color: var(--ac-hi); font-weight: 780; }
+.moj-klub .mk-membership .mk-rate { color: #ecd38a; }
+.mk-membership progress { width: 100%; height: 9px; border: 0; border-radius: 20px; overflow: hidden; color: #d4af37; background: #4a3f1f; accent-color: #d4af37; box-shadow: 0 0 10px rgba(212, 175, 55, .3); }
+.mk-membership progress::-webkit-progress-bar { background: #4a3f1f; }
+.mk-membership progress::-webkit-progress-value { background: linear-gradient(90deg, #ecd38a, #d4af37); border-radius: 20px; box-shadow: 0 0 10px rgba(212, 175, 55, .6); }
+.mk-membership progress::-moz-progress-bar { background: linear-gradient(90deg, #ecd38a, #d4af37); border-radius: 20px; }
+.mk-balance { font-size: 2rem; color: #d4af37; line-height: 1.15; }
+.mk-cardholder { align-items: end; flex-wrap: wrap; border-top: 1px solid #4a3f1f; padding-top: 10px; font-size: .87rem; overflow-wrap: anywhere; }
+.mk-cardholder b, .mk-scan strong { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+/* Dugmad */
+.mk-button, .mk-outline {
+    min-height: 44px;
+    padding: 8px 13px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: #111;
+    background: linear-gradient(135deg, #ecd38a, #d4af37);
+    box-shadow: 0 0 18px rgba(212, 175, 55, .45);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+.mk-outline { color: #fff; background: #1b1b1b; border-color: #4a3f1f; box-shadow: none; }
+/* Override the storefront button palette within the account and club controls. */
+html body #moj-nalog.acc-dash :is(button, input[type="submit"], input[type="button"], input[type="reset"], .btn, .acc-quick-btn, [role="button"]),
+html body #moj-klub button.mk-button,
+#moj-klub #club-cart-rewards button.mk-button {
+    background: linear-gradient(135deg, #ecd38a, #d4af37) !important;
+    color: #111 !important;
+    font-weight: 800;
+    box-shadow: 0 0 18px rgba(212, 175, 55, .45);
+}
+html body #moj-klub button.mk-outline,
+#moj-klub #club-cart-rewards button.mk-outline,
+html body #moj-nalog.acc-dash #moj-klub button.mk-outline {
+    background: #1b1b1b !important;
+    color: #fff !important;
+    border-color: #4a3f1f !important;
+    box-shadow: none;
+}
+html body #moj-nalog.acc-dash :is(button, input[type="submit"], input[type="button"], input[type="reset"], .btn, .acc-quick-btn, [role="button"], .am-menu a, .acc-dash-nav-link, .mk-panel summary):is(:hover, :focus-visible, :active),
+html body #moj-klub button.mk-button:is(:hover, :focus-visible, :active),
+#moj-klub #club-cart-rewards button.mk-button:is(:hover, :focus-visible, :active) {
+    background: linear-gradient(135deg, #f3e2a8, #d4af37) !important;
+    color: #111 !important;
+}
+html body #moj-klub button.mk-outline:is(:hover, :focus-visible, :active),
+#moj-klub #club-cart-rewards button.mk-outline:is(:hover, :focus-visible, :active) {
+    background: #161616 !important;
+    color: #fff !important;
+    border-color: #d4af37 !important;
+}
+.moj-klub[data-light] .mk-outline,
+html body #moj-klub[data-light] button.mk-outline { background: #fff !important; color: #1a1410 !important; border-color: #e9c7a4 !important; }
+.mk-outline[aria-pressed="true"] { border-color: #d4af37; text-decoration: underline; }
+.moj-klub :is(button, a, summary, [tabindex]):focus-visible { outline: 2px solid #d4af37; outline-offset: 3px; }
+
+.mk-stats { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mk-stats > div { min-width: 0; padding: 9px 5px; background: var(--mk-panel); border-radius: 12px; text-align: center; }
+.mk-stats dt { font-size: .75rem; color: var(--mu); }
+.mk-stats dd { font-weight: 850; font-size: clamp(.95rem, 4vw, 1.42rem); overflow-wrap: anywhere; color: var(--ac-num); }
+
+/* Paneli */
+.mk-panel { min-width: 0; border: 1px solid var(--mk-line); border-radius: 14px; background: var(--mk-panel); color: inherit; }
+.mk-panel summary { min-height: 48px; padding: 12px; cursor: pointer; font-weight: 900; font-style: italic; }
+.mk-panel-body { padding: 0 12px 12px; }
+.moj-klub .mk-rewards,
+.moj-klub[data-light] .mk-rewards,
+.moj-klub :is(.mk-cart-dialog, .mk-confirm) {
+    --mk-row: var(--card-hi);
+    --mk-line: var(--bd);
+    border-color: var(--ac);
+    background: var(--card);
+    color: var(--tx);
+}
+.mk-rewards { border-width: 2px; box-shadow: 0 0 18px rgba(212, 175, 55, .18); }
+.moj-klub .mk-rewards summary { background: linear-gradient(135deg, #ecd38a, #d4af37); color: #111; border-radius: 11px; }
+.mk-rewards[open] summary { border-radius: 11px 11px 0 0; }
+.mk-rewards .mk-pill { background: #111; color: #d4af37; }
+.mk-pill { margin-left: 4px; border-radius: 20px; padding: 2px 8px; color: #111; background: linear-gradient(135deg, #ecd38a, #d4af37); white-space: nowrap; }
+
+/* Procjena zvjezdica u korpi / naplati */
+.order-totals .mk-estimate {
+    margin: 4px 0 0;
+    padding: 8px 12px;
+    border: 1px solid #4a3f1f;
+    border-radius: 10px;
+    background: #121212;
+    color: #fff;
+    font-size: .875rem;
+}
+.mk-estimate > :is(span, strong) { color: #d4af37; }
+.mk-reward-balance { display: grid; place-items: center; padding: 8px 0 16px; }
+.mk-reward-balance strong { font-size: 1.8rem; color: var(--ac-num); }
+.moj-klub a { color: inherit; }
+
+/* Kuponi */
+.mk-tickets { display: grid; gap: 8px; margin-top: 8px; }
+.mk-ticket {
+    display: grid;
+    grid-template-columns: clamp(4rem, 18vw, 4.75rem) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 7px;
+    border: 1px solid var(--bd);
+    border-radius: 10px;
+    background: var(--mk-row);
+}
+.mk-ticket h3 { font-size: .91rem; }
+.mk-ticket p { margin: 2px 0 0; font-size: .79rem; }
+.mk-ticket-percent {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 46px;
+    border-radius: 6px;
+    color: #111;
+    background:
+        radial-gradient(circle at left center, transparent 4px, #d4af37 4.5px) left / 51% 100% no-repeat,
+        radial-gradient(circle at right center, transparent 4px, #d4af37 4.5px) right / 50% 100% no-repeat;
+    font-size: 1rem;
+    font-weight: 900;
+    box-shadow: 0 0 12px rgba(212, 175, 55, .35);
+}
+.mk-ticket-percent::after {
+    content: "";
+    position: absolute;
+    inset: 5px 7px;
+    border-block: 1px dashed rgb(17 17 17 / 45%);
+    pointer-events: none;
+}
+.mk-ticket-percent + div { padding-left: 8px; border-left: 2px dashed var(--bd); }
+.mk-ticket-result { max-width: 8rem; font-size: 1rem; font-weight: 700; line-height: 1.25; text-align: center; overflow-wrap: anywhere; color: var(--ac-num); }
+
+.mk-checks, .mk-steps, .mk-levels, .mk-history { margin: 0; list-style: none; }
+.mk-checks, .mk-steps, .mk-history { padding: 0; }
+.mk-checks li, .mk-steps li, .mk-levels li, .mk-history li { padding: 7px 0; }
+.mk-checks li::before, .mk-steps li::before { display: inline-block; margin-right: 7px; color: #d4af37; content: '✓'; }
+.mk-steps li::before { content: '★'; }
+.moj-klub[data-light] :is(.mk-checks, .mk-steps) li::before { color: #b34f00; }
+.mk-levels li { display: grid; padding-left: 9px; border-left: 3px solid #d4af37; }
+.mk-table-wrap { max-width: 100%; overflow-x: auto; margin-bottom: 10px; border-radius: 10px; }
+.mk-table { width: 100%; min-width: 320px; border-collapse: collapse; color: #fff; background: #121212; font-size: .84rem; }
+.mk-table th, .mk-table td { padding: 8px; text-align: left; }
+.mk-table thead { background: #1b1b1b; }
+.mk-table thead th:last-child { background: #d4af37; color: #111; }
+.mk-table tbody tr:nth-child(even) { background: #1b1b1b; }
+.mk-table small { display: block; font-size: .65rem; }
+.mk-table span { color: #d4af37; }
+
+/* Istorija zvjezdica: dobijeno zeleno, potrošeno crveno */
+.mk-history li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--mk-line); }
+.mk-history time { display: block; font-size: .78rem; color: var(--mu); }
+.mk-history strong { color: var(--ok); }
+.mk-history strong:is([data-minus], .is-minus) { color: var(--bad); }
+.moj-klub[data-light] .mk-history strong { color: #177a45; }
+
+/* Skočni prozori */
+.mk-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(calc(100% - 24px), 430px);
+    max-height: calc(100% - 32px);
+    margin: auto;
+    padding: 16px;
+    border: 1.5px solid #d4af37;
+    border-radius: 15px;
+    box-shadow: 0 0 34px rgba(212, 175, 55, .35);
+}
+.mk-dialog::backdrop { background: rgb(0 0 0 / 78%); }
+.mk-dialog header, .mk-dialog form { margin-bottom: 10px; }
+.mk-dialog header h2, .mk-dialog header strong { color: #d4af37; }
+.mk-dialog form { margin-top: 10px; }
+.mk-confirm { text-align: center; }
+.moj-klub[data-light] :is(.mk-dialog, .mk-cart-dialog, .mk-confirm) { background: #fff; color: #1a1410; }
+.mk-confirm-actions { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; margin-top: 14px; }
+.mk-confirm-actions form { display: grid; margin: 0; }
+.mk-confirm-actions button { padding-inline: 6px; }
+/* Barkod ostaje crn na bijelom radi skeniranja. */
+.mk-scan { display: grid; justify-items: center; gap: 8px; margin: 12px 0; padding: 10px; border-radius: 8px; color: #000; background: #fff; }
+.mk-scan img { display: block; width: 100%; max-width: 300px; height: auto; }
+.moj-klub .am-menu a { color: inherit; border-color: var(--mk-line); min-height: 44px; }
+.moj-klub .am-menu a::after { color: #d4af37; }
+.mk-panel [data-demo-status] { margin: 10px 0; }
+
+/* Korpa */
+.mk-cart { margin: 12px 0; }
+html body.is-cart-page #moj-klub.mk-cart > button.mk-button {
+    width: 100%;
+    border-color: #d4af37;
+    background: #050505 !important;
+    color: #d4af37 !important;
+    box-shadow: 0 0 18px rgba(212, 175, 55, .35);
+}
+html body.is-cart-page #moj-klub.mk-cart > button.mk-button:is(:hover, :focus-visible, :active) {
+    background: #161616 !important;
+}
+.mk-cart-dialog { width: min(calc(100% - 24px), 500px); }
+.mk-cart-rewards-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.mk-cart-rewards-head h2 { font-size: clamp(20px, 5vw, 26px); color: #d4af37; }
+.moj-klub .mk-cart-rewards-head .mk-pill { color: #111; }
+.mk-cart-reward-section { margin-top: 12px; padding: 10px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card-hi); }
+.mk-cart-reward-section h3 { font-size: 1rem; }
+.mk-active-rewards { display: grid; gap: 6px; list-style: none; margin: 8px 0 0; padding: 0; }
+.mk-active-reward-details {
+    grid-column: 2 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.mk-active-reward-details > span { color: var(--ok); font-weight: 700; }
+.mk-cart-dialog .mk-active-reward-details form { flex: none; margin: 0; }
+.mk-cart-dialog .mk-ticket p { margin: 0; }
+.mk-cart-dialog .mk-ticket .mk-button { padding-inline: 8px; }
+.mk-cart-dialog .mk-cart-dismiss { margin: 12px 0 0; }
+.mk-cart-dismiss button { width: 100%; }
+
+@media (max-width: 767px) {
+    body.page-account:has([data-acc-panel="pregled"]:not([hidden])) .account-page.acc-dash {
+        padding-bottom: calc(75px + env(safe-area-inset-bottom));
+    }
+}
+
+/* Toast poruke: narandžaste s crnim tekstom; greške tamne s crvenim naglaskom */
+body.page-account:has([data-acc-panel="pregled"]:not([hidden])) .flash-message {
+    background: linear-gradient(135deg, #ecd38a, #d4af37);
+    color: #111;
+    border: 0;
+    box-shadow: 0 0 22px rgba(212, 175, 55, .45);
+    font-weight: 700;
+}
+body.page-account:has([data-acc-panel="pregled"]:not([hidden])) .flash-message--error {
+    background: #121212;
+    color: #fff;
+    border: 1px solid #ff6b7a;
+    box-shadow: 0 0 18px rgba(255, 107, 122, .3);
+}
+
+/* Datum rođenja, izbor kupona, zaključana PLUS ponuda */
+.mk-birthday { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 10px 0; }
+.mk-birthday label { display: grid; gap: 4px; flex: 1 1 180px; }
+.mk-birthday small { color: #e8e0cc; }
+.mk-birthday input { min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid #d4af37; background: #050505; color: #fff; color-scheme: dark; font: inherit; }
+.mk-choose-coupon { margin: 18px 0 14px; padding-top: 14px; border-top: 1px dashed var(--bd); }
+.mk-choose-coupon a { color: #d4af37; font-weight: 800; }
+.mk-plus-locked { margin: 0 0 12px; padding: 10px 12px; border: 1px dashed #d4af37; border-radius: 12px; background: var(--card-hi); }
+.mk-plus-locked strong { color: var(--ac-num); }
+
+/* ===== /nalog/ — pozdrav, profil, brojači, lista, nove sekcije ===== */
+.mk-sub { color: var(--mu); margin-top: 4px; }
+.mk-toolbar { align-items: flex-start; }
+.mk-toolbar .mk-outline { flex: none; }
+.mk-profile {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+    padding: 12px 14px; border: 1px solid var(--bd); border-radius: 16px; background: var(--card);
+}
+.mk-avatar {
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, #ecd38a, #d4af37); color: #111; font-weight: 900; font-size: 1.2rem;
+}
+.mk-profile div { display: grid; min-width: 0; }
+.mk-profile div span { color: var(--mu); font-size: .85rem; overflow-wrap: anywhere; }
+.mk-profile a.mk-outline { display: inline-grid; place-items: center; text-decoration: none; font-size: .85rem; }
+.mk-num { color: var(--ac-num); }
+.mk-counters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mk-counters a {
+    display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--bd); border-radius: 14px;
+    background: var(--card); color: var(--tx); text-decoration: none;
+}
+.mk-counters strong { font-size: clamp(22px, 7vw, 28px); font-weight: 900; color: var(--ac-num); line-height: 1.1; }
+.mk-counters span { color: var(--mu); font-size: .85rem; }
+.moj-klub .mk-rewards summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.moj-klub .mk-rewards summary .mk-pill { background: #111; color: #d4af37; }
+.mk-section-title { margin: 14px 0 4px !important; font-size: 1rem; }
+.mk-section-title small { color: var(--mu); font-weight: 600; font-style: normal; }
+.mk-reward-balance span { color: var(--mu); font-size: .85rem; }
+.mk-active-reward-action { display: flex; justify-content: flex-end; }
+.mk-active-reward-action form { margin: 0; }
+.mk-ok { color: var(--ok); font-weight: 700; }
+.mk-empty { padding: 8px 0; color: var(--mu); }
+.mk-code { color: var(--mu); font-family: ui-monospace, monospace; font-size: .72rem; }
+.mk-note { color: var(--mu); font-size: .8rem; margin-top: 8px !important; }
+.mk-saving { color: var(--ok); font-weight: 800; }
+.mk-ticket s { color: var(--mu); }
+.mk-locked { color: var(--mu); }
+.mk-checks .mk-locked::before { content: '🔒'; }
+.mk-plus-locked progress { width: 100%; height: 9px; margin-top: 10px; border: 0; border-radius: 20px; overflow: hidden; background: #4a3f1f; accent-color: #d4af37; }
+.mk-plus-locked progress::-webkit-progress-bar { background: #4a3f1f; }
+.mk-plus-locked progress::-webkit-progress-value { background: linear-gradient(90deg, #ecd38a, #d4af37); border-radius: 20px; }
+.mk-plus-locked progress::-moz-progress-bar { background: linear-gradient(90deg, #ecd38a, #d4af37); }
+.mk-steps strong { color: var(--ac-num); font-style: italic; }
+.mk-ladder { position: relative; display: grid; gap: 10px; margin: 0; padding-left: 26px !important; list-style: none; }
+.mk-ladder::before { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: var(--bd); }
+.mk-ladder li { position: relative; display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card-hi); }
+.mk-ladder li::before { content: ""; position: absolute; left: -22px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--bd); }
+.mk-ladder li.is-done::before { background: var(--ok); }
+.mk-ladder li.is-current { border-color: var(--ac); box-shadow: 0 0 14px rgba(212, 175, 55, .3); }
+.mk-ladder li.is-current::before { background: var(--ac); box-shadow: 0 0 10px rgba(212, 175, 55, .8); }
+.mk-ladder li.is-locked { opacity: .75; }
+.mk-ladder span { color: var(--mu); font-size: .82rem; }
+.mk-ladder em { font-style: normal; font-weight: 800; font-size: .78rem; color: var(--ac-num); }
+.mk-ladder li.is-done em { color: var(--ok); }
+.mk-table th[scope="row"] { font-weight: 700; }
+.mk-table thead th:nth-child(2) { background: #161616; color: #fff; }
+.moj-klub .am-menu { display: grid; padding: 0; overflow: hidden; border: 1px solid var(--bd); background: var(--card); }
+.moj-klub .am-menu a {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px;
+    padding: 10px 14px; color: var(--tx); background: transparent; border-radius: 0; text-decoration: none;
+}
+.moj-klub .am-menu a + a { border-top: 1px solid var(--bd); }
+.moj-klub .am-menu a strong { grid-column: 1; font-weight: 800; }
+.moj-klub .am-menu a span { grid-column: 1; color: var(--mu); font-size: .8rem; }
+.moj-klub .am-menu a::after { grid-column: 2; grid-row: 1 / span 2; color: #d4af37; }
+.moj-klub .am-menu a:hover { background: var(--card-hi); }
+.moj-klub .am-menu a.am-logout strong { color: var(--bad); }
+.mk-barcode-dialog { text-align: center; }
+.mk-barcode-head {
+    display: flex !important; justify-content: space-between; align-items: center;
+    margin: -16px -16px 12px !important; padding: 12px 16px; border-radius: 13px 13px 0 0;
+    background: linear-gradient(135deg, #ecd38a, #d4af37); color: #111;
+}
+.moj-klub .mk-barcode-head h2 { color: #111 !important; font-size: 1.1rem; }
+.mk-barcode-head .mk-pill { background: #111; color: #d4af37; }
+.mk-barcode-name { font-weight: 800; font-size: 1.05rem; }
+.moj-klub[data-light] .mk-membership { color: #fff; }
+
+/* ===== Korpa / naplata — iste boje kao Moj Klub (/nalog/) ===== */
+html body #moj-klub.mk-cart > button.mk-button.mk-button {
+    width: 100%;
+    min-height: 54px;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 14px 18px;
+    border: 1.5px solid #d4af37 !important;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #1b1b1b, #4a3f1f) !important;
+    color: #d4af37 !important;
+    font-size: 17px;
+    font-weight: 800;
+    box-shadow: 0 0 28px rgba(212, 175, 55, .3) !important;
+}
+html body #moj-klub.mk-cart > button.mk-button:is(:hover, :focus-visible, :active) {
+    background: linear-gradient(135deg, #4a3f1f, #1b1b1b) !important;
+    color: #ecd38a !important;
+}
+.moj-klub :is(.mk-cart-dialog, .mk-confirm),
+.mk-dialog { background: linear-gradient(160deg, #050505, #161616) !important; color: #fff; border: 1.5px solid #d4af37; }
+.mk-cart-reward-section { background: #121212; border-color: #4a3f1f; border-radius: 16px; }
+html body .order-totals .mk-estimate {
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border: 1.5px solid #4a3f1f;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #1b1b1b, #4a3f1f);
+    color: #f5f0e3;
+    font-size: .9rem;
+}
+html body .order-totals .mk-estimate strong { color: #fff; }
+html body .order-totals .mk-estimate > span { color: #d4af37; font-size: 1.1em; }
+#moj-klub.mk-cart > button.mk-button .mk-max { color: #fff; font-weight: 600; font-size: .85em; }
+.mk-ticket-ship svg { width: 28px; height: 28px; display: block; margin: auto; }
+
+/* Dugme za izlaz (X) u gornjem desnom uglu dijaloga u korpi */
+.mk-cart-dialog .mk-cart-x-form { position: sticky; top: 0; z-index: 3; float: right; margin: -4px -4px 0 8px; }
+html body #moj-klub #club-cart-rewards button.mk-cart-x {
+    display: grid !important; place-items: center; width: 38px !important; height: 38px !important; min-height: 0 !important;
+    padding: 0 !important; border-radius: 50% !important; border: 1.5px solid #d4af37 !important;
+    background: #121212 !important; color: #d4af37 !important; box-shadow: none !important; cursor: pointer;
+}
+html body #moj-klub #club-cart-rewards button.mk-cart-x:is(:hover, :focus-visible) { background: #d4af37 !important; color: #111 !important; }
+.mk-cart-dialog .mk-cart-x svg { width: 18px; height: 18px; display: block; }
+
+/* Rok važenja kupona ispod ikonice (kratko) */
+.mk-ticket-icon { display: grid; justify-items: stretch; gap: 5px; text-align: center; }
+.mk-ticket-icon > .mk-exp { color: #c9b27a; font-size: .68rem; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+.mk-ticket-icon + div { padding-left: 8px; border-left: 2px dashed var(--bd); align-self: stretch; display: flex; flex-direction: column; justify-content: center; }

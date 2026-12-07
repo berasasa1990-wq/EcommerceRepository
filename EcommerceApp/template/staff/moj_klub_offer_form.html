@@ -1,0 +1,23 @@
+<form method="post" action="{% url 'staff_moj_klub_settings' %}" data-offer-form>
+    {% csrf_token %}
+    {% if offer %}
+    <input type="hidden" name="action" value="ponuda_izmjena">
+    <input type="hidden" name="ponuda" value="{{ offer.pk }}">
+    {% else %}
+    <input type="hidden" name="action" value="ponuda_nova">
+    {% endif %}
+    <div class="fg">
+        <label>Popust kupona
+            <select name="postotak">
+                {% for row in reward_options %}<option value="{{ row.percent }}" data-cost="{{ row.cost }}"{% if offer and offer.postotak == row.percent %} selected{% endif %}>{{ row.percent }}% · redovno {{ row.cost }} ★</option>{% endfor %}
+            </select>
+        </label>
+        <label>Sniženje cijene (%)<input name="snizenje" type="number" min="1" max="99" value="{% if offer %}{{ offer.snizenje|default:50 }}{% else %}50{% endif %}" required></label>
+        <div class="pvp" data-offer-preview></div>
+        <label>Naziv <small>(prazno = „Popust X% na cijelu narudžbu“)</small><input name="naziv" maxlength="80" value="{% if offer %}{{ offer.naziv }}{% endif %}"></label>
+        <label>Važi do<input name="vrijedi_do" type="date" value="{% if offer %}{{ offer.do_datum|date:'Y-m-d' }}{% else %}{{ default_until|date:'Y-m-d' }}{% endif %}" required></label>
+        <label style="grid-column:1/-1">Primaoci (samo PLUS) <small>brojevi kartica odvojeni zarezom · prazno = svi PLUS članovi</small><input name="clanovi" value="{% if offer %}{{ offer.clanovi_kodovi }}{% else %}{{ prefill_clan }}{% endif %}" placeholder="Svi PLUS članovi"></label>
+    </div>
+    <label class="chk"><input type="checkbox" name="aktivna" value="1"{% if not offer or offer.aktivna %} checked{% endif %}> Ponuda je aktivna (vidljiva članovima)</label>
+    <button class="b" type="submit">Sačuvaj</button>
+</form>

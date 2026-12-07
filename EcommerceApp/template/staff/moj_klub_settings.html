@@ -1,0 +1,308 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block meta_robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block viewport %}<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">{% endblock %}
+{% block page_title %}<title>Moj Klub — Admin</title>{% endblock %}
+{% block body_class %}loyalty-desk-page staff-shell-page mk-admin-page{% endblock %}
+{% block mobile_dock %}{% endblock %}
+{% block extra_css %}{% include 'staff/moj_klub_admin_head.html' %}{% endblock %}
+
+{% block content %}
+<div class="mk-admin" id="moj-klub-admin">
+{% include 'staff/moj_klub_admin_nav.html' %}
+<main class="mk-admin-main">
+
+{% if desk_tab == 'clanovi' %}
+    <form class="bar" method="get" action="{% url 'staff_loyalty_system' %}">
+        <input type="hidden" name="tab" value="clanovi">
+        <input type="search" name="q" value="{{ member_q }}" placeholder="Pretraga: ime, telefon, kartica, email" aria-label="Pretraga članova">
+        <select name="nivo" aria-label="Nivo" style="width:auto">
+            <option value="">Svi nivoi</option>
+            <option value="START"{% if member_level == 'START' %} selected{% endif %}>START</option>
+            <option value="PLUS"{% if member_level == 'PLUS' %} selected{% endif %}>PLUS</option>
+        </select>
+        <button class="b" type="submit">Pretraži</button>
+        <button class="g" type="button" data-copy-csv>Kopiraj CSV</button>
+    </form>
+    <textarea hidden data-csv>{{ members_csv }}</textarea>
+    <div class="tw fit" data-loyalty-desk>
+        <table>
+            <thead><tr><th>Kupac</th><th>Nivo</th><th>Bodovi</th><th>★</th><th>Nar.</th></tr></thead>
+            <tbody>
+                {% for m in members_page %}
+                {% url 'staff_loyalty_member' m.card.kod as member_url %}
+                <tr class="r2" data-href="{{ member_url }}">
+                    <td><a href="{{ member_url }}?pogled=clan" data-open-profile><b>{{ m.name }}</b></a><small>{{ m.email|default:"" }}</small>{% if m.phone %}<small>{{ m.phone }}</small>{% endif %}<small>{% if m.city %}{{ m.city }} · {% endif %}{{ m.card.kod }}</small></td>
+                    <td><span class="bd{% if m.plus %} PLUS{% endif %}">{% if m.plus %}PLUS{% else %}START{% endif %}</span></td>
+                    <td>{{ m.points|floatformat:"-2" }}<div class="pg"><i style="width:{{ m.progress }}%"></i></div></td>
+                    <td>{{ m.stars|floatformat:"-2" }} ★</td>
+                    <td>{{ m.orders }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="mu">Nema rezultata.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="pager">
+        <span class="mu">{{ members_count }} od {{ members_total }} članova</span>
+        {% if members_page.paginator.num_pages > 1 %}
+        <span>
+            {% if members_page.has_previous %}<a href="?tab=clanovi&amp;q={{ member_q|urlencode }}&amp;nivo={{ member_level }}&amp;page={{ members_page.previous_page_number }}">← Prethodna</a>{% endif %}
+            <span class="mu">{{ members_page.number }} / {{ members_page.paginator.num_pages }}</span>
+            {% if members_page.has_next %}<a href="?tab=clanovi&amp;q={{ member_q|urlencode }}&amp;nivo={{ member_level }}&amp;page={{ members_page.next_page_number }}">Sljedeća →</a>{% endif %}
+        </span>
+        {% endif %}
+    </div>
+    <p class="mu note">Novi članovi nastaju samo registracijom na sajtu i potvrdom emaila.</p>
+    <dialog id="ldProfil" class="ld-dialog mk-clan-dialog" data-profile-dialog aria-labelledby="ld-profile-title">
+        <div class="ld-dialog-head">
+            <h2 id="ld-profile-title">Moj Klub · član</h2>
+            <button type="button" data-close-profile aria-label="Zatvori profil">×</button>
+        </div>
+        <div data-profile-body></div>
+    </dialog>
+
+{% elif desk_tab == 'dodjela' %}
+    <div class="mk-split">
+    <div class="c mk-narrow">
+        <h3>Nova dodjela</h3>
+        <form method="post" action="{% url 'staff_moj_klub_settings' %}" data-grant-form data-offer-form>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="dodjela">
+            <div class="fg">
+                <label>Primaoci
+                    <select name="aud" data-grant-aud>
+                        <option value="all"{% if prefill_vrsta == 'stars' and not prefill_clan %} selected{% endif %}>Svi aktivni članovi</option>
+                        <option value="START">Svi START</option>
+                        <option value="PLUS"{% if prefill_vrsta == 'po' and not prefill_clan %} selected{% endif %}>Svi PLUS</option>
+                        <option value="one"{% if prefill_clan %} selected{% endif %}>Jedan član (broj kartice)</option>
+                    </select>
+                </label>
+                <label data-grant-card hidden>Broj kartice<input name="kartica" inputmode="numeric" placeholder="npr. 519210" value="{{ prefill_clan }}"></label>
+                <label>Vrsta dodjele
+                    <select name="vrsta" data-grant-type>
+                        <option value="stars"{% if prefill_vrsta == 'stars' %} selected{% endif %}>Zvjezdice</option>
+                        <option value="po"{% if prefill_vrsta == 'po' %} selected{% endif %}>PLUS ponuda: kupon po sniženoj cijeni</option>
+                    </select>
+                </label>
+                <label data-for="stars">Dodaj ili oduzmi
+                    <select name="smjer" data-grant-dir>
+                        <option value="dodaj">Dodaj zvjezdice</option>
+                        <option value="oduzmi">Oduzmi zvjezdice (samo jedan član)</option>
+                    </select>
+                </label>
+                <label data-for="stars">Broj zvjezdica<input name="amount" type="number" min="1" value="50"></label>
+                <label data-for="po" hidden>Popust kupona
+                    <select name="postotak">
+                        {% for row in reward_options %}<option value="{{ row.percent }}" data-cost="{{ row.cost }}">{{ row.percent }}% · redovno {{ row.cost }} ★</option>{% endfor %}
+                    </select>
+                </label>
+                <label data-for="po" hidden>Sniženje cijene (%)<input name="snizenje" type="number" min="1" max="99" value="50"></label>
+                <label data-for="po" hidden>Važi do<input name="vrijedi_do" type="date" value="{{ default_until|date:'Y-m-d' }}"></label>
+                <div class="pvp" data-for="po" data-offer-preview hidden></div>
+                <label data-for="stars" style="grid-column:1/-1">Razlog<input name="razlog" maxlength="120" placeholder="npr. promocija, kompenzacija"></label>
+            </div>
+            <div class="bar">
+                <button class="b" type="submit">Dodijeli</button>
+            </div>
+            <p class="mu note" data-for="stars">Dodijeljene zvjezdice vide se kupcu u „Istorija zvjezdica“. Nivo bodovi se dodjelom ne mijenjaju.</p>
+            <p class="mu note" data-for="po" hidden>Ponuda se prikazuje samo u sekciji „PLUS ponuda“ za nivo PLUS. Svaki član je može iskoristiti jednom.</p>
+        </form>
+    </div>
+    <div class="c">
+        <h3>Nedavne dodjele</h3>
+        {% for entry in recent_grants %}
+        <div class="r"><span>{{ entry.tekst }}</span><span class="mu">{{ entry.kreiran|date:"d.m.Y. H:i" }}</span></div>
+        {% empty %}<div class="mu">Nema zapisa.</div>{% endfor %}
+    </div>
+    </div>
+
+{% elif desk_tab == 'ponude' %}
+    <div class="pd-row">
+    <details class="pd"{% if not offers or prefill_clan %} open{% endif %}>
+        <summary><span>+ Kupon po sniženoj cijeni</span><i></i></summary>
+        <div class="pdb">
+            {% include 'staff/moj_klub_offer_form.html' with offer=None %}
+        </div>
+    </details>
+    <details class="pd">
+        <summary><span>+ Kupon za besplatnu dostavu</span><i></i></summary>
+        <div class="pdb">
+            {% include 'staff/moj_klub_offer_dostava_form.html' with offer=None %}
+        </div>
+    </details>
+    </div>
+    <div class="mu" style="margin-bottom:12px">Na stranici Moj Klub, u sekciji „PLUS ponuda“, PLUS član vidi samo ponude koje ste ovdje dodijelili. Svaki član može ponudu iskoristiti jednom.</div>
+    <div class="ol">
+        {% for offer in offers %}
+        <div class="oc">
+            <div class="oh"><span class="bd PLUS">{% if offer.je_dostava %}Dostava{% else %}-{{ offer.snizenje }}%{% endif %}</span><span class="st{% if offer.status_label != 'aktivna' %} blokiran{% endif %}">{{ offer.status_label }}</span></div>
+            <b>{{ offer.naziv }}</b>
+            {% if offer.je_dostava %}
+            <small>Kupon za besplatnu dostavu: {% if offer.snizenje %}{{ offer.redovna }} → {% endif %}{{ offer.zvjezdice }} ★{% if offer.snizenje %} (-{{ offer.snizenje }}%){% endif %}</small>
+            {% else %}
+            <small>Kupon {{ offer.postotak }}% po sniženoj cijeni: {{ offer.redovna }} → {{ offer.zvjezdice }} ★{% if offer.snizenje %} (-{{ offer.snizenje }}%){% endif %}</small>
+            {% endif %}
+            <div class="mu">Primaoci: {% if offer.clanovi_kodovi %}{{ offer.clanovi_kodovi }}{% else %}Svi PLUS članovi{% endif %} · Važi do: {{ offer.do_datum|date:"d.m.Y." }} · iskoristilo: {{ offer.kupljeno }}</div>
+            <details class="pd" style="margin:4px 0 0">
+                <summary><span>Uredi</span><i></i></summary>
+                <div class="pdb">{% if offer.je_dostava %}{% include 'staff/moj_klub_offer_dostava_form.html' with offer=offer %}{% else %}{% include 'staff/moj_klub_offer_form.html' with offer=offer %}{% endif %}</div>
+            </details>
+            <div class="oa">
+                <form method="post" action="{% url 'staff_moj_klub_settings' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="ponuda" value="{{ offer.pk }}">
+                    {% if offer.aktivna %}
+                    <button class="g" type="submit" name="action" value="ponuda_ugasi">Isključi</button>
+                    {% else %}
+                    <button class="g" type="submit" name="action" value="ponuda_upali">Uključi</button>
+                    {% endif %}
+                </form>
+                {% if not offer.kupljeno %}
+                <form method="post" action="{% url 'staff_moj_klub_settings' %}" data-confirm-delete>
+                    {% csrf_token %}
+                    <input type="hidden" name="ponuda" value="{{ offer.pk }}">
+                    <input type="hidden" name="action" value="ponuda_obrisi">
+                    <button class="d" type="submit">Obriši</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="mu">Nema ponuda. Kupci vide „Trenutno nemate dodijeljenih ponuda“.</div>
+        {% endfor %}
+    </div>
+
+{% elif desk_tab == 'postavke' %}
+    <form class="c mk-settings" method="post" action="{% url 'staff_moj_klub_settings' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="postavke">
+        <div class="mk-set-grid">
+        <section>
+        <h3>Nivoi i skupljanje</h3>
+        <div class="fg">
+            <label>Prag za nivo PLUS (Nivo bodovi)<input name="prag_plus" type="number" min="1" step="0.01" value="{{ postavke.prag_plus|stringformat:'s' }}" required></label>
+            <label>START: zvjezdica za 1 KM<input name="stopa_start" type="number" min="0.1" step="0.1" value="{{ postavke.stopa_start|stringformat:'s' }}" required></label>
+            <label>PLUS: zvjezdica za 1 KM<input name="stopa_plus" type="number" min="0.1" step="0.1" value="{{ postavke.stopa_plus|stringformat:'s' }}" required></label>
+            <label>PLUS: besplatna dostava preko (KM)<input name="plus_besplatna_dostava_od" type="number" min="0" step="0.01" value="{{ postavke.plus_besplatna_dostava_od|stringformat:'s' }}"></label>
+        </div>
+        <h3>Pokloni u zvjezdicama</h3>
+        <div class="fg">
+            <label>Za učlanjenje (potvrda emaila)<input name="registracija_zvjezdice" type="number" min="0" step="1" value="{{ postavke.registracija_zvjezdice }}" required></label>
+            <label>Za rođendan (jednom godišnje)<input name="rodjendan_zvjezdice" type="number" min="0" step="1" value="{{ postavke.rodjendan_zvjezdice }}" required></label>
+        </div>
+        </section>
+        <section>
+        <h3>Kuponi za zvjezdice</h3>
+        <div data-reward-rows>
+            {% for row in reward_rows %}
+            <div class="rwr">
+                <label>Popust %<input type="number" name="percent" min="1" max="90" value="{{ row.percent }}"></label>
+                <label>Cijena u zvjezdicama<input type="number" name="cost" min="1" value="{{ row.cost }}"></label>
+                <button class="d" type="button" data-remove-reward>Ukloni</button>
+            </div>
+            {% endfor %}
+        </div>
+        <template data-reward-template>
+            <div class="rwr">
+                <label>Popust %<input type="number" name="percent" min="1" max="90" value="5"></label>
+                <label>Cijena u zvjezdicama<input type="number" name="cost" min="1" value="100"></label>
+                <button class="d" type="button" data-remove-reward>Ukloni</button>
+            </div>
+        </template>
+        <button class="g" type="button" data-add-reward>+ Dodaj kupon</button>
+        </section>
+        </div>
+        <p class="mu note">Pravila: 1 KM = 1 Nivo bod (služi samo za napredovanje). Trošenjem zvjezdica član ne gubi nivo. Bodovi se računaju na stvarno plaćenu vrijednost i dodjeljuju nakon realizacije narudžbe. Aktivacija kupona se ne može poništiti. Promjena praga i stopa važi i za ranije kupovine, jer se zvjezdice računaju iz istorije. 0 zvjezdica = poklon isključen.</p>
+        <button class="b" type="submit">Sačuvaj postavke</button>
+    </form>
+
+{% elif desk_tab == 'dnevnik' %}
+    <div class="c">
+        <h3>Dnevnik aktivnosti</h3>
+        {% for entry in log_page %}
+        <div class="r"><span>{{ entry.tekst }}{% if entry.korisnik %} <span class="mu">· {{ entry.korisnik.get_full_name|default:entry.korisnik.username }}</span>{% endif %}</span><span class="mu">{{ entry.kreiran|date:"d.m.Y. H:i" }}</span></div>
+        {% empty %}<div class="mu">Nema zapisa.</div>{% endfor %}
+    </div>
+    {% if log_page.paginator.num_pages > 1 %}
+    <div class="pager">
+        <span>{% if log_page.has_previous %}<a href="?tab=dnevnik&amp;page={{ log_page.previous_page_number }}">← Novije</a>{% endif %}</span>
+        <span class="mu">{{ log_page.number }} / {{ log_page.paginator.num_pages }}</span>
+        <span>{% if log_page.has_next %}<a href="?tab=dnevnik&amp;page={{ log_page.next_page_number }}">Starije →</a>{% endif %}</span>
+    </div>
+    {% endif %}
+{% endif %}
+
+</main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if desk_tab == 'clanovi' %}<script src="{% static 'js/staff-loyalty-desk.js' %}?v=20261203-clan" defer></script>{% endif %}
+<script>
+(function () {
+    // Članovi: klik bilo gdje na red otvara profil člana u prozoru; Kopiraj CSV
+    document.querySelectorAll('tr[data-href]').forEach(function (row) {
+        row.addEventListener('click', function (event) {
+            if (!event.target.closest('a')) row.querySelector('a[data-open-profile]').click();
+        });
+    });
+    // Nakon evidencije kupovine ili reseta u prozoru: osvježi listu (nivo, bodovi, zvjezdice) kad se prozor zatvori.
+    var profil = document.getElementById('ldProfil'), dirty = false;
+    if (profil) {
+        profil.addEventListener('submit', function () { dirty = true; }, true);
+        profil.addEventListener('close', function () { if (dirty) window.location.reload(); });
+    }
+    var copy = document.querySelector('[data-copy-csv]');
+    if (copy) copy.addEventListener('click', function () {
+        var text = (document.querySelector('[data-csv]') || {}).value || '';
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { copy.textContent = 'CSV kopiran ✓'; }, function () { copy.textContent = 'Kopiranje nije moguće'; });
+    });
+    // Dodjela: zvjezdice ili PLUS ponuda; broj kartice samo za jednog člana
+    var aud = document.querySelector('[data-grant-aud]'), card = document.querySelector('[data-grant-card]'),
+        dir = document.querySelector('[data-grant-dir]'), type = document.querySelector('[data-grant-type]');
+    function syncGrant() {
+        if (!aud) return;
+        var po = type.value === 'po';
+        if (!po && dir.value === 'oduzmi') aud.value = 'one';
+        if (po && aud.value === 'START') aud.value = 'PLUS';
+        aud.querySelector('[value=START]').disabled = po;
+        aud.querySelector('[value=all]').disabled = po;
+        if (po && aud.value === 'all') aud.value = 'PLUS';
+        card.hidden = aud.value !== 'one';
+        card.querySelector('input').required = aud.value === 'one';
+        document.querySelectorAll('[data-grant-form] [data-for]').forEach(function (el) { el.hidden = el.dataset.for !== (po ? 'po' : 'stars'); });
+        document.querySelector('[data-grant-form] [name=amount]').required = !po;
+    }
+    if (aud) { [aud, dir, type].forEach(function (el) { el.addEventListener('change', syncGrant); }); syncGrant(); }
+    // Postavke: dodavanje i uklanjanje kupona
+    var rows = document.querySelector('[data-reward-rows]'), tpl = document.querySelector('[data-reward-template]');
+    document.addEventListener('click', function (event) {
+        if (event.target.closest('[data-add-reward]') && rows && tpl) rows.appendChild(tpl.content.cloneNode(true));
+        var rm = event.target.closest('[data-remove-reward]');
+        if (rm) rm.closest('.rwr').remove();
+    });
+    // PLUS ponude: pregled snižene cijene
+    document.querySelectorAll('[data-offer-form]').forEach(function (form) {
+        var pct = form.querySelector('[name=postotak]'), disc = form.querySelector('[name=snizenje]'), out = form.querySelector('[data-offer-preview]');
+        function update() {
+            var opt = pct.options[pct.selectedIndex], cost = +(opt && opt.dataset.cost) || 0;
+            var d = Math.min(99, Math.max(1, +disc.value || 0)), price = Math.max(1, Math.round(cost * (100 - d) / 100));
+            out.innerHTML = 'Redovna cijena: <b>' + cost.toLocaleString('bs-BA') + ' ★</b> → u PLUS ponudi: <b>' + price.toLocaleString('bs-BA') + ' ★</b> <span class="bd PLUS">-' + d + '%</span>';
+        }
+        pct.addEventListener('change', update); disc.addEventListener('input', update); update();
+    });
+    // Brisanje ponude: drugi klik potvrđuje
+    document.querySelectorAll('[data-confirm-delete]').forEach(function (form) {
+        var armed = false, button = form.querySelector('button');
+        form.addEventListener('submit', function (event) {
+            if (armed) return;
+            event.preventDefault(); armed = true; button.textContent = 'Potvrdi brisanje';
+            setTimeout(function () { armed = false; button.textContent = 'Obriši'; }, 3000);
+        });
+    });
+})();
+</script>
+{% endblock %}

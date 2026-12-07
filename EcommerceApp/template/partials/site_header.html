@@ -1,5 +1,6 @@
 {% load static %}
     <header class="header" id="header">
+        {% if ny_active %}{% include 'partials/new_year_decor.html' %}{% endif %}
         <div class="header-shell">
             <div class="header-row header-row--primary">
                 <div class="header-leading">
@@ -20,6 +21,7 @@
 
                 <div class="logo-brand">
                     <a href="{% url 'home' %}" class="logo" aria-label="Carpologija BH">
+                        {% if ny_active %}<span class="ny-hat" aria-hidden="true"><svg viewBox="0 0 64 52"><path d="M6 40C10 22 22 6 40 6c9 0 14 7 13 15l-3 2c-1-6-5-9-10-8-8 2-12 14-14 25Z" fill="#d6202c"/><path d="M40 6c9 0 14 7 13 15l-3 2c-1-6-5-9-10-8Z" fill="#a3121c"/><rect x="2" y="38" width="38" height="11" rx="5.5" fill="#fff" stroke="#e5e7eb"/><circle cx="52" cy="25" r="6.5" fill="#fff" stroke="#e5e7eb"/></svg></span>{% endif %}
                         {% if site_settings.logo %}
                         <img src="{{ site_settings.logo.url }}" alt="Carpologija BH" class="logo-image" width="480" height="76" loading="eager" fetchpriority="low" decoding="async">
                         {% else %}

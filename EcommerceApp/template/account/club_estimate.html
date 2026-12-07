@@ -1,0 +1,10 @@
+{% load i18n %}
+{% if mk_enabled and summary.club_stars_estimate %}
+    {% language 'bs' %}
+    {% if club_stars_after is not None %}
+    <p class="mk-estimate"><span aria-hidden="true">★</span> Nakon realizacije ove narudžbe imaćete <strong>{{ club_stars_after|floatformat:2 }} zvjezdica</strong> <span>({{ club.stars|floatformat:2 }} sada + {{ summary.club_stars_estimate|floatformat:2 }} ova narudžba)</span></p>
+    {% else %}
+    <p class="mk-estimate"><span aria-hidden="true">★</span> Ovom narudžbom dobijate <strong>{{ summary.club_stars_estimate|floatformat:2 }} zvjezdica</strong> nakon realizacije.</p>
+    {% endif %}
+    {% endlanguage %}
+{% endif %}

@@ -15,19 +15,22 @@
 {% endif %}
 {% endblock %}
 
-{% block body_class %}is-cart-page is-auth-page{% endblock %}
+{% block body_class %}is-cart-page is-auth-page mk-auth{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/cart-page.css' %}?v=20260915-shipping-below-checkout">
 <link rel="stylesheet" href="{% static 'css/auth-page.css' %}?v=20260916-cart-palette">
+<link rel="stylesheet" href="{% static 'css/auth-premium.css' %}?v=20261204-lozinka">
 {% endblock %}
 
 {% block content %}
-<section class="auth-page">
+<section class="auth-page" id="auth-premium">
     <div class="auth-card">
+        <span class="mk-auth-badge"><span aria-hidden="true">★</span> MOJ KLUB</span>
         <h1>{{ seo_h1|default:"Registracija" }}</h1>
         {% include 'partials/seo_text_block.html' with text=seo_tekst_iznad placement='above' %}
         <p class="auth-lead">Kreirajte nalog i pratite sve svoje narudžbe na jednom mjestu.</p>
+        {% if mk_signup_stars %}<p class="mk-auth-gift"><b>{{ mk_signup_stars }} ★</b><span>zvjezdica na poklon kada potvrdite email</span></p>{% endif %}
 
         <form method="post" class="auth-form" data-csrf-refresh-url="{% url 'auth_csrf_token' %}">
             {% csrf_token %}
@@ -53,7 +56,7 @@
 
             {% if turnstile_site_key %}
             <div class="form-group">
-                <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="light" data-response-field-name="cf_turnstile_response"></div>
+                <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="dark" data-response-field-name="cf_turnstile_response"></div>
                 {% for error in form.cf_turnstile_response.errors %}
                 <p class="form-error">{{ error }}</p>
                 {% endfor %}

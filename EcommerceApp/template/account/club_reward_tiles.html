@@ -1,0 +1,39 @@
+{% load i18n %}
+{% language 'bs' %}
+<div class="mk-tickets">
+    {% for reward in club.rewards %}
+    <article class="mk-ticket">
+        <strong class="mk-ticket-percent">{{ reward.percent }}%</strong>
+        <div>
+            {% if not club_return_to %}<h3>Popust na narudžbu</h3>{% endif %}
+            <p>Cijena: {{ reward.cost|floatformat:2 }} ★</p>
+            {% if not club_return_to %}<p>Imate ukupno: ★ {{ club.stars|floatformat:2 }}</p>{% endif %}
+        </div>
+        {% if reward.missing %}
+            <span class="mk-ticket-result">Fali {{ reward.missing|floatformat:2 }} ★</span>
+        {% else %}
+            <button class="mk-button" type="button" data-club-open="club-confirm-{{ reward.percent }}">Aktiviraj</button>
+        {% endif %}
+    </article>
+    {% if not reward.missing %}
+    <dialog class="mk-dialog mk-confirm" id="club-confirm-{{ reward.percent }}" aria-labelledby="club-confirm-title-{{ reward.percent }}">
+        <h2 id="club-confirm-title-{{ reward.percent }}">Potvrda aktivacije</h2>
+        <p>Aktivirati popust {{ reward.percent }}% za {{ reward.cost|floatformat:2 }} ★?</p>
+        <p>Imate {{ club.stars|floatformat:2 }} ★ → ostaje {{ reward.remaining|floatformat:2 }} ★.</p>
+        <p>Kupon vrijedi 30 dana od aktivacije.</p>
+        <p>Aktivaciju kupona nije moguće poništiti.</p>
+        <div class="mk-confirm-actions">
+            <form method="post" action="{% url 'account' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="activate_club_reward">
+                {% if club_return_to %}<input type="hidden" name="return_to" value="{{ club_return_to }}">{% endif %}
+                <input type="hidden" name="percent" value="{{ reward.percent }}">
+                <button class="mk-button" type="submit">Potvrdi aktivaciju</button>
+            </form>
+            <form method="dialog"><button class="mk-outline" autofocus>Odustani</button></form>
+        </div>
+    </dialog>
+    {% endif %}
+    {% endfor %}
+</div>
+{% endlanguage %}

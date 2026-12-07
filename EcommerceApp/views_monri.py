@@ -13,7 +13,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_GET
 from django.views.decorators.cache import never_cache
 
-from .models import CardPayment, Order
+from .models import CardPayment, Coupon, Order
 from .monri import callback_valid, form_data, checkout_order
 
 
@@ -267,4 +267,5 @@ def complete_verified_payment(payment, transaction_id):
     payment.transaction_id = transaction_id
     payment.paid_at = timezone.now()
     payment.save(update_fields=['order', 'status', 'transaction_id', 'paid_at'])
+    Coupon.objects.filter(club_payment=payment, aktivan=True).update(aktivan=False)
     logger.info('MONRI_PAYMENT_MARKED_PAID payment_id=%s order_id=%s status=paid', payment.pk, order.pk)

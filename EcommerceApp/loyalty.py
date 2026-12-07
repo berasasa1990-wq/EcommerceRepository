@@ -10,7 +10,9 @@ from urllib.parse import quote, quote_plus
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.db.models import Q, Sum
+from django.utils import timezone
 
 from .models import Coupon, LoyaltyCard, LoyaltyPurchase, Order, UserProfile, ViberKuponDodjela
 
@@ -146,7 +148,7 @@ def _loyalty_name_query_variants(term, *, max_variants=48):
     return out
 
 
-def search_loyalty_cards(query, *, limit=30, mode='code'):
+def search_loyalty_cards(query, *, limit=30, mode='code', compact_names=False):
     """
     Pretraga loyalty kupaca.
     mode=code: broj kartice, barkod, telefon.
@@ -189,11 +191,14 @@ def search_loyalty_cards(query, *, limit=30, mode='code'):
         if phone_q:
             filter_q |= phone_q
 
-    cards_qs = list(
-        LoyaltyCard.objects.select_related('user', 'user__profil')
-        .filter(filter_q)
-        .order_by('-azurirana')[: max(limit * 3, 60)]
-    )
+    cards = LoyaltyCard.objects.select_related('user', 'user__profil')
+    if compact_names and mode in {'name', 'any'} and not q.isdigit():
+        from django.db.models import Value
+        from django.db.models.functions import Concat, Replace
+
+        cards = cards.alias(compact_name=Replace(Concat('user__first_name', 'user__last_name'), Value(' '), Value('')))
+        filter_q |= Q(compact_name__icontains=''.join(q.split()))
+    cards_qs = list(cards.filter(filter_q).order_by('-azurirana')[: max(limit * 3, 60)])
 
     fold_q = loyalty_search_fold(q)
     results = []
@@ -239,7 +244,8 @@ def search_loyalty_cards(query, *, limit=30, mode='code'):
                 continue
             user = card.user
             full = f'{user.first_name or ""} {user.last_name or ""}'.strip()
-            if fold_q in loyalty_search_fold(full):
+            folded_name = loyalty_search_fold(full)
+            if fold_q in folded_name or compact_names and ''.join(fold_q.split()) in ''.join(folded_name.split()):
                 results.append((0, card))
                 seen_ids.add(card.pk)
             if len(results) >= limit * 2:
@@ -878,7 +884,7 @@ def loyalty_desk_purchase_years():
     return sorted((int(y) for y in years), reverse=True)
 
 
-def loyalty_desk_purchase_ledger(year=None, page=1, per_page=15):
+def loyalty_desk_purchase_ledger(year=None, page=1, per_page=15, *, card_query=''):
     """Sve loyalty kupovine (prodavnica + online) za desk, po godini."""
     from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
     from django.utils import timezone as dj_tz
@@ -892,10 +898,15 @@ def loyalty_desk_purchase_ledger(year=None, page=1, per_page=15):
         year = years[0] if years else dj_tz.localdate().year
 
     start, end = _loyalty_year_bounds(year)
+    card_query = ''.join(card_query.split())
+    manual = LoyaltyPurchase.objects.filter(kreirano__gte=start, kreirano__lt=end)
+    cards = LoyaltyCard.objects.all()
+    if card_query:
+        manual = manual.filter(kartica__kod__icontains=card_query)
+        cards = cards.filter(kod__icontains=card_query)
     rows = []
     for pur in (
-        LoyaltyPurchase.objects.filter(kreirano__gte=start, kreirano__lt=end)
-        .select_related('kartica', 'kartica__user')
+        manual.select_related('kartica', 'kartica__user')
         .order_by('-kreirano')
     ):
         card = pur.kartica
@@ -920,7 +931,7 @@ def loyalty_desk_purchase_ledger(year=None, page=1, per_page=15):
             'status': 'Završena',
         })
 
-    kod_by_user = dict(LoyaltyCard.objects.values_list('user_id', 'kod'))
+    kod_by_user = dict(cards.values_list('user_id', 'kod'))
     for order in (
         Order.objects.exclude(status=Order.Status.OTKAZANA)
         .filter(korisnik_id__in=kod_by_user.keys(), kreirana__gte=start, kreirana__lt=end)
@@ -1185,6 +1196,11 @@ def commit_loyalty_purchase(
     )
     # Preračunaj iz online + svih evidentiranih (uključujući ovu) — bez dvostrukog zbrajanja
     preracunaj_potrosnju_kartice(card)
+    try:
+        from .moj_klub import _member_name, club_log
+        club_log(staff_user, f'Evidencija kupovine: {_member_name(card)} · {format_ba_money(iznos_d)} KM')
+    except Exception:  # dnevnik nikad ne smije srušiti evidenciju
+        pass
     return purchase
 
 
@@ -1293,24 +1309,28 @@ def _barkod_iz_koda(kod):
     return pattern[:52]
 
 
-def generisi_loyalty_barcode_png(data):
-    """PNG bytes pravog Code128 barkoda (bijela pozadina)."""
-    return _barcode_png_bytes(data)
+def generisi_loyalty_barcode_png(data, *, for_screen=False, code39=False):
+    return _barcode_png_bytes(data, for_screen=for_screen, code39=code39)
 
 
-def _barcode_png_bytes(data):
-    from barcode import Code128
+def _barcode_png_bytes(data, *, for_screen=False, code39=False):
+    from barcode import Code128, Code39
     from barcode.writer import ImageWriter
     from PIL import Image
 
     buffer = io.BytesIO()
-    code = Code128(str(data or 'OZ'), writer=ImageWriter())
+    code = (
+        Code39(str(data), writer=ImageWriter(), add_checksum=False)
+        if code39 else Code128(str(data or 'OZ'), writer=ImageWriter())
+    )
     code.write(
         buffer,
         options={
             'module_width': 0.4,
-            'module_height': 14.0,
-            'quiet_zone': 1.5,
+            'module_height': 18.0 if for_screen else 14.0,
+            # Leave twelve modules of white space on each side for screen scanners.
+            'quiet_zone': 4.8 if for_screen else 1.5,
+            'dpi': 254 if for_screen else 300,
             'font_size': 0,
             'text_distance': 1,
             'write_text': False,
@@ -1401,11 +1421,13 @@ def ukupna_potrosnja_za_karticu(card):
     """
     if not card:
         return Decimal('0')
-    online = ukupna_potrosnja_korisnika(card.user)
-    manual = (
-        LoyaltyPurchase.objects.filter(kartica=card)
-        .aggregate(total=Sum('iznos'))['total']
-    )
+    orders = _orders_for_loyalty_user(card.user)
+    purchases = LoyaltyPurchase.objects.filter(kartica=card)
+    if card.poeni_resetovani_at:
+        orders = orders.filter(kreirana__gt=card.poeni_resetovani_at)
+        purchases = purchases.filter(kreirano__gt=card.poeni_resetovani_at)
+    online = orders.aggregate(total=Sum('ukupno'))['total']
+    manual = purchases.aggregate(total=Sum('iznos'))['total']
     return Decimal(online or 0) + Decimal(manual or 0)
 
 
@@ -1504,7 +1526,11 @@ def sync_loyalty_coupon(card):
     )
 
 
+@transaction.atomic
 def azuriraj_loyalty_karticu(card):
+    card.ukupna_potrosnja = LoyaltyCard.objects.select_for_update().values_list(
+        'ukupna_potrosnja', flat=True,
+    ).get(pk=card.pk)
     tier = nivo_za_potrosnju(card.ukupna_potrosnja)
     card.nivo = tier['nivo']
     card.save(update_fields=['nivo', 'azurirana'])
@@ -1512,15 +1538,40 @@ def azuriraj_loyalty_karticu(card):
     return card
 
 
+@transaction.atomic
 def preracunaj_potrosnju_kartice(card):
     """Preračunaj ukupnu potrošnju i nivo iz narudžbi + evidentiranih kupovina."""
     if not card:
         return None
+    card.poeni_resetovani_at = LoyaltyCard.objects.select_for_update().values_list(
+        'poeni_resetovani_at', flat=True,
+    ).get(pk=card.pk)
     if not card.barkod:
         card.barkod = card.kod
     card.ukupna_potrosnja = ukupna_potrosnja_za_karticu(card)
     card.save(update_fields=['ukupna_potrosnja', 'barkod', 'azurirana'])
     return azuriraj_loyalty_karticu(card)
+
+
+@transaction.atomic
+def resetuj_loyalty_poene(card, *, actor):
+    from django.contrib.admin.models import CHANGE, LogEntry
+    from django.contrib.contenttypes.models import ContentType
+
+    card = LoyaltyCard.objects.select_for_update().get(pk=card.pk)
+    prethodni_poeni = int(card.ukupna_potrosnja)
+    card.poeni_resetovani_at = timezone.now()
+    card.ukupna_potrosnja = Decimal('0')
+    card.save(update_fields=['poeni_resetovani_at', 'ukupna_potrosnja', 'azurirana'])
+    azuriraj_loyalty_karticu(card)
+    LogEntry.objects.create(
+        user=actor,
+        content_type=ContentType.objects.get_for_model(card),
+        object_id=card.pk,
+        object_repr=str(card),
+        action_flag=CHANGE,
+        change_message=f'Poeni kartice {card.kod} resetovani sa {prethodni_poeni} na 0.',
+    )
 
 
 def kreiraj_loyalty_karticu(user):
@@ -1567,8 +1618,9 @@ def azuriraj_loyalty_nakon_narudzbe(order):
         return None
     card = pronadji_loyalty_karticu_za_narudzbu(order)
     if not card:
-        # Prijavljeni korisnik bez kartice: izdaj karticu pa upiši potrošnju
-        if order.korisnik_id:
+        # Kupac s potvrđenim emailom (aktivan nalog) bez kartice: izdaj karticu pa upiši potrošnju.
+        # Nepotvrđeni nalog nije član Moj Klub dok ne klikne link iz emaila.
+        if order.korisnik_id and order.korisnik.is_active:
             card = osiguraj_loyalty_karticu(order.korisnik)
         else:
             return None
@@ -1589,7 +1641,7 @@ def _pronadji_loyalty_karticu_po_kodu(kod):
     )
 
 
-def validiraj_kupon(kod, user=None, *, subtotal=None, viber_claims=()):
+def validiraj_kupon(kod, user=None, *, subtotal=None, viber_claims=(), webshop=False):
     """
     Validira kupon / broj loyalty kartice.
 
@@ -1608,7 +1660,7 @@ def validiraj_kupon(kod, user=None, *, subtotal=None, viber_claims=()):
     )
 
     # Ako kupon ne postoji, pokušaj preko loyalty kartice (kod ili barkod)
-    if not coupon:
+    if not coupon and not webshop:
         card = _pronadji_loyalty_karticu_po_kodu(kod)
         if card:
             azuriraj_loyalty_karticu(card)
@@ -1628,6 +1680,8 @@ def validiraj_kupon(kod, user=None, *, subtotal=None, viber_claims=()):
 
     if not coupon:
         return None, 'Broj kartice / kupon nije pronađen ili nije aktivan.'
+    if webshop and coupon.vrsta == Coupon.Vrsta.DOSTAVA and not coupon.club_stars_cost:
+        return None, 'Kuponi za besplatnu dostavu nisu dostupni u webshopu.'
 
     if getattr(coupon, 'viber_dodjela', None):
         if coupon.kreiran <= ViberKuponDodjela.granica_izdavanja():
@@ -1637,6 +1691,8 @@ def validiraj_kupon(kod, user=None, *, subtotal=None, viber_claims=()):
 
     # Loyalty kartica: broj kartice u korpi = popust, bez obavezne prijave
     if coupon.automatski or coupon.loyalty_kartica_id:
+        if webshop:
+            return None, 'Za popust aktivirajte kupon u Moj Klub.'
         # Ažuriraj postotak prema trenutnom nivou kartice
         card = coupon.loyalty_kartica
         if card is None:
@@ -1656,6 +1712,10 @@ def validiraj_kupon(kod, user=None, *, subtotal=None, viber_claims=()):
             return None, 'Morate biti prijavljeni da koristite ovaj kupon.'
         if coupon.vlasnik_id != user.pk:
             return None, 'Ovaj kupon možete koristiti samo vi.'
+    if coupon.club_stars_cost and coupon.kreiran <= Coupon.club_activation_cutoff():
+        return None, 'Moj Klub kupon je istekao.'
+    if coupon.club_payment_id:
+        return None, 'Moj Klub kupon je rezervisan za kartično plaćanje koje još nije završeno.'
     return coupon, None
 
 
@@ -1763,6 +1823,14 @@ def _qr_image(data, box_size=6, border=1):
     qr.add_data(data)
     qr.make(fit=True)
     return qr.make_image(fill_color='black', back_color='white').convert('RGB')
+
+
+def registration_qr_data_url(registration_url):
+    from base64 import b64encode
+
+    buffer = io.BytesIO()
+    _qr_image(registration_url, border=4).save(buffer, format='PNG')
+    return f'data:image/png;base64,{b64encode(buffer.getvalue()).decode("ascii")}'
 
 
 def _barcode_image(data):
@@ -2070,12 +2138,20 @@ def _spoji_rucnu_karticu_u(source_card, dest_card):
         return dest_card
     source = User.objects.select_for_update().get(pk=source_card.user_id)
     dest = User.objects.select_for_update().get(pk=dest_card.user_id)
+    _prenesi_reset_loyalty_poena(source_card, dest_card)
     LoyaltyPurchase.objects.filter(kartica=source_card).update(kartica=dest_card)
     Coupon.objects.filter(loyalty_kartica=source_card).update(loyalty_kartica=None, aktivan=False)
     _prebaci_narudzbe_loyalty_korisnika(source, dest)
     source_card.delete()
     _deaktiviraj_loyalty_izvor(source)
     return dest_card
+
+
+def _prenesi_reset_loyalty_poena(source_card, dest_card):
+    cutoff = source_card.poeni_resetovani_at
+    if cutoff and (not dest_card.poeni_resetovani_at or cutoff > dest_card.poeni_resetovani_at):
+        dest_card.poeni_resetovani_at = cutoff
+        dest_card.save(update_fields=['poeni_resetovani_at'])
 
 
 def _prebaci_rucnu_karticu_na_nalog(card, target):
@@ -2095,6 +2171,7 @@ def _prebaci_rucnu_karticu_na_nalog(card, target):
     )
     previous_code = previous.kod if previous else ''
     if previous:
+        _prenesi_reset_loyalty_poena(previous, card)
         LoyaltyPurchase.objects.filter(kartica=previous).update(kartica=card)
         Coupon.objects.filter(loyalty_kartica=previous).update(loyalty_kartica=None, aktivan=False)
         previous.delete()
@@ -2260,77 +2337,29 @@ def loyalty_merge_candidates(selected_card, query):
     return results
 
 
-def loyalty_sync_pairs():
-    """Match active store cards to web registrations by exact normalized contact."""
-    email_cards, phone_cards = {}, {}
-    cards = LoyaltyCard.objects.filter(
-        user__is_active=True, user__is_staff=False, user__is_superuser=False,
-        user__username__startswith='loy_',
-    ).select_related('user', 'user__profil')
-    for card in cards:
-        email, phone = _loyalty_contact_keys(card.user)
-        if email:
-            email_cards.setdefault(email, []).append(card)
-        if phone:
-            phone_cards.setdefault(phone, []).append(card)
-    pairs = []
-    customers = User.objects.filter(is_active=True, is_staff=False, is_superuser=False).exclude(
-        username__startswith='loy_',
-    ).select_related('profil', 'loyalty_kartica').order_by('-date_joined', '-pk')
-    for customer in customers:
-        email, phone = _loyalty_contact_keys(customer)
-        matches = {}
-        for reason, matching_cards in [('email', email_cards.get(email, [])), ('telefon', phone_cards.get(phone, []))]:
-            for card in matching_cards:
-                match = matches.setdefault(card.pk, {'physical': card, 'customer': customer, 'reasons': []})
-                match['reasons'].append(reason)
-        pairs.extend(matches.values())
-    return pairs
-
-
-def _loyalty_contact_keys(user):
-    profile = getattr(user, 'profil', None)
-    return normalizuj_email(user.email or ''), _to_e164_digits(profile.telefon if profile else '')
-
-
-def loyalty_sync_pair_details(pair):
-    physical, customer = pair['physical'], pair['customer']
-    online_card = getattr(customer, 'loyalty_kartica', None)
-    store_purchases = list(physical.evidentirane_kupovine.order_by('-kreirano'))
-    web_purchases = list(online_card.evidentirane_kupovine.order_by('-kreirano')) if online_card else []
-    store_orders = list(_orders_for_loyalty_user(physical.user).order_by('-kreirana'))
-    web_orders = list(_orders_for_loyalty_user(customer).order_by('-kreirana'))
-    unique_orders = {order.pk: order for order in store_orders + web_orders}
-    manual_total = sum((purchase.iznos for purchase in store_purchases + web_purchases), Decimal('0'))
-    return {
-        **pair, 'online_card': online_card,
-        'store_purchases': store_purchases, 'web_purchases': web_purchases,
-        'store_orders': store_orders, 'web_orders': web_orders,
-        'combined_spend': manual_total + sum((order.ukupno for order in unique_orders.values()), Decimal('0')),
-        'purchase_count': len(store_purchases) + len(web_purchases) + len(unique_orders),
-    }
-
-
 def loyalty_purchase_viber_message(card, purchase):
-    """Compose a receipt using the member's updated loyalty balance."""
+    """Viber potvrda kupovine po pravilima Moj Klub.
+
+    ★ Moj Klub — CarpologijaBH
+    Kupovina: 50,00 KM → +50 Nivo bodova · +50,00 ★
+    Ukupno - 50,00 ★
+    """
+    from .moj_klub import club_status
+
     context = loyalty_kontekst(card)
-    tier = context['tier']
-    next_tier = context['next_tier']
-    name = card.user.get_full_name().strip() or card.kod
-    lines = [
-        f'Poštovani/a {name},',
-        f'Evidentirana je Vaša kupovina u iznosu od {format_ba_money(purchase.iznos)} KM.',
-        f'Ime i prezime: {name}',
-        f'Broj loyalty kartice: {card.kod}',
-        f'Trenutno bodova: {format_ba_int(int(card.ukupna_potrosnja or 0))}',
-        f'Trenutni nivo: {tier["label"]} — {format_ba_pct(tier["postotak"])}% popusta.',
-    ]
-    if next_tier:
-        remaining = context['preostalo_do_sljedeceg']
-        lines.append(f'Do nivoa {next_tier["label"]} ({format_ba_pct(next_tier["postotak"])}% popusta) preostalo je {format_ba_money(remaining)} bodova / KM kupovine.')
-    else:
-        lines.append('Dostigli ste najviši loyalty nivo i maksimalni popust.')
-    lines.append('Hvala na kupovini! Carpologija BH')
-    message = '\n'.join(lines)
-    return {'message': message, 'phone': context.get('telefon') or '',
-            'url': viber_chat_url(context.get('telefon') or '', message)}
+    club = club_status(card)
+    earned = next((
+        entry['stars'] for entry in club['history']
+        if entry['source'] == 'store' and entry['date'] == purchase.kreirano
+    ), Decimal('0.00'))
+    level_points = format_ba_money(purchase.iznos).removesuffix(',00')
+    message = '\n'.join([
+        '★ Moj Klub — CarpologijaBH',
+        f'Kupovina: {format_ba_money(purchase.iznos)} KM → +{level_points} Nivo bodova · +{format_ba_money(earned)} ★',
+        f'Ukupno - {format_ba_money(club["stars"])} ★',
+    ])
+    draft = message
+    phone = context.get('telefon') or ''
+    chat_url = viber_chat_url(phone)
+    url = f'{chat_url}&draft={quote(draft, safe="")}' if chat_url else ''
+    return {'message': message, 'phone': phone, 'url': url}

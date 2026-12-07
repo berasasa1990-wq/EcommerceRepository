@@ -1,0 +1,66 @@
+{# Novogodišnji ukrasi u headeru (pahuljice, girlanda, kapa na logu). Uključuje se samo 1.12.–15.1. (ny_active). #}
+<style>
+    #header { position: relative; }
+    #header .ny-snow {
+        position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    }
+    #header .header-shell { position: relative; z-index: 1; }
+    #header .ny-snow i {
+        position: absolute; top: -24px; color: #8cc4ea; font-style: normal; line-height: 1; opacity: .85;
+        text-shadow: 0 0 6px rgba(140, 196, 234, .6);
+        animation: ny-fall linear infinite;
+    }
+    #header .ny-snow i:nth-child(1)  { left: 3%;  font-size: 13px; animation-duration: 9s;  animation-delay: -2s; }
+    #header .ny-snow i:nth-child(2)  { left: 11%; font-size: 9px;  animation-duration: 7s;  animation-delay: -5s; }
+    #header .ny-snow i:nth-child(3)  { left: 19%; font-size: 16px; animation-duration: 11s; animation-delay: -1s; }
+    #header .ny-snow i:nth-child(4)  { left: 27%; font-size: 10px; animation-duration: 8s;  animation-delay: -6s; }
+    #header .ny-snow i:nth-child(5)  { left: 36%; font-size: 14px; animation-duration: 10s; animation-delay: -3s; }
+    #header .ny-snow i:nth-child(6)  { left: 45%; font-size: 8px;  animation-duration: 7.5s; animation-delay: -4s; }
+    #header .ny-snow i:nth-child(7)  { left: 53%; font-size: 15px; animation-duration: 12s; animation-delay: -8s; }
+    #header .ny-snow i:nth-child(8)  { left: 61%; font-size: 11px; animation-duration: 9s;  animation-delay: -1.5s; }
+    #header .ny-snow i:nth-child(9)  { left: 69%; font-size: 9px;  animation-duration: 8.5s; animation-delay: -7s; }
+    #header .ny-snow i:nth-child(10) { left: 77%; font-size: 16px; animation-duration: 11s; animation-delay: -4.5s; }
+    #header .ny-snow i:nth-child(11) { left: 85%; font-size: 10px; animation-duration: 7s;  animation-delay: -2.5s; }
+    #header .ny-snow i:nth-child(12) { left: 93%; font-size: 13px; animation-duration: 10s; animation-delay: -6.5s; }
+    @keyframes ny-fall {
+        0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+        50%  { transform: translate3d(12px, 70px, 0) rotate(180deg); }
+        100% { transform: translate3d(-6px, 150px, 0) rotate(360deg); opacity: 0; }
+    }
+
+    /* Snježne kuglice koje vise s vrha headera */
+    #header .ny-balls { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: visible; }
+    #header .ny-ball {
+        position: absolute; top: 0; display: flex; flex-direction: column; align-items: center;
+        transform-origin: 50% 0; animation: ny-swing 3.6s ease-in-out infinite alternate;
+    }
+    #header .ny-ball-string { display: block; width: 1.5px; height: var(--ny-len); background: linear-gradient(#b8b8b8, #8a8a8a); }
+    #header .ny-ball svg { display: block; width: 26px; height: 30px; margin-top: -1px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .2)); }
+    #header .ny-ball:nth-child(2n) { animation-duration: 4.2s; animation-delay: -1.3s; }
+    #header .ny-ball:nth-child(3n) { animation-duration: 3.1s; animation-delay: -2.1s; }
+    @keyframes ny-swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+
+    /* Kapa Djeda Mraza na logu */
+    #header .logo { position: relative; }
+    #header .ny-hat {
+        position: absolute; left: -14px; top: -16px; z-index: 3; width: 40px; height: 33px;
+        transform: rotate(-18deg); pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18));
+    }
+    #header .ny-hat svg { display: block; width: 100%; height: 100%; }
+    @media (max-width: 1024px) {
+        #header .ny-hat { left: -8px; top: -11px; width: 28px; height: 23px; }
+        #header .ny-snow i:nth-child(n+9) { display: none; }
+        #header .ny-ball svg { width: 18px; height: 21px; }
+        #header .ny-desk-wrap { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #header .ny-snow i, #header .ny-ball { animation: none; }
+        #header .ny-snow i { top: auto; bottom: 8px; }
+    }
+</style>
+<div class="ny-snow" aria-hidden="true"><i>❄</i><i>❅</i><i>❆</i><i>❄</i><i>❅</i><i>❆</i><i>❄</i><i>❅</i><i>❆</i><i>❄</i><i>❅</i><i>❆</i></div>
+<div class="ny-balls" aria-hidden="true">
+    {% include 'partials/ny_bauble.html' with color='#d6202c' len='10' pos='left: 1.5%;' %}
+    {% include 'partials/ny_bauble.html' with color='#1e88e5' len='28' pos='left: 5.5%;' %}
+    <span class="ny-desk-wrap">{% include 'partials/ny_bauble.html' with color='#d4af37' len='16' pos='left: 9.5%;' %}</span>
+</div>

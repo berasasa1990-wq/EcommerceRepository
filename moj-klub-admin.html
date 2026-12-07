@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Moj Klub — Administracija</title>
+<style>
+:root {
+    --ink: #0b1a4a;
+    --navy: #0a1a52;
+    --gold: #f4cd48;
+    --gold-dark: #c99a0e;
+    --gold-soft: #fff8dc;
+    --line: #d3daea;
+    --line-soft: #e8ecf5;
+    --muted: #5b6788;
+    --soft: #f5f7fc;
+    --green: #1d7f46;
+    --green-soft: #e5f4ea;
+    --red: #c0322a;
+    --red-soft: #fdebe9;
+    --radius: 12px;
+    color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); }
+body {
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Zaglavlje */
+.mk-header {
+    background: var(--navy);
+    color: #fff;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px));
+}
+.mk-header-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mk-brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.mk-brand h1 { color: var(--gold); font-size: 22px; letter-spacing: .06em; font-weight: 850; }
+.mk-brand span { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: #c9d1ee; border: 1px solid #3a4a86; padding: 3px 8px; border-radius: 999px; }
+.mk-header .btn-ghost { color: #dfe5fa; border-color: #3a4a86; background: transparent; }
+.mk-header .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+.mk-header .btn-ghost.is-armed { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* Meni */
+.mk-nav {
+    position: sticky; top: 0; z-index: 20;
+    background: #fff; border-bottom: 1px solid var(--line);
+    padding-top: env(safe-area-inset-top, 0px);
+}
+.mk-nav-inner {
+    max-width: 1280px; margin: 0 auto; display: flex; gap: 6px; overflow-x: auto;
+    padding: 10px max(16px, env(safe-area-inset-left, 0px)); scrollbar-width: thin;
+}
+.mk-nav button {
+    flex: 0 0 auto; border: 1px solid var(--line); background: #fff; border-radius: 999px;
+    padding: 8px 16px; font-weight: 650; cursor: pointer; white-space: nowrap; min-height: 40px;
+}
+.mk-nav button:hover { border-color: var(--gold-dark); }
+.mk-nav button[aria-selected="true"] { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+
+main { max-width: 1280px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-left, 0px)) 48px; }
+.section-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.section-head h2 { font-size: 22px; }
+.section-head p { margin: 4px 0 0; color: var(--muted); }
+
+/* Kartice */
+.card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.card h3 { font-size: 15px; margin-bottom: 12px; }
+.card-feature { border: 2px solid var(--gold); background: linear-gradient(180deg, var(--gold-soft), #fff 70%); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.card-feature h2 { font-size: 19px; }
+.card-feature p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+.grid { display: grid; gap: 16px; }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stack { display: grid; gap: 16px; }
+.stat-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 650; }
+.stat-value { font-size: 28px; font-weight: 800; margin-top: 4px; }
+.stat-sub { color: var(--muted); font-size: 13px; }
+@media (max-width: 1000px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 460px) { .grid-4 { grid-template-columns: minmax(0, 1fr); } .stat-value { font-size: 24px; } }
+
+/* Dugmad */
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line);
+    background: #fff; cursor: pointer; font-weight: 650; white-space: nowrap; text-decoration: none;
+}
+.btn:hover { border-color: var(--ink); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+.btn-primary:hover { background: #ebc02f; border-color: #ebc02f; }
+.btn-navy { background: var(--navy); border-color: var(--navy); color: var(--gold); }
+.btn-navy:hover { background: #142a75; border-color: #142a75; }
+.btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+.btn-red { background: #fff; border-color: var(--red); color: var(--red); }
+.btn-red:hover, .btn-red.is-armed { background: var(--red); color: #fff; border-color: var(--red); }
+.btn-sm { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 8px; }
+.btn-ghost { background: transparent; }
+:is(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Forme */
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label, .field-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+input[type="text"], input[type="email"], input[type="number"], input[type="date"], input[type="search"], select, textarea {
+    width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--navy); outline: none; box-shadow: 0 0 0 3px rgba(244, 205, 72, .45); }
+.form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.form-row > .field { flex: 1 1 160px; }
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; min-height: 40px; }
+.check input { width: 18px; height: 18px; accent-color: var(--navy); }
+.choice-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-group label { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; min-height: 38px; }
+.choice-group label:has(input:checked) { background: var(--gold-soft); border-color: var(--gold-dark); }
+.choice-group input { accent-color: var(--navy); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+
+/* Tabele */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; min-width: 680px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+th { background: var(--soft); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.right, th.right { text-align: right; }
+tbody tr.clickable { cursor: pointer; }
+tbody tr.clickable:hover { background: var(--gold-soft); }
+.cell-sub { display: block; color: var(--muted); font-size: 12px; }
+.empty { color: var(--muted); text-align: center; padding: 22px; }
+
+/* Oznake */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 750; white-space: nowrap; border: 1px solid transparent; }
+.badge-plus { background: var(--gold); color: var(--navy); }
+.badge-start { background: #e9eefb; color: var(--navy); border-color: #c8d2ee; }
+.badge-ok { background: var(--green-soft); color: var(--green); }
+.badge-wait { background: #fff4d6; color: #8a6400; }
+.badge-block { background: var(--red-soft); color: var(--red); }
+.plus { color: var(--green); font-weight: 700; }
+.minus { color: var(--red); font-weight: 700; }
+
+/* Trake */
+.bar { height: 8px; border-radius: 999px; background: var(--line-soft); overflow: hidden; min-width: 80px; }
+.bar > span { display: block; height: 100%; background: var(--navy); border-radius: inherit; }
+.bar.is-plus > span { background: var(--gold); }
+.dist-row { display: grid; grid-template-columns: 70px 1fr 70px; gap: 10px; align-items: center; margin-bottom: 12px; }
+.dist-row .bar { height: 14px; }
+.progress-cell { display: grid; gap: 4px; min-width: 120px; }
+
+/* Liste */
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-soft); align-items: center; }
+.list li:last-child { border-bottom: 0; }
+.list .meta { color: var(--muted); font-size: 12px; }
+.list button.linkish { all: unset; cursor: pointer; font-weight: 650; }
+.list button.linkish:hover { text-decoration: underline; }
+.list button.linkish:focus-visible { outline: 3px solid var(--gold); }
+
+/* Dijalog */
+dialog {
+    border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(760px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); color: var(--ink);
+}
+dialog::backdrop { background: rgba(10, 26, 82, .45); }
+.dlg-head { position: sticky; top: 0; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); z-index: 1; }
+.dlg-head h2 { font-size: 18px; }
+.dlg-body { padding: 18px; display: grid; gap: 18px; }
+.dlg-section { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: grid; gap: 12px; }
+.dlg-section h3 { font-size: 14px; }
+.member-card { background: var(--navy); color: #fff; border-radius: var(--radius); padding: 16px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; }
+.member-card .name { font-size: 18px; font-weight: 800; color: var(--gold); }
+.member-card .k { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #b9c3e6; }
+.member-card .v { font-size: 18px; font-weight: 800; }
+.search-results { display: grid; gap: 6px; max-height: 280px; overflow-y: auto; }
+.search-results button { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; min-height: 44px; }
+.search-results button:hover { border-color: var(--gold-dark); background: var(--gold-soft); }
+.preview { border-radius: 10px; padding: 12px 14px; background: var(--soft); border: 1px dashed var(--line); font-weight: 700; }
+.preview.is-cross { background: var(--gold-soft); border: 1px solid var(--gold-dark); }
+.preview .warn { display: block; color: #8a6400; margin-top: 4px; }
+.alert { padding: 10px 12px; border-radius: 10px; background: var(--red-soft); color: var(--red); font-weight: 650; }
+.note { background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.note ul { margin: 8px 0 0; padding-left: 18px; }
+.note li { margin: 4px 0; }
+
+/* Toast */
+.toasts { position: fixed; z-index: 100; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; max-width: min(380px, calc(100vw - 32px)); }
+.toast { background: var(--navy); color: #fff; border-left: 4px solid var(--gold); border-radius: 10px; padding: 11px 14px; box-shadow: 0 8px 24px rgba(10, 26, 82, .25); animation: toast-in .2s ease-out; }
+.toast.is-error { border-left-color: #ff7a70; }
+.toast.is-ok { border-left-color: #5fd38d; }
+@keyframes toast-in { from { transform: translateY(8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+.storage-note { max-width: 1280px; margin: 0 auto 20px; padding: 0 16px; color: var(--muted); font-size: 12px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="mk-header">
+    <div class="mk-header-inner">
+        <div class="mk-brand">
+            <h1>★ MOJ KLUB</h1>
+            <span>Administracija</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost" data-action="reset-demo">Reset demo</button>
+    </div>
+</header>
+
+<nav class="mk-nav" aria-label="Sekcije">
+    <div class="mk-nav-inner" role="tablist">
+        <button type="button" role="tab" data-tab="pregled">Pregled</button>
+        <button type="button" role="tab" data-tab="clanovi">Članovi</button>
+        <button type="button" role="tab" data-tab="dodjela">Dodjela</button>
+        <button type="button" role="tab" data-tab="postavke">Postavke programa</button>
+        <button type="button" role="tab" data-tab="dnevnik">Dnevnik</button>
+    </div>
+</nav>
+
+<main>
+    <section id="tab-pregled" data-panel="pregled"></section>
+    <section id="tab-clanovi" data-panel="clanovi" hidden></section>
+    <section id="tab-dodjela" data-panel="dodjela" hidden></section>
+    <section id="tab-postavke" data-panel="postavke" hidden></section>
+    <section id="tab-dnevnik" data-panel="dnevnik" hidden></section>
+</main>
+<p class="storage-note" id="storageNote" hidden>Lokalno spremanje nije dostupno — podaci se čuvaju samo dok je stranica otvorena.</p>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+/* =========================================================================
+   KONSTANTE PROGRAMA — mijenjajte ovdje
+   ========================================================================= */
+const DATA_VER = 4;                       // povećajte kad se promijeni logika → stari podaci se zamjenjuju
+const STORAGE_KEY = 'mojKlubAdmin';
+const NIVO_START = 'START';
+const NIVO_PLUS = 'PLUS';
+const DEFAULT_POSTAVKE = {
+    pragPlus: 300,                        // Nivo bodova potrebnih za PLUS
+    stopaStart: 1,                        // zvjezdica po 1 KM za START
+    stopaPlus: 1.5,                       // zvjezdica po 1 KM za PLUS
+    kuponi: [                             // kuponi za zvjezdice
+        { postotak: 5, cijena: 150 },
+        { postotak: 10, cijena: 250 },
+        { postotak: 15, cijena: 500 },
+        { postotak: 20, cijena: 1000 },
+    ],
+};
+const NIVO_BOD_PO_KM = 1;                 // 1 KM = 1 Nivo bod
+const BLIZU_PLUS = 60;                    // "Blizu nivoa PLUS" ako fali ovoliko ili manje
+const KUPON_POPUSTI = [5, 10, 15, 20];    // ručna dodjela kupona
+const KUPON_ROK_DANA = 30;                // podrazumijevani rok važenja
+const DNEVNIK_MAX = 200;
+const PREFIKS_KARTICE = 'MK-';
+
+/* =========================================================================
+   POMOĆNE FUNKCIJE
+   ========================================================================= */
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const nfBroj = new Intl.NumberFormat('bs-BA', { maximumFractionDigits: 2 });
+const nfKm = new Intl.NumberFormat('bs-BA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const broj = (n) => nfBroj.format(n);
+const km = (n) => nfKm.format(n) + ' KM';
+const parseBroj = (v) => { const s = String(v ?? '').trim().replace(/\s/g, '').replace(',', '.'); return s === '' ? NaN : Number(s); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const sadaIso = () => new Date().toISOString();
+const pad = (n) => String(n).padStart(2, '0');
+function datum(iso, saVremenom = false) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '—';
+    let s = `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}.`;
+    if (saVremenom) s += ` ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return s;
+}
+function datumZaInput(danaOdDanas) {
+    const d = new Date(); d.setDate(d.getDate() + danaOdDanas);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function danaPrije(dana, sati = 10) {
+    const d = new Date(); d.setDate(d.getDate() - dana); d.setHours(sati, 15, 0, 0);
+    return d.toISOString();
+}
+function clanovaRijec(n) {
+    const m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return 'član';
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'člana';
+    return 'članova';
+}
+
+/* =========================================================================
+   STANJE I SPREMANJE
+   ========================================================================= */
+let S;
+let storageOk = true;
+
+function spremi() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }
+    catch (e) { storageOk = false; $('#storageNote').hidden = false; }
+}
+function ucitaj() {
+    let raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); }
+    catch (e) { storageOk = false; }
+    try {
+        const d = raw ? JSON.parse(raw) : null;
+        if (d && d.ver === DATA_VER && Array.isArray(d.clanovi)) return d;
+    } catch (e) { /* oštećeni podaci → demo */ }
+    return demoPodaci();
+}
+function zapisi(tekst) {
+    S.dnevnik.unshift({ id: uid(), at: sadaIso(), tekst });
+    if (S.dnevnik.length > DNEVNIK_MAX) S.dnevnik.length = DNEVNIK_MAX;
+}
+
+/* =========================================================================
+   PRAVILA PROGRAMA
+   ========================================================================= */
+const P = () => S.postavke;
+const nivoZa = (nivoBodovi) => (nivoBodovi >= P().pragPlus ? NIVO_PLUS : NIVO_START);
+const nivo = (c) => nivoZa(c.nivoBodovi);
+
+/** Obračun jedne kupovine: dio do praga po START stopi, ostatak po PLUS stopi. */
+function obracun(trenutniBodovi, iznos) {
+    const prag = P().pragPlus;
+    const dioStart = Math.max(0, Math.min(iznos, prag - trenutniBodovi));
+    const dioPlus = iznos - dioStart;
+    return {
+        nivoBodovi: r2(iznos * NIVO_BOD_PO_KM),
+        zvjezdice: r2(dioStart * P().stopaStart + dioPlus * P().stopaPlus),
+        prelaziUPlus: trenutniBodovi < prag && trenutniBodovi + iznos * NIVO_BOD_PO_KM >= prag,
+    };
+}
+function promijeniZvjezdice(c, delta, razlog, at = sadaIso()) {
+    c.zvjezdice = r2(c.zvjezdice + delta);
+    c.historija.unshift({ id: uid(), at, delta: r2(delta), razlog });
+}
+/** Dodjeljuje bodove za realizovanu kupovinu. Vraća obračun. */
+function realizujKupovinu(k, c, at = sadaIso()) {
+    const o = obracun(c.nivoBodovi, k.iznos);
+    c.nivoBodovi = r2(c.nivoBodovi + o.nivoBodovi);
+    promijeniZvjezdice(c, o.zvjezdice, `Kupovina ${k.racun}`, at);
+    k.nivoBodovi = o.nivoBodovi;
+    k.zvjezdice = o.zvjezdice;
+    k.status = 'realizovana';
+    k.realizovanaAt = at;
+    return o;
+}
+const clanPoId = (id) => S.clanovi.find((c) => c.id === id);
+const kupovineClana = (id) => S.kupovine.filter((k) => k.clanId === id);
+const potrosnja = (id) => r2(kupovineClana(id).filter((k) => k.status === 'realizovana').reduce((s, k) => s + k.iznos, 0));
+function novaKartica() { S.sljedecaKartica += 1; return PREFIKS_KARTICE + String(S.sljedecaKartica).padStart(6, '0'); }
+function opisKupona(k) {
+    const tekst = k.vrsta === 'dostava' ? 'Besplatna dostava' : `${broj(k.postotak)}% popust`;
+    return `${tekst} · važi do ${datum(k.rok + 'T12:00:00')}`;
+}
+
+/* =========================================================================
+   DEMO PODACI — zvjezdice se računaju po pravilima iz kupovina
+   ========================================================================= */
+function demoPodaci() {
+    const spisak = [
+        ['Amra Hodžić', 'amra.hodzic@gmail.com', [45, 50], 'aktivan'],
+        ['Emir Delić', 'emir.delic@outlook.com', [120, 85, 60, 55], 'aktivan'],
+        ['Lejla Begović', 'lejla.begovic@gmail.com', [250], 'aktivan'],
+        ['Haris Mehmedović', 'haris.m@hotmail.com', [20], 'aktivan'],
+        ['Selma Kovačević', 'selma.kovacevic@gmail.com', [300, 410, 280, 250], 'aktivan'],
+        ['Adnan Smajić', 'adnan.smajic@yahoo.com', [60, 75, 110], 'aktivan'],
+        ['Merima Alić', 'merima.alic@gmail.com', [35, 40], 'aktivan'],
+        ['Kenan Hadžić', 'kenan.hadzic@gmail.com', [180, 220, 95], 'aktivan'],
+        ['Dženana Mujić', 'dzenana.mujic@outlook.com', [130], 'aktivan'],
+        ['Tarik Bešlić', 'tarik.beslic@gmail.com', [90, 150, 140, 60, 210], 'aktivan'],
+        ['Ajla Softić', 'ajla.softic@gmail.com', [265], 'aktivan'],
+        ['Nedim Husić', 'nedim.husic@hotmail.com', [55], 'blokiran'],
+        ['Belma Ibrahimović', 'belma.ibrahimovic@gmail.com', [400, 380], 'aktivan'],
+        ['Mirza Čaušević', 'mirza.causevic@yahoo.com', [70, 80], 'aktivan'],
+    ];
+    S = {
+        ver: DATA_VER,
+        postavke: JSON.parse(JSON.stringify(DEFAULT_POSTAVKE)),
+        clanovi: [], kupovine: [], dodjele: [], dnevnik: [],
+        sljedecaKartica: 100100, sljedeciRacun: 4100,
+    };
+    spisak.forEach(([ime, email, iznosi, status], i) => {
+        const pocetak = 40 + i * 6 + iznosi.length * 18;
+        const c = {
+            id: uid(), kartica: novaKartica(), ime, email, status,
+            nivoBodovi: 0, zvjezdice: 0, kuponi: [], historija: [], kreiran: danaPrije(pocetak + 5),
+        };
+        S.clanovi.push(c);
+        iznosi.forEach((iznos, j) => {
+            const at = danaPrije(pocetak - j * 18 - (i % 4), 9 + ((i + j) % 8));
+            S.sljedeciRacun += 1;
+            const k = { id: uid(), at, clanId: c.id, racun: `R-${S.sljedeciRacun}`, iznos, nivoBodovi: 0, zvjezdice: 0, status: 'cekanje' };
+            S.kupovine.push(k);
+            realizujKupovinu(k, c, at);
+        });
+    });
+    // kupovine na čekanju (bez bodova)
+    [[0, 60, 1], [3, 85, 0], [9, 120, 2]].forEach(([idx, iznos, dana]) => {
+        S.sljedeciRacun += 1;
+        S.kupovine.push({ id: uid(), at: danaPrije(dana, 14), clanId: S.clanovi[idx].id, racun: `R-${S.sljedeciRacun}`, iznos, nivoBodovi: 0, zvjezdice: 0, status: 'cekanje' });
+    });
+    // kuponi koje je dodijelio admin (ne troše zvjezdice)
+    S.clanovi[4].kuponi.push({ id: uid(), vrsta: 'popust', postotak: 10, rok: datumZaInput(20), izvor: 'Poklon za vjernost', at: danaPrije(10) });
+    S.clanovi[9].kuponi.push({ id: uid(), vrsta: 'dostava', postotak: 0, rok: datumZaInput(12), izvor: 'Kompenzacija dostave', at: danaPrije(5) });
+    S.kupovine.sort((a, b) => b.at.localeCompare(a.at));
+    S.clanovi.forEach((c) => c.historija.sort((a, b) => b.at.localeCompare(a.at)));
+    zapisi('Učitani demo podaci (14 članova).');
+    return S;
+}
+
+/* =========================================================================
+   TOAST
+   ========================================================================= */
+function toast(tekst, vrsta = 'ok') {
+    const el = document.createElement('div');
+    el.className = 'toast ' + (vrsta === 'error' ? 'is-error' : vrsta === 'ok' ? 'is-ok' : '');
+    el.textContent = tekst;
+    $('#toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3800);
+}
+
+/* =========================================================================
+   NAVIGACIJA
+   ========================================================================= */
+let aktivniTab = 'pregled';
+function otvoriTab(tab) {
+    aktivniTab = tab;
+    document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+    document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+    try { history.replaceState(null, '', '#' + tab); } catch (e) { /* ignore */ }
+    prikazi();
+}
+function prikazi() {
+    ({ pregled: prikaziPregled, clanovi: prikaziClanove, dodjela: prikaziDodjelu, postavke: prikaziPostavke, dnevnik: prikaziDnevnik })[aktivniTab]();
+}
+function osvjezi() { spremi(); prikazi(); }
+
+const oznakaNivoa = (n) => `<span class="badge ${n === NIVO_PLUS ? 'badge-plus' : 'badge-start'}">${n === NIVO_PLUS ? '★ ' : ''}${esc(n)}</span>`;
+const oznakaStatusa = (s) => (s === 'blokiran' ? '<span class="badge badge-block">Blokiran</span>' : '<span class="badge badge-ok">Aktivan</span>');
+const oznakaKupovine = (s) => (s === 'realizovana' ? '<span class="badge badge-ok">Realizovana</span>' : '<span class="badge badge-wait">Na čekanju</span>');
+const delta = (n) => (n >= 0 ? `<span class="plus num">+${broj(n)}</span>` : `<span class="minus num">−${broj(Math.abs(n))}</span>`);
+
+/* =========================================================================
+   1. PREGLED
+   ========================================================================= */
+function prikaziPregled() {
+    const sv = S.clanovi;
+    const plus = sv.filter((c) => nivo(c) === NIVO_PLUS).length;
+    const start = sv.length - plus;
+    const pct = sv.length ? Math.round((plus / sv.length) * 100) : 0;
+    const zvjezdice = r2(sv.reduce((s, c) => s + c.zvjezdice, 0));
+    const ukupno = r2(S.kupovine.filter((k) => k.status === 'realizovana').reduce((s, k) => s + k.iznos, 0));
+    const blizu = sv.filter((c) => c.status === 'aktivan' && nivo(c) === NIVO_START && P().pragPlus - c.nivoBodovi <= BLIZU_PLUS)
+        .sort((a, b) => b.nivoBodovi - a.nivoBodovi);
+    const top = sv.map((c) => ({ c, p: potrosnja(c.id) })).sort((a, b) => b.p - a.p).slice(0, 5);
+    const kupovine = [...S.kupovine].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
+
+    $('#tab-pregled').innerHTML = `
+    <div class="stack">
+        <div class="card card-feature">
+            <div>
+                <h2>Evidencija kupovine</h2>
+                <p>Pronađite kupca, upišite stvarno plaćenu vrijednost artikala i dodijelite Nivo bodove i zvjezdice.</p>
+            </div>
+            <button type="button" class="btn btn-primary" data-action="open-evidencija">★ Moj Klub Evidencija</button>
+        </div>
+
+        <div class="grid grid-4">
+            <div class="card"><div class="stat-label">Ukupno članova</div><div class="stat-value num">${broj(sv.length)}</div><div class="stat-sub">${broj(sv.filter((c) => c.status === 'aktivan').length)} aktivnih</div></div>
+            <div class="card"><div class="stat-label">PLUS članovi</div><div class="stat-value num">${broj(plus)}</div><div class="stat-sub">${pct}% svih članova</div></div>
+            <div class="card"><div class="stat-label">Zvjezdice u opticaju</div><div class="stat-value num">${broj(zvjezdice)} ★</div><div class="stat-sub">na stanju svih članova</div></div>
+            <div class="card"><div class="stat-label">Ukupna potrošnja</div><div class="stat-value num">${km(ukupno)}</div><div class="stat-sub">realizovane kupovine</div></div>
+        </div>
+
+        <div class="grid grid-2">
+            <div class="card">
+                <h3>Raspodjela po nivoima</h3>
+                <div class="dist-row"><strong>START</strong><div class="bar"><span style="width:${sv.length ? (start / sv.length) * 100 : 0}%"></span></div><span class="num">${start} (${100 - pct}%)</span></div>
+                <div class="dist-row"><strong>PLUS</strong><div class="bar is-plus"><span style="width:${pct}%"></span></div><span class="num">${plus} (${pct}%)</span></div>
+                <p class="hint">PLUS od ${broj(P().pragPlus)} Nivo bodova · START ${broj(P().stopaStart)} ★/KM · PLUS ${broj(P().stopaPlus)} ★/KM</p>
+            </div>
+            <div class="card">
+                <h3>Blizu nivoa PLUS <span class="hint">(fali ${BLIZU_PLUS} ili manje)</span></h3>
+                ${blizu.length ? `<ul class="list">${blizu.map((c) => `
+                    <li><button type="button" class="linkish" data-action="open-clan" data-id="${esc(c.id)}">${esc(c.ime)}</button>
+                    <span class="meta num">fali ${broj(r2(P().pragPlus - c.nivoBodovi))} bodova</span></li>`).join('')}</ul>`
+                : '<p class="hint">Trenutno nema članova blizu praga.</p>'}
+            </div>
+            <div class="card">
+                <h3>Top 5 po potrošnji</h3>
+                <ul class="list">${top.map(({ c, p }, i) => `
+                    <li><span>${i + 1}. <button type="button" class="linkish" data-action="open-clan" data-id="${esc(c.id)}">${esc(c.ime)}</button> ${oznakaNivoa(nivo(c))}</span>
+                    <strong class="num">${km(p)}</strong></li>`).join('')}</ul>
+            </div>
+            <div class="card">
+                <h3>Posljednje aktivnosti</h3>
+                <ul class="list">${S.dnevnik.slice(0, 6).map((z) => `<li><span>${esc(z.tekst)}</span><span class="meta">${datum(z.at, true)}</span></li>`).join('') || '<li class="hint">Nema aktivnosti.</li>'}</ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Evidencija kupovina <span class="hint">(zadnjih 8)</span></h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Datum</th><th>Kupac</th><th>Račun</th><th class="right">Iznos</th><th class="right">Nivo bodovi</th><th class="right">Zvjezdice</th><th>Status</th></tr></thead>
+                    <tbody>${kupovine.map((k) => {
+                        const c = clanPoId(k.clanId);
+                        return `<tr>
+                            <td class="num">${datum(k.at)}</td>
+                            <td>${c ? esc(c.ime) : '<span class="hint">obrisan član</span>'}</td>
+                            <td class="num">${esc(k.racun)}</td>
+                            <td class="right num">${km(k.iznos)}</td>
+                            <td class="right">${k.status === 'realizovana' ? delta(k.nivoBodovi) : '—'}</td>
+                            <td class="right">${k.status === 'realizovana' ? delta(k.zvjezdice) + ' ★' : '—'}</td>
+                            <td>${k.status === 'realizovana' ? oznakaKupovine(k.status)
+                                : `${oznakaKupovine(k.status)} ${c ? `<button type="button" class="btn btn-sm btn-green" data-action="realizuj" data-id="${esc(k.id)}">Realizuj</button>` : ''}`}</td>
+                        </tr>`;
+                    }).join('') || '<tr><td colspan="7" class="empty">Nema kupovina.</td></tr>'}</tbody>
+                </table>
+            </div>
+        </div>
+    </div>`;
+}
+
+function realizujNaCekanju(id) {
+    const k = S.kupovine.find((x) => x.id === id);
+    if (!k || k.status !== 'cekanje') return;
+    const c = clanPoId(k.clanId);
+    if (!c) { toast('Član ove kupovine više ne postoji.', 'error'); return; }
+    if (c.status === 'blokiran') { toast(`${c.ime} je blokiran — kupovina se ne može realizovati.`, 'error'); return; }
+    const o = realizujKupovinu(k, c);
+    zapisi(`Realizovana kupovina ${k.racun} (${c.ime}): ${km(k.iznos)} → +${broj(o.nivoBodovi)} Nivo bodova, +${broj(o.zvjezdice)} ★${o.prelaziUPlus ? ' · prelazak u PLUS' : ''}`);
+    toast(`Realizovano: +${broj(o.nivoBodovi)} Nivo bodova · +${broj(o.zvjezdice)} ★${o.prelaziUPlus ? ' · prelazi u PLUS!' : ''}`);
+    osvjezi();
+}
+
+/* =========================================================================
+   DIJALOG
+   ========================================================================= */
+const dlg = $('#dlg');
+function otvoriDijalog(naslov, html) {
+    dlg.innerHTML = `<div class="dlg-head"><h2 id="dlgTitle">${naslov}</h2><button type="button" class="btn btn-sm" data-action="close-dlg" aria-label="Zatvori">✕</button></div><div class="dlg-body">${html}</div>`;
+    if (!dlg.open) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }
+}
+function zatvoriDijalog() { if (dlg.open) dlg.close(); else dlg.removeAttribute('open'); }
+dlg.addEventListener('click', (e) => { if (e.target === dlg) zatvoriDijalog(); });
+
+/* =========================================================================
+   2. MOJ KLUB EVIDENCIJA
+   ========================================================================= */
+let evidencijaClanId = null;
+function otvoriEvidenciju() {
+    evidencijaClanId = null;
+    otvoriDijalog('★ Moj Klub Evidencija', `
+        <div class="field">
+            <label for="evSearch">Pretraga kupca</label>
+            <input type="search" id="evSearch" placeholder="Ime, broj kartice ili email" autocomplete="off">
+        </div>
+        <div class="search-results" id="evResults"></div>
+        <div id="evForm"></div>`);
+    prikaziRezultateEvidencije('');
+    $('#evSearch').focus();
+}
+function pretraziClanove(q) {
+    const t = q.trim().toLowerCase();
+    if (!t) return S.clanovi.slice(0, 8);
+    return S.clanovi.filter((c) => [c.ime, c.kartica, c.email].some((v) => v.toLowerCase().includes(t))).slice(0, 12);
+}
+function prikaziRezultateEvidencije(q) {
+    const rez = pretraziClanove(q);
+    $('#evResults').innerHTML = rez.length ? rez.map((c) => `
+        <button type="button" data-action="ev-odaberi" data-id="${esc(c.id)}">
+            <span><strong>${esc(c.ime)}</strong><span class="cell-sub num">${esc(c.kartica)} · ${esc(c.email)}</span></span>
+            <span>${c.status === 'blokiran' ? oznakaStatusa(c.status) + ' ' : ''}${oznakaNivoa(nivo(c))}</span>
+        </button>`).join('') : '<p class="hint">Nema kupca za ovaj upit.</p>';
+}
+function odaberiZaEvidenciju(id) {
+    const c = clanPoId(id);
+    if (!c) return;
+    evidencijaClanId = id;
+    $('#evResults').innerHTML = '';
+    const blokiran = c.status === 'blokiran';
+    $('#evForm').innerHTML = `
+        <div class="stack">
+            <div class="member-card">
+                <div><div class="k">Kupac</div><div class="name">${esc(c.ime)}</div><div class="k num">${esc(c.kartica)}</div></div>
+                <div><div class="k">Nivo</div><div class="v">${oznakaNivoa(nivo(c))}</div></div>
+                <div><div class="k">Nivo bodovi</div><div class="v num">${broj(c.nivoBodovi)}</div></div>
+                <div><div class="k">Zvjezdice</div><div class="v num">${broj(c.zvjezdice)} ★</div></div>
+            </div>
+            ${blokiran ? '<p class="alert">Član je blokiran — kupovina se ne može evidentirati.</p>' : `
+            <form id="evKupovina" class="stack" novalidate>
+                <div class="form-row">
+                    <div class="field"><label for="evIznos">Stvarno plaćena vrijednost artikala (KM)</label><input type="text" inputmode="decimal" id="evIznos" placeholder="npr. 120,00" required></div>
+                    <div class="field"><label for="evRacun">Broj računa ili narudžbe</label><input type="text" id="evRacun" maxlength="40" placeholder="npr. R-4200" required></div>
+                </div>
+                <label class="check"><input type="checkbox" id="evRealizovana" checked> Narudžba je realizovana</label>
+                <div class="preview" id="evPreview">Upišite iznos za obračun.</div>
+                <div class="form-row">
+                    <button type="submit" class="btn btn-primary">Evidentiraj kupovinu</button>
+                    <button type="button" class="btn" data-action="open-evidencija">Drugi kupac</button>
+                </div>
+            </form>`}
+        </div>`;
+    $('#evSearch').value = c.ime;
+    if (!blokiran) $('#evIznos').focus();
+}
+function osvjeziPreviewEvidencije() {
+    const c = clanPoId(evidencijaClanId);
+    const el = $('#evPreview');
+    if (!c || !el) return;
+    const iznos = parseBroj($('#evIznos').value);
+    const realizovana = $('#evRealizovana').checked;
+    el.classList.remove('is-cross');
+    if (!(iznos > 0)) { el.textContent = 'Upišite iznos veći od 0 za obračun.'; return; }
+    const o = obracun(c.nivoBodovi, r2(iznos));
+    if (!realizovana) {
+        el.innerHTML = `Na čekanju — bodovi se dodjeljuju tek nakon realizacije <span class="hint">(bilo bi +${broj(o.nivoBodovi)} Nivo bodova · +${broj(o.zvjezdice)} ★)</span>`;
+        return;
+    }
+    el.innerHTML = `+${broj(o.nivoBodovi)} Nivo bodova · +${broj(o.zvjezdice)} ★${o.prelaziUPlus ? '<span class="warn">★ prelazi u nivo PLUS!</span>' : ''}`;
+    if (o.prelaziUPlus) el.classList.add('is-cross');
+}
+function evidentirajKupovinu() {
+    const c = clanPoId(evidencijaClanId);
+    if (!c) return;
+    if (c.status === 'blokiran') { toast('Blokiranom članu se kupovina ne može evidentirati.', 'error'); return; }
+    const iznos = r2(parseBroj($('#evIznos').value));
+    const racun = $('#evRacun').value.trim();
+    if (!(iznos > 0)) { toast('Iznos mora biti veći od 0.', 'error'); $('#evIznos').focus(); return; }
+    if (!racun) { toast('Upišite broj računa ili narudžbe.', 'error'); $('#evRacun').focus(); return; }
+    if (S.kupovine.some((k) => k.racun.toLowerCase() === racun.toLowerCase())) { toast(`Račun ${racun} je već evidentiran.`, 'error'); return; }
+    const k = { id: uid(), at: sadaIso(), clanId: c.id, racun, iznos, nivoBodovi: 0, zvjezdice: 0, status: 'cekanje' };
+    S.kupovine.unshift(k);
+    if ($('#evRealizovana').checked) {
+        const o = realizujKupovinu(k, c);
+        zapisi(`Nova kupovina ${racun} (${c.ime}): ${km(iznos)} → +${broj(o.nivoBodovi)} Nivo bodova, +${broj(o.zvjezdice)} ★${o.prelaziUPlus ? ' · prelazak u PLUS' : ''}`);
+        toast(`Evidentirano: +${broj(o.nivoBodovi)} Nivo bodova · +${broj(o.zvjezdice)} ★${o.prelaziUPlus ? ' · prelazi u PLUS!' : ''}`);
+    } else {
+        zapisi(`Nova kupovina na čekanju ${racun} (${c.ime}): ${km(iznos)}`);
+        toast('Kupovina je upisana na čekanju — bez bodova do realizacije.', 'info');
+    }
+    osvjezi();
+    odaberiZaEvidenciju(c.id);
+}
+
+/* =========================================================================
+   3. ČLANOVI
+   ========================================================================= */
+const filterClanova = { q: '', nivo: '', status: '' };
+function prikaziClanove() {
+    $('#tab-clanovi').innerHTML = `
+        <div class="section-head">
+            <div><h2>Članovi</h2><p>Kliknite na red za uređivanje člana.</p></div>
+            <div class="form-row">
+                <button type="button" class="btn" data-action="copy-csv">Kopiraj CSV</button>
+                <button type="button" class="btn btn-primary" data-action="novi-clan">+ Novi član</button>
+            </div>
+        </div>
+        <div class="form-row" style="margin-bottom:12px">
+            <div class="field" style="flex:3 1 240px"><label for="fQ">Pretraga</label><input type="search" id="fQ" placeholder="Ime, kartica ili email" value="${esc(filterClanova.q)}"></div>
+            <div class="field"><label for="fNivo">Nivo</label><select id="fNivo"><option value="">Svi nivoi</option><option value="START">START</option><option value="PLUS">PLUS</option></select></div>
+            <div class="field"><label for="fStatus">Status</label><select id="fStatus"><option value="">Svi statusi</option><option value="aktivan">Aktivan</option><option value="blokiran">Blokiran</option></select></div>
+            <p class="hint" id="fCount" style="flex:1 1 100%"></p>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Kartica</th><th>Kupac</th><th>Nivo</th><th>Nivo bodovi</th><th class="right">Zvjezdice</th><th class="right">Kuponi</th><th class="right">Narudžbe</th><th>Status</th></tr></thead>
+                <tbody id="clanoviBody"></tbody>
+            </table>
+        </div>`;
+    $('#fNivo').value = filterClanova.nivo;
+    $('#fStatus').value = filterClanova.status;
+    prikaziTabeluClanova();
+}
+function filtriraniClanovi() {
+    const t = filterClanova.q.trim().toLowerCase();
+    return S.clanovi.filter((c) =>
+        (!t || [c.ime, c.kartica, c.email].some((v) => v.toLowerCase().includes(t))) &&
+        (!filterClanova.nivo || nivo(c) === filterClanova.nivo) &&
+        (!filterClanova.status || c.status === filterClanova.status)
+    ).sort((a, b) => a.ime.localeCompare(b.ime, 'bs'));
+}
+function prikaziTabeluClanova() {
+    const lista = filtriraniClanovi();
+    const prag = P().pragPlus;
+    $('#fCount').textContent = `Prikazano ${lista.length} od ${S.clanovi.length} ${clanovaRijec(S.clanovi.length)}`;
+    $('#clanoviBody').innerHTML = lista.map((c) => {
+        const n = nivo(c);
+        const napredak = Math.min(100, (c.nivoBodovi / prag) * 100);
+        return `<tr class="clickable" data-action="open-clan" data-id="${esc(c.id)}" tabindex="0">
+            <td class="num">${esc(c.kartica)}</td>
+            <td><strong>${esc(c.ime)}</strong><span class="cell-sub">${esc(c.email)}</span></td>
+            <td>${oznakaNivoa(n)}</td>
+            <td><div class="progress-cell"><span class="num">${broj(c.nivoBodovi)}${n === NIVO_START ? ` / ${broj(prag)}` : ''}</span><div class="bar ${n === NIVO_PLUS ? 'is-plus' : ''}"><span style="width:${napredak}%"></span></div></div></td>
+            <td class="right num">${broj(c.zvjezdice)} ★</td>
+            <td class="right num">${c.kuponi.length}</td>
+            <td class="right num">${kupovineClana(c.id).length}</td>
+            <td>${oznakaStatusa(c.status)}</td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="8" class="empty">Nema članova za odabrane filtere.</td></tr>';
+}
+function csvClanova() {
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const redovi = [['Kartica', 'Ime', 'Email', 'Nivo', 'Nivo bodovi', 'Zvjezdice', 'Kuponi', 'Narudžbe', 'Potrošnja KM', 'Status']];
+    filtriraniClanovi().forEach((c) => redovi.push([c.kartica, c.ime, c.email, nivo(c), c.nivoBodovi, c.zvjezdice, c.kuponi.length, kupovineClana(c.id).length, potrosnja(c.id), c.status]));
+    return redovi.map((r) => r.map(q).join(';')).join('\n');
+}
+async function kopirajCsv() {
+    const csv = csvClanova();
+    try {
+        await navigator.clipboard.writeText(csv);
+        toast('CSV je kopiran u međuspremnik.');
+    } catch (e) {
+        otvoriDijalog('CSV članova', `<p class="hint">Automatsko kopiranje nije dostupno. Označite tekst i kopirajte ručno.</p><textarea id="csvOut" rows="12" readonly>${esc(csv)}</textarea>`);
+        $('#csvOut').select();
+    }
+}
+
+function otvoriNovogClana() {
+    otvoriDijalog('Novi član', `
+        <form id="noviClanForm" class="stack" novalidate>
+            <p class="hint">Broj kartice se dodjeljuje automatski: <strong class="num">${PREFIKS_KARTICE}${String(S.sljedecaKartica + 1).padStart(6, '0')}</strong></p>
+            <div class="form-row">
+                <div class="field"><label for="ncIme">Ime i prezime</label><input type="text" id="ncIme" maxlength="80" required></div>
+                <div class="field"><label for="ncEmail">Email</label><input type="email" id="ncEmail" maxlength="120" required></div>
+            </div>
+            <div class="form-row"><button type="submit" class="btn btn-primary">Dodaj člana</button></div>
+        </form>`);
+    $('#ncIme').focus();
+}
+const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+function dodajClana() {
+    const ime = $('#ncIme').value.trim();
+    const email = $('#ncEmail').value.trim();
+    if (ime.length < 2) { toast('Upišite ime i prezime.', 'error'); return; }
+    if (!emailOk(email)) { toast('Email nije ispravan.', 'error'); return; }
+    if (S.clanovi.some((c) => c.email.toLowerCase() === email.toLowerCase())) { toast('Član s ovim emailom već postoji.', 'error'); return; }
+    const c = { id: uid(), kartica: novaKartica(), ime, email, status: 'aktivan', nivoBodovi: 0, zvjezdice: 0, kuponi: [], historija: [], kreiran: sadaIso() };
+    S.clanovi.push(c);
+    zapisi(`Novi član ${ime} (${c.kartica})`);
+    toast(`Dodan član ${ime} · ${c.kartica}`);
+    osvjezi();
+    otvoriClana(c.id);
+}
+
+/* Uređivanje člana */
+let brisanjeArmed = null;
+function otvoriClana(id) {
+    const c = clanPoId(id);
+    if (!c) return;
+    brisanjeArmed = null;
+    const n = nivo(c);
+    otvoriDijalog(esc(c.ime), `
+        <div class="member-card">
+            <div><div class="k">Kartica</div><div class="name num">${esc(c.kartica)}</div></div>
+            <div><div class="k">Nivo</div><div class="v">${oznakaNivoa(n)}</div></div>
+            <div><div class="k">Nivo bodovi</div><div class="v num">${broj(c.nivoBodovi)}</div></div>
+            <div><div class="k">Zvjezdice</div><div class="v num">${broj(c.zvjezdice)} ★</div></div>
+            <div><div class="k">Potrošnja</div><div class="v num">${km(potrosnja(c.id))}</div></div>
+            <div><div class="k">Status</div><div class="v">${oznakaStatusa(c.status)}</div></div>
+        </div>
+
+        <form class="dlg-section" id="clanPodaci" data-id="${esc(c.id)}" novalidate>
+            <h3>Podaci člana</h3>
+            <div class="form-row">
+                <div class="field"><label for="cIme">Ime i prezime</label><input type="text" id="cIme" maxlength="80" value="${esc(c.ime)}"></div>
+                <div class="field"><label for="cEmail">Email</label><input type="email" id="cEmail" maxlength="120" value="${esc(c.email)}"></div>
+            </div>
+            <div class="form-row">
+                <div class="field"><label for="cBodovi">Nivo bodovi</label><input type="text" inputmode="decimal" id="cBodovi" value="${esc(c.nivoBodovi)}"></div>
+                <div class="field"><label for="cStatus">Status</label><select id="cStatus"><option value="aktivan">Aktivan</option><option value="blokiran">Blokiran</option></select></div>
+                <button type="submit" class="btn btn-primary">Spremi podatke</button>
+            </div>
+            <p class="hint">Izmjena Nivo bodova mijenja samo nivo, ne zvjezdice.</p>
+        </form>
+
+        <form class="dlg-section" id="clanZvjezdice" data-id="${esc(c.id)}" novalidate>
+            <h3>Zvjezdice · na stanju <span class="num">${broj(c.zvjezdice)} ★</span></h3>
+            <div class="form-row">
+                <div class="field" style="flex:0 1 140px"><label for="zBroj">Broj zvjezdica</label><input type="text" inputmode="decimal" id="zBroj" placeholder="npr. 50"></div>
+                <div class="field"><label for="zRazlog">Razlog</label><input type="text" id="zRazlog" maxlength="120" placeholder="npr. Kompenzacija za kašnjenje"></div>
+            </div>
+            <div class="form-row">
+                <button type="button" class="btn btn-green" data-action="zvjezdice" data-smjer="1" data-id="${esc(c.id)}">+ Dodaj</button>
+                <button type="button" class="btn btn-red" data-action="zvjezdice" data-smjer="-1" data-id="${esc(c.id)}">− Oduzmi</button>
+            </div>
+        </form>
+
+        <form class="dlg-section" id="clanKupon" data-id="${esc(c.id)}" novalidate>
+            <h3>Kuponi</h3>
+            ${c.kuponi.length ? `<ul class="list">${c.kuponi.map((k) => `
+                <li><span><strong>${esc(opisKupona(k))}</strong><span class="cell-sub">${esc(k.izvor || 'Dodjela')}</span></span>
+                <button type="button" class="btn btn-sm btn-red" data-action="ukloni-kupon" data-id="${esc(c.id)}" data-kupon="${esc(k.id)}">Ukloni</button></li>`).join('')}</ul>`
+            : '<p class="hint">Član nema aktivnih kupona.</p>'}
+            <div class="form-row">
+                <div class="field"><label for="kVrsta">Vrsta kupona</label><select id="kVrsta">${KUPON_POPUSTI.map((p) => `<option value="${p}">${p}% popust</option>`).join('')}<option value="dostava">Besplatna dostava</option></select></div>
+                <div class="field"><label for="kRok">Važi do</label><input type="date" id="kRok" value="${datumZaInput(KUPON_ROK_DANA)}" min="${datumZaInput(0)}"></div>
+                <button type="submit" class="btn btn-primary">Dodijeli kupon</button>
+            </div>
+        </form>
+
+        <section class="dlg-section">
+            <h3>Historija zvjezdica</h3>
+            ${c.historija.length ? `<ul class="list">${c.historija.slice(0, 30).map((h) => `
+                <li><span>${esc(h.razlog)}<span class="cell-sub">${datum(h.at, true)}</span></span>${delta(h.delta)}</li>`).join('')}</ul>`
+            : '<p class="hint">Nema promjena.</p>'}
+        </section>
+
+        <section class="dlg-section">
+            <h3>Brisanje člana</h3>
+            <p class="hint">Briše člana, njegove kupone i historiju. Kupovine ostaju u evidenciji kao "obrisan član".</p>
+            <div><button type="button" class="btn btn-red" data-action="obrisi-clana" data-id="${esc(c.id)}">Obriši člana</button></div>
+        </section>`);
+    $('#cStatus').value = c.status;
+}
+function spremiPodatkeClana(id) {
+    const c = clanPoId(id);
+    if (!c) return;
+    const ime = $('#cIme').value.trim();
+    const email = $('#cEmail').value.trim();
+    const bodovi = parseBroj($('#cBodovi').value);
+    const status = $('#cStatus').value;
+    if (ime.length < 2) { toast('Upišite ime i prezime.', 'error'); return; }
+    if (!emailOk(email)) { toast('Email nije ispravan.', 'error'); return; }
+    if (S.clanovi.some((x) => x.id !== id && x.email.toLowerCase() === email.toLowerCase())) { toast('Drugi član već koristi ovaj email.', 'error'); return; }
+    if (!(bodovi >= 0)) { toast('Nivo bodovi moraju biti 0 ili više.', 'error'); return; }
+    const promjene = [];
+    if (ime !== c.ime) promjene.push(`ime "${c.ime}" → "${ime}"`);
+    if (email !== c.email) promjene.push(`email → ${email}`);
+    if (r2(bodovi) !== c.nivoBodovi) promjene.push(`Nivo bodovi ${broj(c.nivoBodovi)} → ${broj(r2(bodovi))}`);
+    if (status !== c.status) promjene.push(`status → ${status}`);
+    if (!promjene.length) { toast('Nema promjena za spremanje.', 'info'); return; }
+    const stariNivo = nivo(c);
+    Object.assign(c, { ime, email, nivoBodovi: r2(bodovi), status });
+    zapisi(`Izmjena člana ${c.kartica}: ${promjene.join(', ')}${stariNivo !== nivo(c) ? ` · nivo ${stariNivo} → ${nivo(c)}` : ''}`);
+    toast('Podaci člana su spremljeni.');
+    osvjezi();
+    otvoriClana(id);
+}
+function promijeniZvjezdiceRucno(id, smjer) {
+    const c = clanPoId(id);
+    if (!c) return;
+    const n = r2(parseBroj($('#zBroj').value));
+    const razlog = $('#zRazlog').value.trim();
+    if (!(n > 0)) { toast('Broj zvjezdica mora biti veći od 0.', 'error'); return; }
+    if (!razlog) { toast('Upišite razlog promjene.', 'error'); $('#zRazlog').focus(); return; }
+    if (smjer < 0 && n > c.zvjezdice) { toast(`Član ima samo ${broj(c.zvjezdice)} ★ — stanje ne može ići ispod nule.`, 'error'); return; }
+    promijeniZvjezdice(c, smjer * n, razlog);
+    zapisi(`${smjer > 0 ? 'Dodano' : 'Oduzeto'} ${broj(n)} ★ — ${c.ime} (${razlog})`);
+    toast(`${smjer > 0 ? '+' : '−'}${broj(n)} ★ · novo stanje ${broj(c.zvjezdice)} ★`);
+    osvjezi();
+    otvoriClana(id);
+}
+function dodijeliKuponClanu(id) {
+    const c = clanPoId(id);
+    if (!c) return;
+    const k = noviKupon($('#kVrsta').value, $('#kRok').value, 'Ručna dodjela');
+    if (!k) return;
+    c.kuponi.push(k);
+    zapisi(`Kupon dodijeljen: ${c.ime} — ${opisKupona(k)}`);
+    toast(`Kupon dodijeljen: ${opisKupona(k)}`);
+    osvjezi();
+    otvoriClana(id);
+}
+function noviKupon(vrsta, rok, izvor) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rok || '')) { toast('Odaberite rok važenja kupona.', 'error'); return null; }
+    if (rok < datumZaInput(0)) { toast('Rok važenja ne može biti u prošlosti.', 'error'); return null; }
+    const dostava = vrsta === 'dostava';
+    const postotak = dostava ? 0 : Number(vrsta);
+    if (!dostava && !KUPON_POPUSTI.includes(postotak)) { toast('Nepoznata vrsta kupona.', 'error'); return null; }
+    return { id: uid(), vrsta: dostava ? 'dostava' : 'popust', postotak, rok, izvor, at: sadaIso() };
+}
+function ukloniKupon(id, kuponId) {
+    const c = clanPoId(id);
+    if (!c) return;
+    const k = c.kuponi.find((x) => x.id === kuponId);
+    if (!k) return;
+    c.kuponi = c.kuponi.filter((x) => x.id !== kuponId);
+    zapisi(`Kupon uklonjen: ${c.ime} — ${opisKupona(k)}`);
+    toast('Kupon je uklonjen.');
+    osvjezi();
+    otvoriClana(id);
+}
+function obrisiClana(id, dugme) {
+    const c = clanPoId(id);
+    if (!c) return;
+    if (brisanjeArmed !== id) {
+        brisanjeArmed = id;
+        dugme.classList.add('is-armed');
+        dugme.textContent = 'Kliknite ponovo za potvrdu brisanja';
+        setTimeout(() => {
+            if (brisanjeArmed === id && dugme.isConnected) { brisanjeArmed = null; dugme.classList.remove('is-armed'); dugme.textContent = 'Obriši člana'; }
+        }, 5000);
+        return;
+    }
+    S.clanovi = S.clanovi.filter((x) => x.id !== id);
+    brisanjeArmed = null;
+    zapisi(`Obrisan član ${c.ime} (${c.kartica})`);
+    toast(`Član ${c.ime} je obrisan.`);
+    zatvoriDijalog();
+    osvjezi();
+}
+
+/* =========================================================================
+   4. DODJELA
+   ========================================================================= */
+const dodjelaForma = { primaoci: 'svi', clanId: '', vrsta: 'zvjezdice', broj: '', kupon: '10', rok: '', razlog: '' };
+function primaociDodjele() {
+    const aktivni = S.clanovi.filter((c) => c.status === 'aktivan');
+    switch (dodjelaForma.primaoci) {
+        case 'start': return aktivni.filter((c) => nivo(c) === NIVO_START);
+        case 'plus': return aktivni.filter((c) => nivo(c) === NIVO_PLUS);
+        case 'jedan': return aktivni.filter((c) => c.id === dodjelaForma.clanId);
+        default: return aktivni;
+    }
+}
+function prikaziDodjelu() {
+    if (!dodjelaForma.rok) dodjelaForma.rok = datumZaInput(KUPON_ROK_DANA);
+    const aktivni = S.clanovi.filter((c) => c.status === 'aktivan').sort((a, b) => a.ime.localeCompare(b.ime, 'bs'));
+    const radio = (name, value, label, cur) => `<label><input type="radio" name="${name}" value="${value}"${cur === value ? ' checked' : ''}> ${label}</label>`;
+    $('#tab-dodjela').innerHTML = `
+        <div class="section-head"><div><h2>Dodjela</h2><p>Dodijelite zvjezdice ili kupone grupi članova ili jednom članu. Blokirani članovi su isključeni.</p></div></div>
+        <div class="grid grid-2">
+            <form class="card stack" id="dodjelaForm" novalidate>
+                <div class="field"><span class="field-label">Primaoci</span>
+                    <div class="choice-group">${radio('dPrim', 'svi', 'Svi aktivni članovi', dodjelaForma.primaoci)}${radio('dPrim', 'start', 'Samo START', dodjelaForma.primaoci)}${radio('dPrim', 'plus', 'Samo PLUS', dodjelaForma.primaoci)}${radio('dPrim', 'jedan', 'Jedan član', dodjelaForma.primaoci)}</div>
+                </div>
+                <div class="field" ${dodjelaForma.primaoci === 'jedan' ? '' : 'hidden'}><label for="dClan">Član</label>
+                    <select id="dClan"><option value="">— odaberite člana —</option>${aktivni.map((c) => `<option value="${esc(c.id)}"${c.id === dodjelaForma.clanId ? ' selected' : ''}>${esc(c.ime)} · ${esc(c.kartica)}</option>`).join('')}</select>
+                </div>
+                <div class="field"><span class="field-label">Vrsta</span>
+                    <div class="choice-group">${radio('dVrsta', 'zvjezdice', 'Zvjezdice', dodjelaForma.vrsta)}${radio('dVrsta', 'kupon', 'Kupon', dodjelaForma.vrsta)}</div>
+                </div>
+                <div class="form-row" ${dodjelaForma.vrsta === 'zvjezdice' ? '' : 'hidden'}>
+                    <div class="field"><label for="dBroj">Broj zvjezdica po članu</label><input type="text" inputmode="decimal" id="dBroj" value="${esc(dodjelaForma.broj)}" placeholder="npr. 25"></div>
+                </div>
+                <div class="form-row" ${dodjelaForma.vrsta === 'kupon' ? '' : 'hidden'}>
+                    <div class="field"><label for="dKupon">Kupon</label><select id="dKupon">${KUPON_POPUSTI.map((p) => `<option value="${p}"${String(p) === dodjelaForma.kupon ? ' selected' : ''}>${p}% popust</option>`).join('')}<option value="dostava"${dodjelaForma.kupon === 'dostava' ? ' selected' : ''}>Besplatna dostava</option></select></div>
+                    <div class="field"><label for="dRok">Važi do</label><input type="date" id="dRok" value="${esc(dodjelaForma.rok)}" min="${datumZaInput(0)}"></div>
+                </div>
+                <div class="field"><label for="dRazlog">Razlog</label><input type="text" id="dRazlog" maxlength="120" value="${esc(dodjelaForma.razlog)}" placeholder="npr. Black Friday poklon"></div>
+                <div class="preview" id="dPreview"></div>
+                <div><button type="submit" class="btn btn-primary">Potvrdi dodjelu</button></div>
+            </form>
+            <div class="card">
+                <h3>Nedavne dodjele</h3>
+                ${S.dodjele.length ? `<ul class="list">${S.dodjele.slice(0, 15).map((d) => `
+                    <li><span><strong>${esc(d.opis)}</strong><span class="cell-sub">${esc(d.primaoci)} · ${esc(d.razlog)}</span></span>
+                    <span class="meta">${datum(d.at, true)}<br>${d.broj} ${clanovaRijec(d.broj)}</span></li>`).join('')}</ul>`
+                : '<p class="hint">Još nema dodjela.</p>'}
+            </div>
+        </div>`;
+    osvjeziPreviewDodjele();
+}
+function osvjeziPreviewDodjele() {
+    const el = $('#dPreview');
+    if (!el) return;
+    const n = primaociDodjele().length;
+    el.textContent = `Bit će dodijeljeno: ${n} ${clanovaRijec(n)}`;
+}
+function potvrdiDodjelu() {
+    const primaoci = primaociDodjele();
+    const razlog = dodjelaForma.razlog.trim();
+    if (dodjelaForma.primaoci === 'jedan' && !dodjelaForma.clanId) { toast('Odaberite člana.', 'error'); return; }
+    if (!primaoci.length) { toast('Nema primalaca za ovu dodjelu.', 'error'); return; }
+    if (!razlog) { toast('Upišite razlog dodjele.', 'error'); $('#dRazlog').focus(); return; }
+    const nazivPrimalaca = { svi: 'Svi aktivni', start: 'Samo START', plus: 'Samo PLUS', jedan: primaoci[0]?.ime || 'Jedan član' }[dodjelaForma.primaoci];
+    let opis;
+    if (dodjelaForma.vrsta === 'zvjezdice') {
+        const n = r2(parseBroj(dodjelaForma.broj));
+        if (!(n > 0)) { toast('Broj zvjezdica mora biti veći od 0.', 'error'); $('#dBroj').focus(); return; }
+        primaoci.forEach((c) => promijeniZvjezdice(c, n, `Dodjela: ${razlog}`));
+        opis = `+${broj(n)} ★`;
+    } else {
+        const probni = noviKupon(dodjelaForma.kupon, dodjelaForma.rok, `Dodjela: ${razlog}`);
+        if (!probni) return;
+        primaoci.forEach((c) => c.kuponi.push({ ...probni, id: uid() }));
+        opis = opisKupona(probni);
+    }
+    S.dodjele.unshift({ id: uid(), at: sadaIso(), opis, primaoci: nazivPrimalaca, razlog, broj: primaoci.length });
+    S.dodjele = S.dodjele.slice(0, 50);
+    zapisi(`Dodjela ${opis} → ${nazivPrimalaca} (${primaoci.length} ${clanovaRijec(primaoci.length)}) · ${razlog}`);
+    toast(`Dodijeljeno ${primaoci.length} ${clanovaRijec(primaoci.length)}: ${opis}`);
+    dodjelaForma.broj = ''; dodjelaForma.razlog = '';
+    osvjezi();
+}
+
+/* =========================================================================
+   5. POSTAVKE PROGRAMA
+   ========================================================================= */
+let nacrtKupona = null;
+function prikaziPostavke() {
+    if (!nacrtKupona) nacrtKupona = P().kuponi.map((k) => ({ ...k }));
+    $('#tab-postavke').innerHTML = `
+        <div class="section-head"><div><h2>Postavke programa</h2><p>Promjene praga se odmah primjenjuju na nivoe svih članova.</p></div></div>
+        <div class="grid grid-2">
+            <form class="card stack" id="postavkeForm" novalidate>
+                <h3>Nivoi i stope</h3>
+                <div class="form-row">
+                    <div class="field"><label for="sPrag">Prag za PLUS (Nivo bodovi)</label><input type="text" inputmode="decimal" id="sPrag" value="${esc(P().pragPlus)}"></div>
+                </div>
+                <div class="form-row">
+                    <div class="field"><label for="sStart">START — zvjezdica po 1 KM</label><input type="text" inputmode="decimal" id="sStart" value="${esc(P().stopaStart)}"></div>
+                    <div class="field"><label for="sPlus">PLUS — zvjezdica po 1 KM</label><input type="text" inputmode="decimal" id="sPlus" value="${esc(P().stopaPlus)}"></div>
+                </div>
+
+                <h3>Kuponi za zvjezdice</h3>
+                <div class="table-wrap">
+                    <table style="min-width:360px">
+                        <thead><tr><th>Popust %</th><th>Cijena (★)</th><th></th></tr></thead>
+                        <tbody id="kuponiBody">${nacrtKupona.map((k, i) => `
+                            <tr>
+                                <td><input type="text" inputmode="decimal" data-kupon-polje="postotak" data-i="${i}" value="${esc(k.postotak)}" aria-label="Popust u procentima"></td>
+                                <td><input type="text" inputmode="numeric" data-kupon-polje="cijena" data-i="${i}" value="${esc(k.cijena)}" aria-label="Cijena u zvjezdicama"></td>
+                                <td class="right"><button type="button" class="btn btn-sm btn-red" data-action="ukloni-red-kupona" data-i="${i}">Ukloni</button></td>
+                            </tr>`).join('') || '<tr><td colspan="3" class="empty">Nema kupona.</td></tr>'}</tbody>
+                    </table>
+                </div>
+                <div class="form-row">
+                    <button type="button" class="btn" data-action="dodaj-red-kupona">+ Dodaj red</button>
+                    <button type="submit" class="btn btn-primary">Spremi postavke</button>
+                </div>
+            </form>
+            <div class="note">
+                <strong>Pravila programa</strong>
+                <ul>
+                    <li>Dva nivoa: <strong>START</strong> i <strong>PLUS</strong>.</li>
+                    <li>Za svaku potrošenu 1 KM član dobija ${broj(NIVO_BOD_PO_KM)} Nivo bod — Nivo bodovi služe samo za napredovanje.</li>
+                    <li>Zvjezdice: START 1 KM = ${broj(P().stopaStart)} ★, PLUS 1 KM = ${broj(P().stopaPlus)} ★.</li>
+                    <li>Prelazak u PLUS je automatski na ${broj(P().pragPlus)} Nivo bodova.</li>
+                    <li>Ako jedna kupovina prelazi prag, dio do praga se računa po START stopi, a ostatak po PLUS stopi.</li>
+                    <li>Zvjezdice se troše za popuste; nivo se trošenjem ne gubi.</li>
+                    <li>Bodovi se računaju na stvarno plaćenu vrijednost artikala i dodjeljuju tek nakon realizacije narudžbe.</li>
+                    <li>Kuponi: ${P().kuponi.map((k) => `${broj(k.postotak)}% = ${broj(k.cijena)} ★`).join(', ')}. Aktivacija kupona se ne može poništiti.</li>
+                    <li>Promjena stopa važi za buduće kupovine; ranije dodijeljene zvjezdice se ne preračunavaju.</li>
+                </ul>
+            </div>
+        </div>`;
+}
+function spremiPostavke() {
+    const prag = parseBroj($('#sPrag').value);
+    const stopaStart = parseBroj($('#sStart').value);
+    const stopaPlus = parseBroj($('#sPlus').value);
+    if (!(prag > 0)) { toast('Prag za PLUS mora biti veći od 0.', 'error'); return; }
+    if (!(stopaStart > 0) || !(stopaPlus > 0)) { toast('Stope zvjezdica moraju biti veće od 0.', 'error'); return; }
+    const kuponi = [];
+    for (const k of nacrtKupona) {
+        const postotak = parseBroj(k.postotak), cijena = parseBroj(k.cijena);
+        if (!(postotak > 0 && postotak <= 100)) { toast('Popust mora biti između 1 i 100%.', 'error'); return; }
+        if (!(cijena > 0) || !Number.isInteger(cijena)) { toast('Cijena kupona mora biti cijeli broj zvjezdica veći od 0.', 'error'); return; }
+        if (kuponi.some((x) => x.postotak === postotak)) { toast(`Popust ${broj(postotak)}% se ponavlja.`, 'error'); return; }
+        kuponi.push({ postotak, cijena });
+    }
+    kuponi.sort((a, b) => a.postotak - b.postotak);
+    const prije = JSON.stringify(P());
+    const plusPrije = S.clanovi.filter((c) => nivo(c) === NIVO_PLUS).length;
+    S.postavke = { pragPlus: r2(prag), stopaStart: r2(stopaStart), stopaPlus: r2(stopaPlus), kuponi };
+    if (JSON.stringify(P()) === prije) { toast('Nema promjena za spremanje.', 'info'); return; }
+    const plusPoslije = S.clanovi.filter((c) => nivo(c) === NIVO_PLUS).length;
+    nacrtKupona = null;
+    zapisi(`Izmjena postavki: prag ${broj(P().pragPlus)}, START ${broj(P().stopaStart)} ★/KM, PLUS ${broj(P().stopaPlus)} ★/KM, kuponi ${kuponi.map((k) => `${k.postotak}%=${k.cijena}★`).join(', ')}`);
+    toast(`Postavke su spremljene. PLUS članova: ${plusPrije} → ${plusPoslije}.`);
+    osvjezi();
+}
+
+/* =========================================================================
+   6. DNEVNIK
+   ========================================================================= */
+function prikaziDnevnik() {
+    $('#tab-dnevnik').innerHTML = `
+        <div class="section-head"><div><h2>Dnevnik</h2><p>Zadnjih ${DNEVNIK_MAX} izmjena — kupovine, dodjele, izmjene članova i postavki.</p></div></div>
+        <div class="table-wrap">
+            <table style="min-width:520px">
+                <thead><tr><th style="width:170px">Datum i vrijeme</th><th>Izmjena</th></tr></thead>
+                <tbody>${S.dnevnik.map((z) => `<tr><td class="num">${datum(z.at, true)}</td><td>${esc(z.tekst)}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">Dnevnik je prazan.</td></tr>'}</tbody>
+            </table>
+        </div>`;
+}
+
+/* =========================================================================
+   DOGAĐAJI
+   ========================================================================= */
+let resetArmed = false;
+document.addEventListener('click', (e) => {
+    const tabBtn = e.target.closest('[data-tab]');
+    if (tabBtn) { otvoriTab(tabBtn.dataset.tab); return; }
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const { action, id } = el.dataset;
+    switch (action) {
+        case 'open-evidencija': otvoriEvidenciju(); break;
+        case 'ev-odaberi': odaberiZaEvidenciju(id); break;
+        case 'realizuj': realizujNaCekanju(id); break;
+        case 'open-clan': otvoriClana(id); break;
+        case 'close-dlg': zatvoriDijalog(); break;
+        case 'novi-clan': otvoriNovogClana(); break;
+        case 'copy-csv': kopirajCsv(); break;
+        case 'zvjezdice': promijeniZvjezdiceRucno(id, Number(el.dataset.smjer)); break;
+        case 'ukloni-kupon': ukloniKupon(id, el.dataset.kupon); break;
+        case 'obrisi-clana': obrisiClana(id, el); break;
+        case 'dodaj-red-kupona': nacrtKupona.push({ postotak: '', cijena: '' }); prikaziPostavke(); break;
+        case 'ukloni-red-kupona': nacrtKupona.splice(Number(el.dataset.i), 1); prikaziPostavke(); break;
+        case 'reset-demo':
+            if (!resetArmed) {
+                resetArmed = true; el.classList.add('is-armed'); el.textContent = 'Potvrdi reset';
+                setTimeout(() => { resetArmed = false; el.classList.remove('is-armed'); el.textContent = 'Reset demo'; }, 4000);
+                break;
+            }
+            resetArmed = false; el.classList.remove('is-armed'); el.textContent = 'Reset demo';
+            demoPodaci(); nacrtKupona = null; zatvoriDijalog(); osvjezi(); toast('Demo podaci su vraćeni.');
+            break;
+    }
+});
+document.addEventListener('keydown', (e) => {
+    const row = e.target.closest?.('tr[data-action="open-clan"]');
+    if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); otvoriClana(row.dataset.id); }
+});
+document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.id === 'evSearch') { evidencijaClanId = null; $('#evForm').innerHTML = ''; prikaziRezultateEvidencije(t.value); }
+    else if (t.id === 'evIznos' || t.id === 'evRealizovana') osvjeziPreviewEvidencije();
+    else if (t.id === 'fQ') { filterClanova.q = t.value; prikaziTabeluClanova(); }
+    else if (t.id === 'dBroj') dodjelaForma.broj = t.value;
+    else if (t.id === 'dRazlog') dodjelaForma.razlog = t.value;
+    else if (t.dataset.kuponPolje && nacrtKupona) nacrtKupona[Number(t.dataset.i)][t.dataset.kuponPolje] = t.value;
+});
+document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.id === 'evRealizovana') osvjeziPreviewEvidencije();
+    else if (t.id === 'fNivo') { filterClanova.nivo = t.value; prikaziTabeluClanova(); }
+    else if (t.id === 'fStatus') { filterClanova.status = t.value; prikaziTabeluClanova(); }
+    else if (t.name === 'dPrim') { dodjelaForma.primaoci = t.value; prikaziDodjelu(); }
+    else if (t.name === 'dVrsta') { dodjelaForma.vrsta = t.value; prikaziDodjelu(); }
+    else if (t.id === 'dClan') { dodjelaForma.clanId = t.value; osvjeziPreviewDodjele(); }
+    else if (t.id === 'dKupon') dodjelaForma.kupon = t.value;
+    else if (t.id === 'dRok') dodjelaForma.rok = t.value;
+});
+document.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target;
+    switch (f.id) {
+        case 'evKupovina': evidentirajKupovinu(); break;
+        case 'noviClanForm': dodajClana(); break;
+        case 'clanPodaci': spremiPodatkeClana(f.dataset.id); break;
+        case 'clanZvjezdice': promijeniZvjezdiceRucno(f.dataset.id, 1); break;
+        case 'clanKupon': dodijeliKuponClanu(f.dataset.id); break;
+        case 'dodjelaForm': potvrdiDodjelu(); break;
+        case 'postavkeForm': spremiPostavke(); break;
+    }
+});
+
+/* =========================================================================
+   POKRETANJE
+   ========================================================================= */
+S = ucitaj();
+spremi();
+if (!storageOk) $('#storageNote').hidden = false;
+const pocetniTab = (location.hash || '').slice(1);
+otvoriTab(['pregled', 'clanovi', 'dodjela', 'postavke', 'dnevnik'].includes(pocetniTab) ? pocetniTab : 'pregled');
+</script>
+</body>
+</html>

@@ -71,6 +71,10 @@ class LoyaltyCouponPricingTests(SimpleTestCase):
         self.assertEqual(_loyalty_osnovica_iz_korpe(cart_items), Decimal('30.00'))
 
 
+@override_settings(STORAGES={
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+})
 class LoyaltyAdminSearchTests(TestCase):
     def setUp(self):
         from django.contrib.auth.models import User
@@ -108,39 +112,21 @@ class LoyaltyAdminSearchTests(TestCase):
         self.client.force_login(self.admin)
         page = self.client.get('/nalog/loyalty/')
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, 'Članovi / Kartice')
+        self.assertContains(page, 'MOJ KLUB')
         self.assertContains(page, 'Admin panel')
-        self.assertContains(page, 'Pretraga članova')
-        self.assertContains(page, 'Novi član')
-        self.assertContains(page, 'Pretraga člana')
-        self.assertContains(page, '+387')
-        self.assertContains(page, 'Viber')
-        self.assertContains(page, 'WhatsApp')
-        self.assertContains(page, '65 152 072')
-        self.assertContains(page, 'Ukupno članova')
-        self.assertContains(page, 'Najveći potrošač')
-        self.assertNotContains(page, 'Ukupno bodova')
-        self.assertContains(page, 'Rang nivoa')
-        self.assertContains(page, 'Zakontaktiraj člana')
-        self.assertContains(page, 'Kupovine po godinama')
-        self.assertContains(page, 'Brza pomoć')
-        named = self.client.get('/nalog/loyalty/', {'q': 'Kovacevic', 'mode': 'name'})
+        self.assertNotContains(page, 'Izdavanje kartice')
+        self.assertContains(page, 'Kupovine')
+        self.assertContains(page, 'Ime, telefon ili broj Moj Klub kartice')
+        named = self.client.get('/nalog/loyalty/', {'q': 'Kovacevic', 'mode': 'name', 'results': '1'})
         self.assertContains(named, 'Ana')
         coded = self.client.get('/nalog/loyalty/', {'q': 'Kovacevic', 'mode': 'code'})
         self.assertContains(coded, 'Nema rezultata')
-        any_name = self.client.get('/nalog/loyalty/', {'q': 'Kovacevic', 'mode': 'any'})
-        self.assertContains(any_name, 'Ana')
-        self.assertContains(page, 'Nema internet')
-        self.assertContains(page, 'Ime, telefon ili broj kartice')
-        self.assertContains(page, 'id="loyOpenPhone"')
-        self.assertContains(page, 'Strani državljanin')
-        self.assertContains(page, 'name="strani"')
-        self.assertContains(page, '061234567')
-        self.assertNotContains(page, 'placeholder="65 123 456"')
-        self.assertNotContains(page, 'value="65')
-        desk = self.client.get('/nalog/loyalty/')
-        self.assertContains(desk, '/nalog/loyalty/clan/482731/')
-        self.assertContains(desk, 'Broj kartice')
+        any_name = self.client.get('/nalog/loyalty/', {'q': 'Kovacevic', 'mode': 'any', 'results': '1'})
+        self.assertContains(any_name, '/nalog/loyalty/clan/482731/')
+        # Nema ručnog izdavanja kartice: kupac postaje član registracijom.
+        issue = self.client.get('/nalog/loyalty/', {'tab': 'novi'})
+        self.assertEqual(issue.context['desk_tab'], 'pregled')
+        self.assertNotContains(issue, 'id="loyNewForm"')
         opened = self.client.post('/nalog/loyalty/', {
             'action': 'open_card', 'channel': 'admin', 'telefon': '065123456',
         })
@@ -150,9 +136,9 @@ class LoyaltyAdminSearchTests(TestCase):
         self.assertEqual(member.status_code, 200)
         self.assertContains(member, 'Ana')
         self.assertContains(member, 'Detalji člana')
-        self.assertContains(member, 'Loyalty program')
+        self.assertContains(member, 'Moj Klub Admin')
         self.assertContains(member, 'Brzi pregled')
-        self.assertContains(member, 'Evidencija kupovina')
+        self.assertContains(member, 'Posljednje kupovine')
         self.assertContains(member, 'Evidentiraj kupovinu')
         self.assertContains(member, 'Dodaj napomenu')
         self.assertContains(member, 'viber://chat?number=%2B38765123456')
@@ -199,13 +185,11 @@ class LoyaltyAdminSearchTests(TestCase):
         self.assertContains(again, 'Gotovina')
         self.assertContains(again, 'godina=2026')
         self.assertContains(again, '1 kupovina')
-        desk_top = self.client.get('/nalog/loyalty/')
+        desk_top = self.client.get('/nalog/loyalty/', {'tab': 'kupovine'})
         self.assertContains(desk_top, 'Ana Kovačević')
         self.assertContains(desk_top, '25,50 KM')
-        self.assertContains(desk_top, 'Nema internet')
-        self.assertContains(desk_top, 'Kupovine po godinama')
-        self.assertContains(desk_top, 'godina=2026')
-        self.assertContains(desk_top, 'Gotovina')
+        self.assertContains(desk_top, 'Ukupno kupljeno karticama')
+        self.assertContains(desk_top, 'Prodavnica')
         from datetime import datetime
 
         from django.utils import timezone
@@ -266,13 +250,13 @@ class LoyaltyAdminSearchTests(TestCase):
             'telefon': '065123456', 'ime': 'Drugi', 'prezime': 'Kupac',
         })
         self.assertEqual(open_existing.status_code, 302)
-        self.assertIn('/nalog/loyalty/clan/', open_existing['Location'])
+        self.assertIn('novi=1', open_existing['Location'])
         dup = self.client.post('/nalog/loyalty/', {
             'action': 'open_card', 'channel': 'admin',
             'telefon': '065999888', 'ime': 'Treci', 'prezime': 'Kupac',
         })
         self.assertEqual(dup.status_code, 302)
-        self.assertIn('/nalog/loyalty/clan/' + new_kod + '/', dup['Location'])
+        self.assertIn('novi=1', dup['Location'])
 
     def test_viber_chat_url_prefills_draft(self):
         from urllib.parse import parse_qs, unquote_plus, urlparse
@@ -338,7 +322,6 @@ class LoyaltyAdminSearchTests(TestCase):
         self.assertContains(panel, 'Verifikacija koda')
         self.assertContains(panel, 'Potvrdi i otvori karticu')
         self.assertContains(panel, 'https://wa.me/38765123456')
-        self.assertContains(panel, 'Nema internet')
         from .loyalty import LOYALTY_OPEN_OTP_SESSION_KEY
         code = self.client.session.get(LOYALTY_OPEN_OTP_SESSION_KEY, {}).get('code')
         self.assertTrue(code)
@@ -1531,42 +1514,17 @@ class LoyaltyPopupRegistrationCouponTests(TestCase):
             data['loyalty_popup'] = '1'
         return self.client.post('/registracija/?next=/', data)
 
-    def test_popup_registration_creates_one_time_10_percent_coupon(self):
+    def test_popup_registration_no_longer_creates_10_percent_coupon(self):
         from django.contrib.auth.models import User
 
-        from .live_visitor_offer import (
-            REGISTRATION_COUPON_NAME,
-            consume_registration_reward,
-            get_active_registration_reward_coupon,
-        )
+        from .live_visitor_offer import REGISTRATION_COUPON_NAME
         from .models import Coupon
-        from .pricing import izracunaj_sazetak
 
         response = self._register('popup-welcome@example.com', loyalty_popup=True)
         self.assertEqual(response.status_code, 302)
         user = User.objects.get(email='popup-welcome@example.com')
-        coupon = get_active_registration_reward_coupon(user)
-        self.assertIsNotNone(coupon)
-        self.assertEqual(coupon.postotak, Decimal('10.00'))
-        self.assertFalse(coupon.automatski)
-        self.assertEqual(coupon.naziv, REGISTRATION_COUPON_NAME)
-        self.assertEqual(
-            Coupon.objects.filter(vlasnik=user, naziv=REGISTRATION_COUPON_NAME).count(),
-            1,
-        )
-
-        summary = izracunaj_sazetak(
-            Decimal('100.00'), user=user, coupon_code=coupon.kod,
-        )
-        self.assertTrue(summary['kupon_primijenjen'])
-        self.assertTrue(
-            any('Registracijski popust 10% (jednokratno)' in p for p in summary['pogodnosti'])
-        )
-
-        consume_registration_reward(user)
-        self.assertIsNone(get_active_registration_reward_coupon(user))
-        coupon.refresh_from_db()
-        self.assertFalse(coupon.aktivan)
+        # Registracija sada daje Moj Klub zvjezdice (potvrdom emaila), ne kupon od 10%.
+        self.assertFalse(Coupon.objects.filter(vlasnik=user, naziv=REGISTRATION_COUPON_NAME).exists())
 
     def test_normal_registration_does_not_get_welcome_coupon(self):
         from django.contrib.auth.models import User

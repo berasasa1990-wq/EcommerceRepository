@@ -48,7 +48,8 @@ class ManualLoyaltyRegistrationTests(TestCase):
         UserProfile.objects.create(user=self.manual, telefon='065111222')
         LoyaltyCard.objects.create(user=self.manual, kod='111222', barkod='111222')
 
-    def test_registration_accepts_manual_card_phone(self):
+    def test_registration_rejects_manual_card_phone(self):
+        # Jedan telefon = jedan nalog, i kada je broj na kartici izdatoj u radnji.
         from .forms import RegisterForm
         form = RegisterForm(data={
             'ime_prezime': 'Novi Kupac',
@@ -57,8 +58,8 @@ class ManualLoyaltyRegistrationTests(TestCase):
             'lozinka': 'lozinka12',
             'lozinka_potvrda': 'lozinka12',
         })
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data['telefon'], '065111222')
+        self.assertFalse(form.is_valid())
+        self.assertIn('telefon', form.errors)
 
     def test_open_card_uses_existing_site_card(self):
         from .models import UserProfile
@@ -88,7 +89,7 @@ class ManualLoyaltyRegistrationTests(TestCase):
         self.assertEqual(card.user.profil.telefon, '065222333')
         self.assertNotEqual(card.user_id, customer.pk)
 
-    def test_profile_form_accepts_manual_card_phone(self):
+    def test_profile_form_rejects_manual_card_phone(self):
         from .forms import ProfileForm
         from .models import UserProfile
         customer = User.objects.create_user('web_profile', email='web.profile@example.com')
@@ -98,8 +99,8 @@ class ManualLoyaltyRegistrationTests(TestCase):
             'email': 'web.profile@example.com',
             'telefon': '065111222',
         }, exclude_user_id=customer.pk)
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data['telefon'], '065111222')
+        self.assertFalse(form.is_valid())
+        self.assertIn('telefon', form.errors)
 
     def test_registered_duplicate_is_rejected_even_with_manual_match(self):
         from django.core.exceptions import ValidationError
@@ -122,13 +123,15 @@ class ManualLoyaltyRegistrationTests(TestCase):
         povezi_rucnu_karticu_sa_nalogom('111222', 'web@example.com', actor=admin)
         self.assertFalse(potrebna_loyalty_veza(customer))
 
-    def test_registration_accepts_manual_card_email(self):
+    def test_registration_rejects_manual_card_email(self):
+        from django.core.exceptions import ValidationError
         from .forms import RegisterForm
         self.manual.email = 'stari@example.com'
         self.manual.save(update_fields=['email'])
         form = RegisterForm()
         form.cleaned_data = {'email': 'stari@example.com'}
-        self.assertEqual(form.clean_email(), 'stari@example.com')
+        with self.assertRaises(ValidationError):
+            form.clean_email()
 
     def test_email_match_requires_sync(self):
         from .loyalty import potrebna_loyalty_veza

@@ -300,6 +300,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.template.context_processors.csrf',
                 'EcommerceApp.context_processors.csrf_settings',
+                'EcommerceApp.context_processors.moj_klub',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'EcommerceApp.context_processors.nav_categories',
@@ -693,3 +694,6 @@ MONRI_MERCHANT_KEY = _MONRI_CONFIG['MONRI_MERCHANT_KEY']
 MONRI_AUTHENTICITY_TOKEN = _MONRI_CONFIG['MONRI_AUTHENTICITY_TOKEN']
 MONRI_PUBLIC_BASE_URL = _MONRI_CONFIG['MONRI_PUBLIC_BASE_URL']
 del _MONRI_CONFIG, _MONRI_PROCESS_ENV
+
+# Moj Klub je trenutno vidljiv samo superuserima (testiranje). Postaviti na False za sve kupce.
+MOJ_KLUB_SAMO_SUPERUSERI = True
