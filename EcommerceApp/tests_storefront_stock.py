@@ -111,7 +111,7 @@ class StorefrontWarehouseStockTests(TestCase):
         category = Category.objects.create(naziv='Test oprema')
         self.product.kategorija = category
         self.product.save(update_fields=['kategorija'])
-        related = Product.objects.create(naziv='Drugi artikal', cijena=20, kategorija=category)
+        related = Product.objects.create(naziv='Drugi artikal', cijena=20, kategorija=category, stanje=4)
         WarehouseStock.objects.create(product=related, location=self.location, kolicina=4)
         with patch('EcommerceApp.storefront_stock.storefront_products', wraps=storefront_products) as refresh:
             response = self.client.get(reverse('product_detail', args=[self.product.slug]))

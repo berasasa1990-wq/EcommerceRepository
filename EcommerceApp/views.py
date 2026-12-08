@@ -219,7 +219,7 @@ def _staff_edit_mode_enabled(request):
 def _can_view_out_of_stock(request=None):
     """
     Superuser u Edit mode vidi i neaktivne artikle (product_detail).
-    Artikli van stanja su javno vidljivi; korpa je i dalje blokirana.
+    Artikli van stanja se ne prikazuju u listama, ali stranica artikla ostaje dostupna.
     """
     return _staff_edit_mode_enabled(request)
 
@@ -235,23 +235,27 @@ def _invalidate_storefront_product_caches():
         'home_featured_products_v5',
         'home_sale_products_v4',
         'home_brand_show_v5',
-        'showcase_brands_v2',
+        'showcase_brands_v3',
         'home_cat_show_v5:6',
     ):
         cache.delete(key)
 
 
 def _product_queryset(request=None):
-    """Aktivni artikli na sajtu — i oni koji nisu na stanju (bez korpe)."""
+    """Aktivni artikli na sajtu — kupci vide samo artikle koji su na stanju.
+
+    Superuser u Edit modu vidi sve (i sakrivene i one bez stanja).
+    Stranica artikla ostaje dostupna preko direktnog linka (Obavijesti pri dolasku).
+    """
     qs = Product.objects.filter(aktivan=True)
     if not _staff_edit_mode_enabled(request):
-        qs = qs.filter(sakriven_do_stanja=False)
+        qs = qs.filter(sakriven_do_stanja=False, na_stanju=True, stanje__gt=0)
     return _prefetch_product_cards(qs)
 
 
 def _home_product_queryset(request=None):
     """Početna: samo artikli koji su na stanju, s količinom iz magacina."""
-    return _product_queryset(request).filter(na_stanju=True, stanje__gt=0)
+    return _product_queryset(request).filter(na_stanju=True, stanje__gt=0)  # i za Edit mod
 
 
 def _bind_variation_parents(product):
@@ -635,14 +639,14 @@ def _showcase_brands():
     """Brendovi s logom + artiklima — cache da DISTINCT ne usporava svaki home load."""
     from django.core.cache import cache
 
-    cache_key = 'showcase_brands_v2'
+    cache_key = 'showcase_brands_v3'
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
 
     # Brži put: brendovi koji imaju logo, pa filter po postojanju artikla
     brand_ids = (
-        Product.objects.filter(aktivan=True, sakriven_do_stanja=False)
+        Product.objects.filter(aktivan=True, sakriven_do_stanja=False, na_stanju=True, stanje__gt=0)
         .exclude(brend_id__isnull=True)
         .values_list('brend_id', flat=True)
         .distinct()
@@ -1689,7 +1693,7 @@ def _suggest_product_queryset(request=None):
     """
     qs = Product.objects.filter(aktivan=True)
     if not _staff_edit_mode_enabled(request):
-        qs = qs.filter(sakriven_do_stanja=False)
+        qs = qs.filter(sakriven_do_stanja=False, na_stanju=True, stanje__gt=0)
     from .models import Akcija, AkcijaFlashLine
     # Only fields needed for the image/name/price result. Pricing is batched;
     # warehouse quantities, category trees and full product details are not read.
@@ -3074,7 +3078,7 @@ def purchase_terms(request):
 def brands_list(request):
     brands_qs = Brand.objects.filter(
         id__in=(
-            Product.objects.filter(aktivan=True, sakriven_do_stanja=False)
+            Product.objects.filter(aktivan=True, sakriven_do_stanja=False, na_stanju=True, stanje__gt=0)
             .exclude(brend_id__isnull=True)
             .values_list('brend_id', flat=True)
             .distinct()

@@ -22,24 +22,24 @@ class SearchRankingTests(TestCase):
     def setUpTestData(cls):
         cls.category = Category.objects.create(naziv='Čizme')
         cls.child = Category.objects.create(naziv='Zimske čizme', roditelj=cls.category)
-        cls.boot = Product.objects.create(naziv='MT12221 MATE HP WINTER BOOTS 41', sifra='ODOO-T5672', cijena=100, kategorija=cls.child)
-        cls.code = Product.objects.create(naziv='Rasprodati original', sifra='AB-12345', cijena=20, na_stanju=False)
-        cls.partial = Product.objects.create(naziv='AB12345 rezervni dio', sifra='AB12345-extra', cijena=20, na_stanju=True)
-        cls.variant_product = Product.objects.create(naziv='Artikal s varijacijom', cijena=20)
+        cls.boot = Product.objects.create(naziv='MT12221 MATE HP WINTER BOOTS 41', sifra='ODOO-T5672', cijena=100, kategorija=cls.child, stanje=5)
+        cls.code = Product.objects.create(naziv='Rasprodati original', sifra='AB-12345', cijena=20, na_stanju=False, stanje=5)
+        cls.partial = Product.objects.create(naziv='AB12345 rezervni dio', sifra='AB12345-extra', cijena=20, na_stanju=True, stanje=5)
+        cls.variant_product = Product.objects.create(naziv='Artikal s varijacijom', cijena=20, stanje=5)
         ProductVariation.objects.create(artikal=cls.variant_product, naziv='Plava', sifra='VAR-9876')
-        cls.okuma = Product.objects.create(naziv='Okuma mašinica 4000', cijena=40)
-        cls.ascii = Product.objects.create(naziv='Okuma masinica 4000 B', cijena=40)
-        cls.other_size = Product.objects.create(naziv='Okuma mašinica 3000', cijena=30)
-        cls.wrong_numeric = Product.objects.create(naziv='Okuma AZORES ZXP-14000P mašinica', cijena=40)
-        cls.other_brand = Product.objects.create(naziv='Shimano mašinica 4000', cijena=40)
-        cls.rod = Product.objects.create(naziv='Štap za ribolov', cijena=10)
-        cls.dj = Product.objects.create(naziv='Đak ribolovački', cijena=10)
+        cls.okuma = Product.objects.create(naziv='Okuma mašinica 4000', cijena=40, stanje=5)
+        cls.ascii = Product.objects.create(naziv='Okuma masinica 4000 B', cijena=40, stanje=5)
+        cls.other_size = Product.objects.create(naziv='Okuma mašinica 3000', cijena=30, stanje=5)
+        cls.wrong_numeric = Product.objects.create(naziv='Okuma AZORES ZXP-14000P mašinica', cijena=40, stanje=5)
+        cls.other_brand = Product.objects.create(naziv='Shimano mašinica 4000', cijena=40, stanje=5)
+        cls.rod = Product.objects.create(naziv='Štap za ribolov', cijena=10, stanje=5)
+        cls.dj = Product.objects.create(naziv='Đak ribolovački', cijena=10, stanje=5)
         for i in range(7):
-            Product.objects.create(naziv=f'Mašinica za pecanje {i}', cijena=10)
-        cls.tag_only = Product.objects.create(naziv='Dodatni pribor', cijena=10)
+            Product.objects.create(naziv=f'Mašinica za pecanje {i}', cijena=10, stanje=5)
+        cls.tag_only = Product.objects.create(naziv='Dodatni pribor', cijena=10, stanje=5)
         cls.tag_only.tagovi.add(Tag.objects.create(naziv='okuma masinica 4000'))
-        Product.objects.create(naziv='Sakrivena mašinica', cijena=10, sakriven_do_stanja=True)
-        Product.objects.create(naziv='Neaktivna mašinica', cijena=10, aktivan=False)
+        Product.objects.create(naziv='Sakrivena mašinica', cijena=10, sakriven_do_stanja=True, stanje=5)
+        Product.objects.create(naziv='Neaktivna mašinica', cijena=10, aktivan=False, stanje=5)
 
     def request(self, params, path='/'):
         request = RequestFactory().get(path, params)
@@ -63,8 +63,9 @@ class SearchRankingTests(TestCase):
                 self.assertEqual(self.full(query)[0], self.boot.slug)
                 self.assertEqual(self.suggest(query)['results'][0]['slug'], self.boot.slug)
         for query in ('AB12345', 'ab-12345', 'AB 12345'):
-            self.assertEqual(self.full(query)[0], self.code.slug)
-            self.assertNotIn(self.code.slug, self.full(query, na_stanju='1'))
+            # Rasprodat artikal se više ne prikazuje kupcima u pretrazi.
+            self.assertNotIn(self.code.slug, self.full(query))
+            self.assertEqual(self.full(query)[0], self.partial.slug)
         for query in ('VAR9876', 'var-9876', 'VAR 9876'):
             self.assertEqual(self.full(query)[0], self.variant_product.slug)
 
@@ -126,7 +127,7 @@ class SearchRankingTests(TestCase):
         self.assertEqual(self.suggest('cizme')['results'][0]['slug'], self.boot.slug)
 
     def test_public_pagination_and_api_are_consistent_after_bulk_create(self):
-        Product.objects.bulk_create([Product(naziv=f'Paginacija mašinica {i:02}',
+        Product.objects.bulk_create([Product(naziv=f'Paginacija mašinica {i:02}', stanje=5,
             slug=f'search-page-fixture-{i}', cijena=10) for i in range(55)])
         first = self.client.get('/', {'q': 'paginacija masinica'})
         second = self.client.get('/', {'q': 'paginacija masinica', 'page': 2})
@@ -142,7 +143,7 @@ class SearchRankingTests(TestCase):
     def test_search_paginates_before_loading_product_objects(self):
         from .search_results import SearchResults
         from .views import _product_queryset, _paginate_catalog_products
-        Product.objects.bulk_create([Product(naziv=f'Brza pretraga {i:03}',
+        Product.objects.bulk_create([Product(naziv=f'Brza pretraga {i:03}', stanje=5,
             slug=f'brza-pretraga-{i}', cijena=10) for i in range(120)])
         request = self.request({'q': 'brza pretraga'})
         products, _ = _apply_product_filters(_product_queryset(request), request, record_search=False)

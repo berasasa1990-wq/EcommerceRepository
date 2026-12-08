@@ -351,6 +351,8 @@ def moj_klub(request):
         'mk_signup_stars': signup_stars,
         # Novogodišnji ukrasi u headeru: od 1. decembra do 15. januara.
         'ny_active': today.month == 12 or (today.month == 1 and today.day <= 15),
+        # Ukrasi u headeru i donjoj traci (telefon) isključeni; Moj Klub i dalje koristi ny_active.
+        'ny_site_decor': False,
     }
 
 
