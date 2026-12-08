@@ -17,7 +17,7 @@
         {% if product.je_novitet or home_section_badge == 'novo' %}
         <span class="product-card-corner-badge product-card-corner-badge--novitet">Novo</span>
         {% elif product.je_hit or home_section_badge == 'hit' %}
-        <span class="product-card-corner-badge product-card-corner-badge--hit desktop-original-hit">HIT</span>
+        <span class="product-card-corner-badge product-card-corner-badge--hit desktop-original-hit" aria-label="Hit ponuda"><span aria-hidden="true">★</span> HIT PONUDA</span>
         {% endif %}
     {% endif %}
     {% if on_sale %}{% include "partials/product_sale_remaining.html" %}{% endif %}
@@ -41,11 +41,7 @@
             {% if not home_reference_card %}
             <p class="product-card__pack"{% if product.pakovanje_cijena_hint %} title="{{ product.pakovanje_cijena_hint }}"{% endif %}>{% if product.je_pakovanje %}{{ product.pakovanje_label|default:"Pakovanje" }}{% else %}&nbsp;{% endif %}</p>
             {% endif %}
-            {% if not on_sale and not product.je_novitet and home_section_badge != 'novo' %}
-            {% if product.je_hit or home_section_badge == 'hit' %}
-            <span class="product-card-hit-label">HIT ponuda</span>
-            {% endif %}
-            {% endif %}
+            {# HIT ponuda: samo jedan badge gore lijevo (product-card-corner-badge--hit). #}
             <a href="{% if staff_edit_mode %}{% url 'staff_magacin_brzi_unos_aktivacija' product.pk %}{% else %}{{ product.get_absolute_url }}{% endif %}" class="product-card__title" data-product-name{% if staff_edit_mode %} target="_blank" rel="noopener"{% endif %}>{{ product.naziv }}</a>
             {% include 'partials/product_staff_missing.html' with product=product %}
 

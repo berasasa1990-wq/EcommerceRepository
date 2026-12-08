@@ -183,13 +183,13 @@ class SearchRankingTests(TestCase):
         self.assertFalse(any('EcommerceApp_category' in q['sql'] for q in queries))
         self.assertFalse(any('"opis"' in q['sql'] for q in queries))
 
-    def test_full_search_uses_simple_cards_without_cart_or_extra_filters(self):
+    def test_full_search_uses_simple_cards_with_cart_without_extra_filters(self):
         response = self.client.get('/', {'q': 'MT12221'})
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context['simple_search'])
         self.assertEqual(response.context['simple_search_items'][0]['slug'], self.boot.slug)
         self.assertEqual(response.context['filter_size_groups'], [])
-        self.assertNotContains(response, 'data-catalog-add')
+        self.assertContains(response, 'data-catalog-add')
         self.assertEqual(response.context['meta_robots_content'], 'noindex, follow')
 
     def test_full_search_uses_shared_sale_badge_and_prices(self):
@@ -198,7 +198,7 @@ class SearchRankingTests(TestCase):
         self.assertContains(response, 'product-sale-badge">−25%')
         self.assertContains(response, 'price-original">100.00 KM')
         self.assertContains(response, 'price-sale">75.00 KM')
-        self.assertNotContains(response, 'data-catalog-add')
+        self.assertContains(response, 'data-catalog-add')
 
     def test_warm_suggestions_only_query_matching_products_and_prices(self):
         self.suggest('mašinica')

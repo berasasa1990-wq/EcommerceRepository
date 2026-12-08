@@ -4,25 +4,42 @@
     {% include 'partials/catalog_pagination.html' with pagination_placement='top' %}
     <div class="product-grid product-grid--catalog">
         {% for item in simple_search_items %}
-        <a class="product-card product-card--catalog{% if item.regular_price %} product-card--on-sale{% endif %}" href="{{ item.url }}" style="display:flex;flex-direction:column;padding:12px;text-decoration:none;color:inherit">
-            {% if item.regular_price %}
-            <div class="product-image">
-                {% include 'partials/product_sale_badge.html' with sale_percent=item.sale_percent only %}
-                {% if item.image %}<img src="{{ item.image }}" alt="" width="240" height="240" loading="lazy" decoding="async">{% endif %}
+        <div class="product-card product-card--catalog product-card--search{% if item.regular_price %} product-card--on-sale{% endif %}" data-product-card data-product-id="{{ item.pk }}" data-product-slug="{{ item.slug }}" data-default-name="{{ item.naziv }}" data-default-price="{{ item.price }}"{% if item.in_stock %} data-in-stock="1"{% endif %} style="display:flex;flex-direction:column;padding:12px">
+            <a class="product-card--search__link" href="{{ item.url }}" style="display:flex;flex-direction:column;flex:1;text-decoration:none;color:inherit">
+                {% if item.regular_price %}
+                <div class="product-image">
+                    {% include 'partials/product_sale_badge.html' with sale_percent=item.sale_percent only %}
+                    {% if item.image %}<img src="{{ item.image }}" alt="" width="240" height="240" loading="lazy" decoding="async">{% endif %}
+                </div>
+                {% elif item.image %}
+                <img src="{{ item.image }}" alt="" width="240" height="240" loading="lazy" decoding="async" style="width:100%;height:auto;aspect-ratio:1;object-fit:contain">
+                {% endif %}
+                <span class="product-card__title" style="margin:12px 0">{{ item.naziv }}</span>
+                {% if item.regular_price %}
+                <div class="product-sale-row" style="margin-top:auto">
+                    <span class="price-original">{{ item.regular_price }} KM</span>
+                    <strong class="price-sale">{{ item.price }} KM</strong>
+                </div>
+                {% else %}
+                <strong class="price-current" style="margin-top:auto">{{ item.price }} KM</strong>
+                {% endif %}
+            </a>
+            {% if item.in_stock %}
+            {% if item.variations|length > 1 %}
+            <div class="catalog-variation-data" hidden aria-hidden="true">
+                {% for var in item.variations %}<span data-catalog-variation data-variation-id="{{ var.pk }}" data-variation-name="{{ var.naziv }}"></span>{% endfor %}
             </div>
-            {% elif item.image %}
-            <img src="{{ item.image }}" alt="" width="240" height="240" loading="lazy" decoding="async" style="width:100%;height:auto;aspect-ratio:1;object-fit:contain">
             {% endif %}
-            <span class="product-card__title" style="margin:12px 0">{{ item.naziv }}</span>
-            {% if item.regular_price %}
-            <div class="product-sale-row" style="margin-top:auto">
-                <span class="price-original">{{ item.regular_price }} KM</span>
-                <strong class="price-sale">{{ item.price }} KM</strong>
+            <div class="product-card__cart-row">
+                <button type="button" class="product-card-add-btn" data-catalog-add data-product-slug="{{ item.slug }}" data-product-id="{{ item.pk }}" data-product-name="{{ item.naziv }}"
+                    aria-label="{{ site_settings.tekst_dugme_korpa|default:'Dodaj u korpu' }} — {{ item.naziv }}"
+                    {% if item.variations|length > 1 %}data-pick-variation="1"{% elif item.variations|length == 1 %}data-variation-id="{{ item.variations.0.pk }}"{% endif %}>
+                    <svg class="product-card-add-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3l2.4 11.4a2 2 0 0 0 2 1.6H18a2 2 0 0 0 2-1.6L22 7H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+                    <span>{{ site_settings.tekst_dugme_korpa|default:'Dodaj u korpu' }}</span>
+                </button>
             </div>
-            {% else %}
-            <strong class="price-current" style="margin-top:auto">{{ item.price }} KM</strong>
             {% endif %}
-        </a>
+        </div>
         {% empty %}<p class="catalog-empty">Nema artikala.</p>{% endfor %}
     </div>
     {% include 'partials/catalog_pagination.html' with pagination_placement='bottom' %}

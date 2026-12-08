@@ -1702,7 +1702,7 @@ def _suggest_product_queryset(request=None):
         'aktivan', 'sakriven_do_stanja', 'na_stanju', 'stanje',
     ).prefetch_related(
         Prefetch('varijacije', queryset=ProductVariation.objects.only(
-            'pk', 'artikal_id', 'cijena', 'akcijska_cijena', 'slika', 'na_stanju', 'stanje',
+            'pk', 'artikal_id', 'naziv', 'cijena', 'akcijska_cijena', 'slika', 'na_stanju', 'stanje',
         ).order_by('redoslijed', 'id')),
         Prefetch('akcija_flash_lines', queryset=AkcijaFlashLine.objects.filter(akcija__aktivan=True).select_related('akcija').only(
             'product_id', 'akcija_id', 'popust_postotak', 'akcija__tip', 'akcija__aktivan',
@@ -1711,7 +1711,7 @@ def _suggest_product_queryset(request=None):
     )
 
 
-def _simple_search_items(products, *, show_discounts=False):
+def _simple_search_items(products, *, show_discounts=False, with_cart=False):
     from .models import _izracunaj_postotak_umanjenja
 
     items = []
@@ -1730,6 +1730,11 @@ def _simple_search_items(products, *, show_discounts=False):
         if show_discounts and price < sku.bazna_cijena:
             item['regular_price'] = f'{sku.bazna_cijena:.2f}'
             item['sale_percent'] = _izracunaj_postotak_umanjenja(sku.bazna_cijena, price)
+        if with_cart:
+            # Dugme „Dodaj u korpu“ na rezultatima pretrage (kao na početnoj).
+            item['pk'] = product.pk
+            item['in_stock'] = bool(product.na_stanju and product.stanje > 0)
+            item['variations'] = [{'pk': v.pk, 'naziv': v.naziv} for v in variations if v.na_stanju]
         items.append(item)
     return items
 
@@ -2868,7 +2873,7 @@ def home(request):
         'showcase_brands': _showcase_brands() if not filters_active else [],
         'search_products': search_products,
         'simple_search': simple_search,
-        'simple_search_items': _simple_search_items(search_products, show_discounts=True) if simple_search else [],
+        'simple_search_items': _simple_search_items(search_products, show_discounts=True, with_cart=True) if simple_search else [],
         'page_obj': page_obj,
         'filters_active': filters_active,
         'filter_params': filter_params,
