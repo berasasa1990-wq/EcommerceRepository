@@ -43,3 +43,59 @@ def send_verification_email(request, user):
     except Exception:
         # SMTP exceptions can contain credentials or tokens; never expose them.
         raise VerificationEmailError('Verifikacioni email nije poslan.') from None
+
+
+def is_unverified_signup(user):
+    """Nalog sa sajta koji je registrovan, ali email još nije potvrđen.
+
+    Namjerno uzak uslov — NE obuhvata naloge koje je osoblje deaktiviralo (imaju
+    Moj Klub karticu ili raniju prijavu), spojene naloge (email obrisan) ni
+    ručne loyalty naloge (loy_*).
+    """
+    if user is None or user.is_active or user.is_staff or user.is_superuser:
+        return False
+    if user.last_login is not None or not (user.email or '').strip():
+        return False
+    if str(user.username).startswith('loy_') or not user.has_usable_password():
+        return False
+    from .models import LoyaltyCard
+    return not LoyaltyCard.objects.filter(user=user).exists()
+
+
+def find_unverified_signup(email):
+    from django.contrib.auth.models import User
+    from django.db.models import Q
+
+    email = (email or '').strip().lower()
+    if not email:
+        return None
+    for user in User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email), is_active=False).order_by('-pk'):
+        if is_unverified_signup(user):
+            return user
+    return None
+
+
+def resend_verification_email(request, user, *, min_interval=60):
+    """Ponovo pošalji link (najviše jednom u min_interval sekundi po nalogu). True = poslano sada."""
+    from django.core.cache import cache
+
+    key = f'verify-resend:{user.pk}'
+    if not cache.add(key, 1, min_interval):
+        return False
+    try:
+        send_verification_email(request, user)
+    except VerificationEmailError:
+        cache.delete(key)
+        raise
+    return True
+
+
+def activate_verified_account(user):
+    """Email potvrđen: aktiviraj nalog, napravi Moj Klub karticu i daj poklon (idempotentno)."""
+    from .loyalty import osiguraj_loyalty_karticu
+    from .moj_klub import grant_registration_bonus
+
+    if not user.is_active:
+        user.is_active = True
+        user.save(update_fields=['is_active'])
+    return grant_registration_bonus(osiguraj_loyalty_karticu(user))

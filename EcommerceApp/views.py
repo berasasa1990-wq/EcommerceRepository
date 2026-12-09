@@ -5241,12 +5241,13 @@ def verify_turnstile(token, request):
                 'response': token,
                 'remoteip': request.META.get('REMOTE_ADDR', ''),
             },
-            timeout=10,
+            timeout=8,
         )
         result = response.json()
-        return result.get('success', False)
     except Exception:
+        logger.warning('Turnstile siteverify request failed')
         return False
+    return bool(isinstance(result, dict) and result.get('success'))
 
 
 @never_cache
@@ -5270,54 +5271,82 @@ def register(request):
                 form.add_error(None, 'Turnstile provjera nije uspjela. Molimo pokušajte ponovo.')
             else:
                 email = form.cleaned_data['email']
-                try:
-                    with transaction.atomic():
-                        # Prijava je dozvoljena tek nakon potvrde email adrese.
-                        user = User.objects.create_user(
-                            username=email,
-                            email=email,
-                            password=form.cleaned_data['lozinka'],
-                            first_name=form.cleaned_data['ime_prezime'],
-                            is_active=False,
-                        )
-                        UserProfile.objects.create(
-                            user=user,
-                            telefon=form.cleaned_data.get('telefon', ''),
-                        )
-                        Order.objects.filter(email__iexact=email, korisnik__isnull=True).update(korisnik=user)
-                        # Moj Klub članstvo (kartica) nastaje tek potvrdom emaila — vidi activate().
-                        send_verification_email(request, user)
-                except VerificationEmailError:
-                    logger.warning("Registration verification email delivery failed")
-                    form.add_error(None, 'Email za potvrdu nije poslan. Nalog nije kreiran; molimo pokušajte ponovo.')
-                except IntegrityError:
-                    logger.exception('Registration could not create a complete account')
-                    form.add_error(None, 'Nalog nije kreiran. Ako već imate nalog, prijavite se ili obnovite lozinku.')
-                else:
-                    logger.info("Register: sync_korisnik za novog korisnika %s", email)
-                    sync_korisnik(user)
-
-                    # Registracija više ne daje kupon od 10% — novi član dobija
-                    # Moj Klub zvjezdice (MojKlubPostavke.registracija_zvjezdice) potvrdom emaila.
-
+                pending_user = form.pending_user
+                if pending_user is not None:
+                    # Ponovna registracija nepotvrđenog naloga: ažuriraj podatke i pošalji novi link.
                     try:
-                        from .cart_tracking import get_cart_session_key
-                        from .staff_alerts import notify_registration
-                        notify_registration(
-                            ime=form.cleaned_data.get('ime_prezime') or '',
-                            email=email,
-                            session_key=get_cart_session_key(request),
+                        with transaction.atomic():
+                            pending_user.first_name = form.cleaned_data['ime_prezime']
+                            pending_user.email = email
+                            pending_user.set_password(form.cleaned_data['lozinka'])
+                            pending_user.save(update_fields=['first_name', 'email', 'password'])
+                            profile, _ = UserProfile.objects.get_or_create(user=pending_user)
+                            telefon = form.cleaned_data.get('telefon', '')
+                            if telefon and profile.telefon != telefon:
+                                profile.telefon = telefon
+                                profile.save(update_fields=['telefon'])
+                            send_verification_email(request, pending_user)
+                    except VerificationEmailError:
+                        logger.warning("Re-registration verification email delivery failed")
+                        form.add_error(None, 'Email za potvrdu nije poslan. Molimo pokušajte ponovo za nekoliko minuta.')
+                    else:
+                        messages.success(
+                            request,
+                            'Poslali smo novi link za potvrdu na vaš email. '
+                            'Kliknite ga da potvrdite nalog, pa se prijavite. Provjerite i spam folder.',
                         )
-                    except Exception:
-                        pass
+                        return redirect('login')
+                    pending_user = None
+                    email = None
+                if email:
+                    try:
+                        with transaction.atomic():
+                            # Prijava je dozvoljena tek nakon potvrde email adrese.
+                            user = User.objects.create_user(
+                                username=email,
+                                email=email,
+                                password=form.cleaned_data['lozinka'],
+                                first_name=form.cleaned_data['ime_prezime'],
+                                is_active=False,
+                            )
+                            UserProfile.objects.create(
+                                user=user,
+                                telefon=form.cleaned_data.get('telefon', ''),
+                            )
+                            Order.objects.filter(email__iexact=email, korisnik__isnull=True).update(korisnik=user)
+                            # Moj Klub članstvo (kartica) nastaje tek potvrdom emaila — vidi activate().
+                            send_verification_email(request, user)
+                    except VerificationEmailError:
+                        logger.warning("Registration verification email delivery failed")
+                        form.add_error(None, 'Email za potvrdu nije poslan. Nalog nije kreiran; molimo pokušajte ponovo.')
+                    except IntegrityError:
+                        logger.exception('Registration could not create a complete account')
+                        form.add_error(None, 'Nalog nije kreiran. Ako već imate nalog, prijavite se ili obnovite lozinku.')
+                    else:
+                        logger.info("Register: sync_korisnik za novog korisnika %s", email)
+                        sync_korisnik(user)
 
-                    messages.success(
-                        request,
-                        'Poslali smo verifikacioni link na vaš email. '
-                        'Potvrdite email adresu da biste se mogli prijaviti. '
-                        'Provjerite i spam folder.',
-                    )
-                    return redirect('login')
+                        # Registracija više ne daje kupon od 10% — novi član dobija
+                        # Moj Klub zvjezdice (MojKlubPostavke.registracija_zvjezdice) potvrdom emaila.
+
+                        try:
+                            from .cart_tracking import get_cart_session_key
+                            from .staff_alerts import notify_registration
+                            notify_registration(
+                                ime=form.cleaned_data.get('ime_prezime') or '',
+                                email=email,
+                                session_key=get_cart_session_key(request),
+                            )
+                        except Exception:
+                            pass
+
+                        messages.success(
+                            request,
+                            'Poslali smo link za potvrdu na vaš email. '
+                            'Kliknite ga da potvrdite nalog, pa se prijavite. '
+                            'Provjerite i spam folder.',
+                        )
+                        return redirect('login')
 
     context = {
         **_base_context(),
@@ -5335,6 +5364,12 @@ def register(request):
 @never_cache
 @require_GET
 def activate(request, uidb64, token):
+    """Link iz emaila: potvrđuje email i trajno aktivira nalog, pa vodi na prijavu.
+
+    Radi u bilo kojem pregledniku/uređaju (ne zavisi od sesije u kojoj je rađena registracija).
+    """
+    from .account_verification import activate_verified_account, is_unverified_signup
+
     UserModel = User
     try:
         uid = force_str(urlsafe_base64_decode(uidb64))
@@ -5343,25 +5378,39 @@ def activate(request, uidb64, token):
         user = None
 
     if user is not None and not user.is_active and verification_token_generator.check_token(user, token):
-        # Link samo potvrđuje email: nalog se aktivira tek prijavom emailom i lozinkom (vidi login_view).
-        request.session[PENDING_ACTIVATION_SESSION_KEY] = {'uid': user.pk, 'token': token}
+        # Potvrda je trajna (ne zavisi od preglednika/sesije); prijava ide emailom, lozinkom i Cloudflare provjerom.
+        bonus = activate_verified_account(user)
+        request.session.pop(PENDING_ACTIVATION_SESSION_KEY, None)
+        Order.objects.filter(email__iexact=user.email, korisnik__isnull=True).update(korisnik=user)
+        gift = f' Na poklon ste dobili {bonus.zvjezdice} ★.' if bonus else ''
         messages.success(
             request,
-            'Email je potvrđen. Prijavite se svojim emailom i lozinkom da aktivirate nalog.',
+            f'Email je potvrđen i nalog je aktivan — dobrodošli u Moj Klub!{gift} '
+            'Prijavite se svojim emailom i lozinkom.',
         )
         return redirect(f"{reverse('login')}?{urlencode({'email': user.email})}")
-    else:
-        messages.error(request, 'Aktivacioni link je nevažeći ili je istekao.')
-        return redirect('register')
+
+    if user is not None and user.is_active:
+        if request.user.is_authenticated and request.user.pk == user.pk:
+            return redirect('account')
+        messages.info(request, 'Vaš nalog je već potvrđen. Prijavite se svojim emailom i lozinkom.')
+        return redirect(f"{reverse('login')}?{urlencode({'email': user.email})}")
+
+    if user is not None and is_unverified_signup(user):
+        messages.warning(
+            request,
+            'Link za potvrdu je istekao. Prijavite se emailom i lozinkom — odmah ćemo vam poslati novi link.',
+        )
+        return redirect(f"{reverse('login')}?{urlencode({'email': user.email})}")
+
+    messages.error(request, 'Aktivacioni link je nevažeći ili je istekao.')
+    return redirect('register')
 
 
 def _activate_pending_account(user):
     """Aktivacija nakon prijave preko aktivacionog linka: nalog + Moj Klub poklon."""
-    user.is_active = True
-    user.save(update_fields=['is_active'])
-    # Aktivacijom naloga kupac postaje član Moj Klub.
-    from .moj_klub import grant_registration_bonus
-    return grant_registration_bonus(osiguraj_loyalty_karticu(user))
+    from .account_verification import activate_verified_account
+    return activate_verified_account(user)
 
 
 @never_cache
@@ -5373,7 +5422,26 @@ def login_view(request):
     form = LoginForm(request=request, initial={'email': request.GET.get('email', '')[:254]})
     if request.method == 'POST':
         form = LoginForm(request.POST, request=request)
-        if form.is_valid():
+        valid = form.is_valid()
+        turnstile_secret = getattr(settings, 'TURNSTILE_SECRET_KEY', '')
+        turnstile_on = bool(turnstile_secret and getattr(settings, 'TURNSTILE_SITE_KEY', ''))
+        if not valid and form.unverified_user is not None and turnstile_on and not verify_turnstile(
+            request.POST.get('cf_turnstile_response', ''), request,
+        ):
+            # Novi link se šalje tek kada Cloudflare provjera prođe.
+            form.unverified_user = None
+            form.errors.pop('__all__', None)
+            form.add_error(None, 'Sačekajte da se Cloudflare provjera završi, pa pokušajte ponovo.')
+        if not valid and form.unverified_user is not None:
+            # Registrovan, a email nije potvrđen: pošalji novi link (umjesto „pogrešna lozinka”).
+            from .account_verification import VerificationEmailError, resend_verification_email
+            try:
+                resend_verification_email(request, form.unverified_user)
+            except VerificationEmailError:
+                logger.warning('Login: resending verification email failed')
+                form.errors.pop('__all__', None)
+                form.add_error(None, 'Vaš email još nije potvrđen, a novi link trenutno nismo uspjeli poslati. Pokušajte ponovo za nekoliko minuta.')
+        if valid:
             token = form.cleaned_data.get('cf_turnstile_response')
             secret = getattr(settings, 'TURNSTILE_SECRET_KEY', '')
             if secret and getattr(settings, 'TURNSTILE_SITE_KEY', '') and not verify_turnstile(token, request):

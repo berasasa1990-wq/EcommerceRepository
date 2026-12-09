@@ -695,5 +695,5 @@ MONRI_AUTHENTICITY_TOKEN = _MONRI_CONFIG['MONRI_AUTHENTICITY_TOKEN']
 MONRI_PUBLIC_BASE_URL = _MONRI_CONFIG['MONRI_PUBLIC_BASE_URL']
 del _MONRI_CONFIG, _MONRI_PROCESS_ENV
 
-# Moj Klub je trenutno vidljiv samo superuserima (testiranje). Postaviti na False za sve kupce.
-MOJ_KLUB_SAMO_SUPERUSERI = True
+# Moj Klub je uključen za sve kupce. True = vidljiv samo superuserima (testni režim).
+MOJ_KLUB_SAMO_SUPERUSERI = False

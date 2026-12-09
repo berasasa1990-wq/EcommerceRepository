@@ -1,0 +1,35 @@
+{# Dugme forme je onemogućeno dok Cloudflare Turnstile provjera ne prođe. Uključiti PRIJE api.js skripte. #}
+<script>
+(function () {
+    var ready = false;
+    function hasToken() {
+        var fields = document.querySelectorAll('input[name="cf_turnstile_response"]');
+        for (var i = 0; i < fields.length; i++) { if (fields[i].value) return true; }
+        return false;
+    }
+    function apply() {
+        document.querySelectorAll('[data-turnstile-submit]').forEach(function (btn) {
+            if (!btn.dataset.readyLabel) btn.dataset.readyLabel = btn.textContent.trim();
+            btn.disabled = !ready;
+            btn.setAttribute('aria-disabled', ready ? 'false' : 'true');
+            btn.textContent = ready ? btn.dataset.readyLabel : 'Sačekajte Cloudflare provjeru…';
+        });
+        document.querySelectorAll('[data-turnstile-hint]').forEach(function (hint) {
+            if (!hint.dataset.waitText) hint.dataset.waitText = hint.textContent;
+            hint.hidden = ready;
+            hint.textContent = failed
+                ? 'Cloudflare provjera nije uspjela. Osvježite stranicu; ako se ponovi, isključite blokator reklama ili probajte drugi preglednik.'
+                : hint.dataset.waitText;
+        });
+    }
+    var failed = false;
+    window.mkTurnstileOk = function () { ready = true; failed = false; apply(); };
+    window.mkTurnstileReset = function () { ready = false; apply(); };
+    window.mkTurnstileError = function () { ready = false; failed = true; apply(); };
+    function init() {
+        if (hasToken()) ready = true;  // provjera je možda završila prije učitavanja stranice
+        apply();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>

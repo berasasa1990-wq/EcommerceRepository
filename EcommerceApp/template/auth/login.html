@@ -11,6 +11,7 @@
 
 {% block extra_js %}
 {% if turnstile_site_key %}
+{% include 'partials/turnstile_gate.html' %}
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 {% endif %}
 {% endblock %}
@@ -57,14 +58,15 @@
 
             {% if turnstile_site_key %}
             <div class="form-group">
-                <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="dark" data-response-field-name="cf_turnstile_response"></div>
+                <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="dark" data-response-field-name="cf_turnstile_response" data-callback="mkTurnstileOk" data-expired-callback="mkTurnstileReset" data-error-callback="mkTurnstileError" data-timeout-callback="mkTurnstileReset"></div>
+                <p class="auth-switch" data-turnstile-hint>Sačekajte nekoliko sekundi da se Cloudflare provjera završi.</p>
                 {% for error in form.cf_turnstile_response.errors %}
                 <p class="form-error">{{ error }}</p>
                 {% endfor %}
             </div>
             {% endif %}
 
-            <button type="submit" class="btn btn-primary btn-block">Prijavi se</button>
+            <button type="submit" class="btn btn-primary btn-block"{% if turnstile_site_key %} data-turnstile-submit{% endif %}>Prijavi se</button>
         </form>
 
         <p class="auth-switch">

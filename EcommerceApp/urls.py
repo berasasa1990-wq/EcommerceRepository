@@ -4,6 +4,7 @@ from . import views_monri
 from . import views_partner_stock
 from django.views.generic.base import RedirectView
 from django.urls import path
+from .forms import StorefrontPasswordResetForm, StorefrontSetPasswordForm
 from django.contrib.auth import views as auth_views
 from django.urls import reverse_lazy
 from django.views.decorators.cache import never_cache
@@ -31,6 +32,7 @@ urlpatterns = [
     path('manifest.webmanifest', views.pwa_manifest, name='pwa_manifest'),
     path('service-worker.js', views.pwa_service_worker, name='pwa_service_worker'),
     path('lozinka/reset/', never_cache(auth_views.PasswordResetView.as_view(
+        form_class=StorefrontPasswordResetForm,
         template_name='auth/password_reset_form.html',
         email_template_name='auth/password_reset_email.txt',
         subject_template_name='auth/password_reset_subject.txt',
@@ -40,6 +42,7 @@ urlpatterns = [
         template_name='auth/password_reset_done.html',
     )), name='password_reset_done'),
     path('lozinka/potvrdi/<uidb64>/<token>/', never_cache(auth_views.PasswordResetConfirmView.as_view(
+        form_class=StorefrontSetPasswordForm,
         template_name='auth/password_reset_confirm.html',
         success_url='/lozinka/gotovo/',
     )), name='password_reset_confirm'),

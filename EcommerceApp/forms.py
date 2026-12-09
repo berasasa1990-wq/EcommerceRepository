@@ -585,18 +585,25 @@ class RegisterForm(forms.Form):
     )
 
     def __init__(self, *args, **kwargs):
+        self.pending_user = None
         super().__init__(*args, **kwargs)
         _configure_turnstile_field(self)
 
     def clean_email(self):
         from .loyalty import email_vec_registrovan
 
+        from .account_verification import find_unverified_signup
+
         email = self.cleaned_data['email'].strip().lower()
-        if User.objects.filter(username__iexact=email).exists():
-            raise forms.ValidationError('Korisnik s ovim emailom već postoji.')
+        # Registrovan ranije, ali email nikad potvrđen: dozvoli ponovnu registraciju
+        # (ažurira taj nalog i šalje novi link) umjesto da kupac ostane zaključan.
+        self.pending_user = find_unverified_signup(email)
+        exclude = self.pending_user.pk if self.pending_user else None
+        if User.objects.filter(username__iexact=email).exclude(pk=exclude).exists():
+            raise forms.ValidationError('Korisnik s ovim emailom već postoji. Prijavite se ili obnovite lozinku.')
         # Jedan email = jedan nalog (i kada je email na kartici izdatoj u radnji).
-        if email_vec_registrovan(email):
-            raise forms.ValidationError('Korisnik s ovim emailom već postoji.')
+        if email_vec_registrovan(email, exclude_user_id=exclude):
+            raise forms.ValidationError('Korisnik s ovim emailom već postoji. Prijavite se ili obnovite lozinku.')
         return email
 
     def clean_telefon(self):
@@ -608,7 +615,8 @@ class RegisterForm(forms.Form):
         except ValueError as exc:
             raise forms.ValidationError(str(exc)) from exc
         # Jedan telefon = jedan nalog (i kada je broj na kartici izdatoj u radnji).
-        if local and telefon_vec_registrovan(local):
+        pending = getattr(self, 'pending_user', None)
+        if local and telefon_vec_registrovan(local, exclude_user_id=pending.pk if pending else None):
             raise forms.ValidationError('Ovaj broj telefona je već registrovan — isti telefon nije dozvoljen.')
         return local
 
@@ -643,6 +651,7 @@ class LoginForm(forms.Form):
         self.request = request
         self.user = None
         self.activating = False
+        self.unverified_user = None
         super().__init__(*args, **kwargs)
         _configure_turnstile_field(self)
 
@@ -689,8 +698,24 @@ class LoginForm(forms.Form):
                 self.user = pending_user
                 self.activating = True
                 return cleaned
-        if len(matches) != 1:
+            from .account_verification import find_unverified_signup
+            unverified = find_unverified_signup(email)
+            if unverified is not None and unverified.check_password(lozinka):
+                self.unverified_user = unverified
+                raise forms.ValidationError(
+                    'Vaš email još nije potvrđen. Poslali smo vam novi link za potvrdu na '
+                    f'{unverified.email} — kliknite ga, pa se prijavite. Provjerite i spam folder.',
+                    code='unverified',
+                )
             raise forms.ValidationError('Pogrešan email ili lozinka.')
+        if len(matches) > 1:
+            # Više aktivnih naloga s istim emailom i lozinkom (spojeni/ručni zapisi):
+            # uvijek isti, predvidiv izbor — nalog sa sajta (username = email), pa zadnja prijava.
+            matches.sort(key=lambda u: (
+                (u.username or '').lower() != email,
+                -(u.last_login.timestamp() if u.last_login else 0),
+                u.pk,
+            ))
         self.user = matches[0]
         return cleaned
 
@@ -1392,3 +1417,29 @@ class HomepageSlideForm(forms.ModelForm):
         self.fields['hero_slika'].help_text = 'Slika za računar: 1600 × 600 px, do 80 KB nakon obrade.'
 
         self.fields['hero_slika_mobilna'].help_text = 'Slika za telefon: 1080 × 1350 px. Ako je ne dodaš, koristi se slika za računar.'
+
+
+from django.contrib.auth.forms import PasswordResetForm as _DjangoPasswordResetForm, SetPasswordForm as _DjangoSetPasswordForm
+
+
+class StorefrontPasswordResetForm(_DjangoPasswordResetForm):
+    """Obnova lozinke radi i za nalog čiji email još nije potvrđen."""
+
+    def get_users(self, email):
+        yield from super().get_users(email)
+        from .account_verification import find_unverified_signup
+        unverified = find_unverified_signup(email)
+        if unverified is not None:
+            yield unverified
+
+
+class StorefrontSetPasswordForm(_DjangoSetPasswordForm):
+    """Nova lozinka preko linka iz emaila ujedno potvrđuje email (aktivira nalog)."""
+
+    def save(self, commit=True):
+        from .account_verification import activate_verified_account, is_unverified_signup
+        was_unverified = is_unverified_signup(self.user)
+        user = super().save(commit=commit)
+        if commit and was_unverified:
+            activate_verified_account(user)
+        return user

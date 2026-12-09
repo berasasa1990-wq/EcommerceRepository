@@ -61,10 +61,12 @@ class AuthReliabilityTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.user.pk, customer.pk)
 
-    def test_ambiguous_duplicate_password_is_rejected(self):
+    def test_duplicate_accounts_with_same_password_still_log_in_predictably(self):
         self.user('first')
         self.user('second')
-        self.assertFalse(LoginForm(self.payload).is_valid())
+        form = LoginForm(self.payload)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.user.username, 'first')
 
     def test_wrong_password_and_inactive_account_cannot_login(self):
         self.user(is_active=False)
@@ -92,6 +94,13 @@ class AuthReliabilityTests(TestCase):
         self.assertTrue(UserProfile.objects.filter(user=user).exists())
         self.assertFalse(user.is_active)
         self.assertNotIn('_auth_user_id', self.client.session)
+        # Nepotvrđen email se može ponovo registrovati (isti nalog, novi link) — kupac nikad ne ostaje zaključan.
+        form = RegisterForm(self.payload)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.pending_user.pk, user.pk)
+        # Potvrđen (aktivan) nalog se ne može registrovati drugi put.
+        user.is_active = True
+        user.save(update_fields=['is_active'])
         self.assertFalse(RegisterForm(self.payload).is_valid())
 
     def test_password_confirmation_does_not_ignore_spaces(self):

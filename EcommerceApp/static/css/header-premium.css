@@ -500,3 +500,78 @@ html:root body.shared-site-header:not(#_):not(#__) .product-catalog--simple-sear
     html:root body.shared-site-header:not(#_):not(#__) .product-catalog--simple-search .product-card--search:hover { border-color: #d4af37 !important; box-shadow: 0 10px 26px rgba(138, 106, 18, .15) !important; transform: translateY(-2px); }
 }
 html:root body.shared-site-header:not(#_):not(#__) .product-catalog--simple-search .product-card__title { color: #111 !important; }
+html:root body.shared-site-header:not(#_):not(#__) #mobileSearchDialog input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+html:root.mobile-search-open body.shared-site-header:not(#_):not(#__) .mobile-home-dock [data-mobile-home-search] > span { color: #ecd38a !important; font-weight: 800; }
+html:root body.shared-site-header:not(#_):not(#__) .product-catalog--simple-search > h1 { margin-bottom: 10px !important; }
+
+/* =====================================================================
+   „Na stanju · X kom“: premium oznaka (krem kapsula, zlatna tačka, tamnozlatna količina)
+   ===================================================================== */
+html:root body.shared-site-header:not(#_):not(#__) :is(.reference-card-stock:not(.is-out), .product-stock-label--in) {
+    display: inline-flex !important; align-items: center; gap: 6px; width: auto !important; max-width: 100%;
+    padding: 3px 10px 3px 8px !important; border-radius: 999px !important;
+    background: linear-gradient(180deg, #fffaf0, #fbf3dc) !important; border: 1px solid #eadfc2 !important;
+    color: #3d3628 !important; -webkit-text-fill-color: #3d3628 !important;
+    font-size: 11px !important; font-weight: 600 !important; line-height: 1.4 !important; letter-spacing: .01em; white-space: nowrap;
+    align-self: flex-start !important; justify-self: start !important; flex: 0 0 auto !important; box-sizing: border-box;
+}
+html:root body.shared-site-header:not(#_):not(#__) :is(.reference-card-stock:not(.is-out), .product-stock-label--in)::before {
+    content: "" !important; display: block !important; flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f7e7a1, #d4af37 60%, #8a6a12);
+    box-shadow: 0 0 0 2px rgba(212, 175, 55, .2), 0 0 6px rgba(212, 175, 55, .6);
+}
+html:root body.shared-site-header:not(#_):not(#__) :is(.reference-card-stock, .product-stock-label--in) :is(span, .product-stock-label__available) { color: inherit !important; -webkit-text-fill-color: inherit !important; }
+html:root body.shared-site-header:not(#_):not(#__) :is(.reference-card-stock, .product-stock-label--in) .stock-quantity { color: #8a6a12 !important; -webkit-text-fill-color: #8a6a12 !important; font-weight: 800 !important; }
+html:root body.shared-site-header:not(#_):not(#__) .product-stock-label--in .product-stock-label__icon { display: none !important; }
+/* Stranica artikla: malo veća */
+html:root body.shared-site-header:not(#_):not(#__) .product-detail .product-stock-label--in { font-size: 13px !important; padding: 5px 14px 5px 11px !important; gap: 8px; }
+html:root body.shared-site-header:not(#_):not(#__) .product-detail .product-stock-label--in::before { flex-basis: 8px; width: 8px; height: 8px; }
+/* Nije na stanju: diskretno sivo */
+html:root body.shared-site-header:not(#_):not(#__) :is(.reference-card-stock.is-out, .product-stock-label--out) { color: #8f8572 !important; -webkit-text-fill-color: #8f8572 !important; }
+/* Korpa: „✓ Na stanju“ */
+html:root body.shared-site-header:not(#_):not(#__) .cart-page .cart-item-stock[data-sold-out="false"] { color: #8a6a12 !important; font-weight: 700; }
+/* Poštuj postojeća skrivanja: akcijske kartice i „mobile-hidden-stock“ */
+html:root body.shared-site-header:not(#_):not(#__) main .product-card--on-sale .reference-card-stock { display: none !important; }
+@media (max-width: 767px) {
+    html:root body.shared-site-header:not(#_):not(#__) .product-card .reference-card-stock.mobile-hidden-stock { display: none !important; }
+}
+
+/* =====================================================================
+   Footer: premium sa zlatnom pozadinom
+   ===================================================================== */
+html:root body.shared-site-header:not(#_):not(#__) footer.footer {
+    position: relative;
+    background:
+        radial-gradient(ellipse at 0% 0%, rgba(255, 248, 214, .75), transparent 55%),
+        radial-gradient(ellipse at 100% 100%, rgba(138, 106, 18, .35), transparent 55%),
+        linear-gradient(160deg, #f3dc8f 0%, #e2c264 35%, #d4af37 70%, #b8901f 100%) !important;
+    color: #1a1410 !important;
+    border-top: 3px solid #8a6a12 !important;
+}
+html:root body.shared-site-header:not(#_):not(#__) footer.footer::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255, 250, 225, .8); pointer-events: none;
+}
+html:root body.shared-site-header:not(#_):not(#__) footer.footer :is(.footer-main, .footer-grid, .footer-column) { background: transparent !important; }
+html:root body.shared-site-header:not(#_):not(#__) footer.footer :is(.footer-brand-title, .footer-section-title, h2, h3, h4, strong) { color: #111 !important; -webkit-text-fill-color: #111 !important; }
+html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-section-title { position: relative; padding-bottom: 8px; }
+html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-section-title::after {
+    content: ""; position: absolute; left: 0; bottom: 0; width: 40px; height: 2px; border-radius: 2px; background: #111;
+}
+html:root body.shared-site-header:not(#_):not(#__) footer.footer :is(p, li, span, a, .footer-hours, .footer-brand-desc) { color: #2a2214 !important; -webkit-text-fill-color: #2a2214 !important; }
+html:root body.shared-site-header:not(#_):not(#__) footer.footer a { text-decoration: none; transition: color .15s ease; }
+html:root body.shared-site-header:not(#_):not(#__) footer.footer a:is(:hover, :focus-visible) { color: #000 !important; -webkit-text-fill-color: #000 !important; text-decoration: underline; text-decoration-color: #111; text-underline-offset: 3px; }
+/* Ikonice kontakta */
+html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-contact-list svg { color: #111 !important; stroke: #111 !important; }
+html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-contact-list svg [fill]:not([fill="none"]) { fill: #111 !important; }
+/* Društvene mreže: crni krugovi sa zlatnom ikonicom */
+html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-social a {
+    background: linear-gradient(180deg, #2a2a2a, #0b0b0b) !important; border: 1px solid #111 !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, .25) !important;
+}
+html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-social a :is(svg, svg *) { color: #f2d675 !important; }
+html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-social a:is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0, 0, 0, .3) !important; }
+/* Donja traka footera */
+html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-bottom {
+    background: rgba(26, 20, 8, .08) !important; border-top: 1px solid rgba(26, 20, 8, .25) !important;
+}
+html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-bottom :is(p, span, a, strong, .footer-version) { color: #1a1410 !important; -webkit-text-fill-color: #1a1410 !important; }
