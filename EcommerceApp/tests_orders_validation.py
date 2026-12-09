@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as utc_timezone
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -155,6 +155,28 @@ class WebOrdersOnlyTests(TestCase):
         self.assertEqual(order.ordered_items, [ordered])
         self.assertEqual(order.ordered_items[0].kolicina, 2)
         self.assertEqual(order.ukupno, Decimal('25.00'))
+
+    def test_monthly_turnover_includes_web_orders_in_warehouse_total(self):
+        self.manual.lager_status = Order.LagerStatus.VALIDIRANO
+        self.manual.save(update_fields=['lager_status'])
+        completed = Order.objects.create(
+            izvor=Order.Izvor.MAGACIN, status=Order.Status.ZAVRSENA, ukupno=15,
+        )
+        pending = Order.objects.create(izvor=Order.Izvor.MAGACIN, ukupno=100)
+        unpaid = Order.objects.create(status=Order.Status.CEKA_PLACANJE, ukupno=200)
+        self.transfer.status = Order.Status.ZAVRSENA
+        self.transfer.save(update_fields=['status'])
+        january_end = datetime(2026, 1, 31, 22, 59, tzinfo=utc_timezone.utc)
+        Order.objects.filter(pk__in=[self.web.pk, self.manual.pk, pending.pk, unpaid.pk, self.transfer.pk]).update(
+            kreirana=january_end,
+        )
+        Order.objects.filter(pk=completed.pk).update(kreirana=january_end + timedelta(minutes=1))
+
+        february, january = self.context(staff_orders_validation, {'q': 'nema'})['monthly_turnover']
+        self.assertEqual(february['month'].month, 2)
+        self.assertEqual((february['web_total'], february['warehouse_total']), (0, 15))
+        self.assertEqual(january['month'].month, 1)
+        self.assertEqual((january['web_total'], january['warehouse_total']), (25, 65))
 
     def test_legacy_online_list_and_search_exclude_transfers(self):
         context = self.context(staff_online_orders, {'filter': 'sve'})

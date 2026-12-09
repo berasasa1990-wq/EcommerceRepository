@@ -28,7 +28,7 @@
     font-weight: 700;
     white-space: nowrap;
 }
-.validation-orders #vo-customers-trigger { color: var(--vo-gold) !important; }
+.validation-orders :is(#vo-customers-trigger, #vo-turnover-trigger) { color: var(--vo-gold) !important; }
 .validation-orders .vo-customers svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .validation-orders .vo-customers:hover { --site-action-gradient: var(--vo-border); background: var(--vo-border); }
 .validation-orders .vo-customers:focus-visible { outline: 2px solid var(--vo-gold); outline-offset: 2px; }
@@ -51,14 +51,20 @@
 .vo-message-dialog textarea { resize: vertical; }
 .vo-message-dialog .vo-viber-link { color: var(--vo-gold); text-decoration: underline; }
 .vo-coupon-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vo-header-buttons { display: grid; gap: 8px; }
+.validation-orders .vo-turnover-trigger { display: none; }
+.vo-turnover-table th:not(:first-child), .vo-turnover-table td:not(:first-child) { text-align: right; }
+.vo-turnover-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) {
     .validation-orders .vo-header-actions { width: 100%; }
+    .validation-orders .vo-turnover-trigger { display: inline-flex; }
+    .vo-turnover-table :is(th, td) { padding: 8px 5px; font-size: 12px; }
 }
 </style>
 {% endblock %}
 {% block extra_js %}
 <script src="{% static 'js/staff-recent-web-buyers.js' %}?v=20261119-assigned-coupon" defer></script>
-<script src="{% static 'js/staff-validation-order-preview.js' %}?v=20261209" defer></script>
+<script src="{% static 'js/staff-validation-order-preview.js' %}?v=20261209-monthly-turnover" defer></script>
 {% endblock %}
 {% block content %}
 <section id="validationOrders" class="validation-orders">
@@ -66,10 +72,13 @@
     <header class="vo-header">
         <div class="vo-heading"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V2h6v3M9 11h6M9 15h4"/></svg><div><h1>Narudžbe za validaciju</h1><p>Narudžbe koje još nisu validovane. Nakon validacije nestaju sa ove liste.</p></div></div>
         <div class="vo-header-actions">
-            <button id="vo-customers-trigger" class="vo-customers" type="button" data-vo-buyers-url="{% url 'staff_recent_web_buyers' %}" aria-haspopup="dialog" aria-controls="vo-web-buyers">
-                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                Kupci
-            </button>
+            <div class="vo-header-buttons">
+                <button id="vo-customers-trigger" class="vo-customers" type="button" data-vo-buyers-url="{% url 'staff_recent_web_buyers' %}" aria-haspopup="dialog" aria-controls="vo-web-buyers">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Kupci
+                </button>
+                <button id="vo-turnover-trigger" class="vo-customers vo-turnover-trigger" type="button" aria-haspopup="dialog" aria-controls="vo-turnover">Pregled prometa</button>
+            </div>
             <div class="vo-count{% if not pending_count %} is-empty{% endif %}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C3 8 6 0 10 4l2 4c9 0 6-8 2-4z"/></svg><div><strong>{{ pending_count }}</strong><span>nevalidovanih narudžbi</span></div><div class="vo-count-total"><strong>{{ pending_total|floatformat:2 }} KM</strong><span>Ukupan iznos</span></div></div>
         </div>
     </header>
@@ -110,6 +119,22 @@
         <h2 id="vo-order-preview-title">Naručeni artikli</h2>
         <div data-vo-preview-content></div>
         <form method="dialog" class="vo-dialog-footer"><button data-vo-close autofocus>Zatvori</button></form>
+    </dialog>
+    <dialog id="vo-turnover" class="vo-dialog" aria-labelledby="vo-turnover-title">
+        <h2 id="vo-turnover-title">Pregled prometa</h2>
+        <div class="vo-buyers-table vo-turnover-table">
+            <table>
+                <thead><tr><th scope="col">Mjesec</th><th scope="col">Promet preko sajta</th><th scope="col">Ukupan promet magacina</th></tr></thead>
+                <tbody>
+                    {% for row in monthly_turnover %}
+                    <tr><th scope="row">{{ row.month|date:"m.Y." }}</th><td>{{ row.web_total|floatformat:2 }} KM</td><td>{{ row.warehouse_total|floatformat:2 }} KM</td></tr>
+                    {% empty %}
+                    <tr><td colspan="3">Nema evidentiranog prometa.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <form method="dialog" class="vo-dialog-footer"><button data-vo-close>Zatvori</button></form>
     </dialog>
     <dialog id="vo-web-buyers" class="vo-dialog" aria-labelledby="vo-web-buyers-title">
         <h2 id="vo-web-buyers-title">Zadnjih 20 webshop kupaca</h2>

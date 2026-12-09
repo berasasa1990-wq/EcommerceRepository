@@ -1,4 +1,6 @@
 const orderPreview = document.getElementById('vo-order-preview');
+const turnoverDialog = document.getElementById('vo-turnover');
+document.getElementById('vo-turnover-trigger')?.addEventListener('click', () => turnoverDialog?.showModal());
 
 if (orderPreview && typeof orderPreview.showModal === 'function') {
     const previewContent = orderPreview.querySelector('[data-vo-preview-content]');

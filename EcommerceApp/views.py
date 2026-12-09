@@ -22,7 +22,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.db import DatabaseError, IntegrityError, transaction
 from django.db.models import Case, Count, Exists, F, IntegerField, Max, Min, OuterRef, Prefetch, Q, Subquery, Sum, Value, When
-from django.db.models.functions import Coalesce, Lower, Trim, TruncDate
+from django.db.models.functions import Coalesce, Lower, Trim, TruncDate, TruncMonth
 from django.utils import timezone
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -8125,6 +8125,7 @@ def staff_orders_validation(request):
         'search_query': query, 'source': source, 'sort': sort,
         'source_choices': [(Order.Izvor.WEBSHOP, 'Web shop')], 'page_query': page_query,
         'sort_query': params.urlencode(),
+        'monthly_turnover': _monthly_order_turnover(),
     })
 
 
@@ -8137,11 +8138,32 @@ def _staff_online_orders_filter(request):
     return 'nove'
 
 
-def _web_buyer_purchases():
-    return Order.objects.filter(izvor=Order.Izvor.WEBSHOP).exclude(
+def _reportable_order_purchases():
+    return Order.objects.exclude(
         status__in=[Order.Status.CEKA_PLACANJE, Order.Status.OTKAZANA],
     ).exclude(lager_status=Order.LagerStatus.OTKAZANO).exclude(
         Q(ime_prezime__iexact='Prenos u MP') | Q(pick_state__kind__isnull=False, pick_state__kind='prenos_mp'),
+    )
+
+
+def _web_buyer_purchases():
+    return _reportable_order_purchases().filter(izvor=Order.Izvor.WEBSHOP)
+
+
+def _monthly_order_turnover():
+    from .views_magacin import _validated_orders_q
+
+    web = Q(izvor=Order.Izvor.WEBSHOP)
+    warehouse = Q(izvor=Order.Izvor.MAGACIN)
+    return (
+        _reportable_order_purchases()
+        .filter(web | (warehouse & _validated_orders_q()))
+        .values(month=TruncMonth('kreirana', tzinfo=timezone.get_default_timezone()))
+        .annotate(
+            web_total=Sum('ukupno', filter=web, default=Decimal('0.00')),
+            warehouse_total=Sum('ukupno', default=Decimal('0.00')),
+        )
+        .order_by('-month')
     )
 
 
