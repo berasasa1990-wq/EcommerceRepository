@@ -2985,18 +2985,8 @@ tr.is-mp-lock {
 .mg-uvoz-review td .mg-muted { font-size: 12px; margin-top: 2px; }
 
 .magacin-page.is-pick {
-    --promo-height: 0px;
-    --header-nav-height: 0px;
-    --header-top-height: 0px;
-    --site-chrome-top: 0px;
     background: #eef0f3;
 }
-.magacin-page.is-pick .site-chrome-backdrop {
-    display: none !important;
-}
-.magacin-page.is-pick .header,
-.magacin-page.is-pick .promo-bar,
-.magacin-page.is-pick .header-float-ctas,
 .magacin-page.is-pick .footer,
 .magacin-page.is-pick .footer-main,
 .magacin-page.is-pick .mg-page-bar,
@@ -4624,34 +4614,14 @@ tr.is-mp-lock {
 
 @media (max-width: 860px) {
     .magacin-page {
-        --promo-height: 0px;
-        --header-nav-height: 0px;
-        --header-top-height: 0px;
-        --site-chrome-top: 0px;
         overflow-x: hidden;
         background: #fff;
     }
-    .magacin-page .header,
-    .magacin-page .promo-bar,
-    .magacin-page .header-row--categories,
-    .magacin-page .header-row--primary,
-    .magacin-page .header-search,
-    .magacin-page .header-float-ctas,
-    .magacin-page .nav-toggle,
-    .magacin-page .search-btn,
-    .magacin-page .cart-btn,
     .magacin-page .footer,
     .magacin-page .footer-main,
     .magacin-page .contact-float-group,
     .magacin-page .site-chat-launcher--customer {
         display: none !important;
-    }
-    .magacin-page .header-row--primary {
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-areas: "leading logo actions";
-        gap: 6px 8px;
-        padding: 4px 12px;
-        min-height: 56px;
     }
     body.mg-nav-lock {
         overflow: hidden;
@@ -5182,15 +5152,6 @@ tr.is-mp-lock {
 }
 
 /* ——— Screenshot UI: chrome, orders, home ——— */
-.magacin-page:not(.is-pick) {
-    --promo-height: 0px;
-    --header-nav-height: 0px;
-    --header-top-height: 0px;
-    --site-chrome-top: 0px;
-}
-.magacin-page:not(.is-pick) .header,
-.magacin-page:not(.is-pick) .promo-bar,
-.magacin-page:not(.is-pick) .header-float-ctas,
 .magacin-page:not(.is-pick) .footer,
 .magacin-page:not(.is-pick) .footer-main,
 .magacin-page:not(.is-pick) .contact-float-group,

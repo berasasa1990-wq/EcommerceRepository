@@ -2,12 +2,12 @@ from django.core.cache import cache
 
 from .models import Category, Product
 
-_CACHE_KEY = 'category_ids_with_products_v4'
+_CACHE_KEY = 'category_ids_with_products_v5'
 _CACHE_TTL = 300  # 5 min — meni se rijetko mijenja
 
 
 def get_category_ids_with_products():
-    """Kategorije koje imaju barem jedan aktivan artikal na stanju (u sebi ili podstablu)."""
+    """Kategorije koje imaju barem jedan aktivan artikal (u sebi ili podstablu)."""
     cached = cache.get(_CACHE_KEY)
     if cached is not None:
         return cached
@@ -15,8 +15,6 @@ def get_category_ids_with_products():
     product_category_ids = Product.objects.filter(
         aktivan=True,
         sakriven_do_stanja=False,
-        na_stanju=True,
-        stanje__gt=0,
         kategorija_id__isnull=False,
     ).values_list('kategorija_id', flat=True).distinct()
 
@@ -40,6 +38,7 @@ def invalidate_category_product_cache():
     cache.delete('category_ids_with_products_v1')
     cache.delete('category_ids_with_products_v2')
     cache.delete('category_ids_with_products_v3')
+    cache.delete('category_ids_with_products_v4')
     cache.delete('nav_categories_tree_v1')
     cache.delete('nav_categories_tree_v2')
 

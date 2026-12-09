@@ -4,7 +4,7 @@
 {% block page_title %}<title>Narudžbe za validaciju — opremazaribolov.ba</title>{% endblock %}
 {% block body_class %}staff-blue-page validation-orders-page catalog-header-reference{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/staff-orders-validation.css' %}?v=20261119-customers-aligned">
+<link rel="stylesheet" href="{% static 'css/staff-orders-validation.css' %}?v=20261209-order-preview">
 <style>
 .validation-orders .vo-header-actions {
     display: grid;
@@ -16,49 +16,52 @@
 }
 .validation-orders .vo-header-actions .vo-count { width: auto; min-width: 0; margin: 0; }
 .validation-orders .vo-customers {
-    --site-action-gradient: #effaff;
+    --site-action-gradient: var(--vo-raised);
     display: inline-flex;
     align-items: center;
     gap: 8px;
     min-height: 44px;
     padding: 8px 12px;
-    border: 1px solid #b7dce9;
+    border: 1px solid var(--vo-border);
     border-radius: 8px;
-    background: #effaff;
+    background: var(--vo-raised);
     font-weight: 700;
     white-space: nowrap;
 }
-.validation-orders #vo-customers-trigger { color: #006a96 !important; }
+.validation-orders #vo-customers-trigger { color: var(--vo-gold) !important; }
 .validation-orders .vo-customers svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-.validation-orders .vo-customers:hover { --site-action-gradient: #e0f3fa; background: #e0f3fa; }
-.validation-orders .vo-customers:focus-visible { outline: 2px solid #006a96; outline-offset: 2px; }
-.validation-orders .vo-dialog { position: fixed; inset: 0; box-sizing: border-box; width: min(860px, calc(100% - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: clamp(12px, 3vw, 24px); overflow: auto; border: 1px solid #b7dce9; border-radius: 12px; background: #fff; color: #173b50; box-shadow: 0 16px 48px #173b5040; }
-.validation-orders .vo-dialog::backdrop { background: #173b506b; }
-.validation-orders .vo-dialog h2 { margin: 0 0 12px; font-size: 22px; }
+.validation-orders .vo-customers:hover { --site-action-gradient: var(--vo-border); background: var(--vo-border); }
+.validation-orders .vo-customers:focus-visible { outline: 2px solid var(--vo-gold); outline-offset: 2px; }
+.validation-orders .vo-dialog { position: fixed; inset: 0; box-sizing: border-box; width: min(860px, calc(100% - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: clamp(12px, 3vw, 24px); overflow: auto; border: 1px solid var(--vo-border); border-radius: 12px; background: var(--vo-surface); color: var(--vo-text); box-shadow: 0 16px 48px #0008; }
+.validation-orders .vo-dialog::backdrop { background: #000b; }
+.validation-orders .vo-dialog h2 { margin: 0 0 12px; font-size: 22px; color: var(--vo-gold); }
 .validation-orders .vo-message-dialog { width: min(560px, calc(100% - 24px)); }
 .vo-buyers-table { overflow-x: auto; }
 .vo-buyers-table table { width: 100%; border-collapse: collapse; }
-.vo-buyers-table th, .vo-buyers-table td { padding: 8px 10px; border-bottom: 1px solid #d8e9f0; text-align: left; }
-.vo-buyers-table th { background: #effaff; }
+.vo-buyers-table th, .vo-buyers-table td { padding: 8px 10px; border-bottom: 1px solid var(--vo-border); text-align: left; }
+.vo-buyers-table th { background: var(--vo-raised); }
 .vo-buyers-table td:nth-child(2), .vo-buyers-table td:nth-child(3) { white-space: nowrap; }
 .vo-dialog :is(.vo-viber, .vo-copy-viber, .vo-coupon-action, [data-vo-close]) { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 10px; border: 0; border-radius: 7px; background: var(--site-action-gradient); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-.vo-dialog :is(.vo-viber, .vo-copy-viber, .vo-coupon-action) { --site-action-gradient: #6650a4; }
-.vo-dialog button:disabled { --site-action-gradient: #596978; cursor: not-allowed; }
-.vo-dialog [data-vo-close] { --site-action-gradient: #406275; }
+#validationOrders .vo-dialog :is(.vo-viber, .vo-copy-viber, .vo-coupon-action) { --site-action-gradient: var(--vo-action); color: #1a1410 !important; }
+#validationOrders .vo-dialog button:disabled { --site-action-gradient: var(--vo-border); color: var(--vo-text) !important; cursor: not-allowed; }
+.vo-dialog [data-vo-close] { --site-action-gradient: var(--vo-raised); }
 .vo-dialog .vo-dialog-footer { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .vo-message-dialog label { display: block; margin: 8px 0 4px; font-weight: 700; }
-.vo-message-dialog :is(input, textarea) { box-sizing: border-box; width: 100%; padding: 8px; border: 1px solid #b7dce9; border-radius: 6px; font: inherit; }
+.vo-message-dialog :is(input, textarea) { box-sizing: border-box; width: 100%; padding: 8px; border: 1px solid var(--vo-border); border-radius: 6px; background: var(--vo-field); color: var(--vo-text); font: inherit; }
 .vo-message-dialog textarea { resize: vertical; }
-.vo-message-dialog .vo-viber-link { color: #59418c; text-decoration: underline; }
+.vo-message-dialog .vo-viber-link { color: var(--vo-gold); text-decoration: underline; }
 .vo-coupon-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 700px) {
     .validation-orders .vo-header-actions { width: 100%; }
 }
 </style>
 {% endblock %}
-{% block extra_js %}<script src="{% static 'js/staff-recent-web-buyers.js' %}?v=20261119-assigned-coupon" defer></script>{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/staff-recent-web-buyers.js' %}?v=20261119-assigned-coupon" defer></script>
+<script src="{% static 'js/staff-validation-order-preview.js' %}?v=20261209" defer></script>
+{% endblock %}
 {% block content %}
-<section class="validation-orders">
+<section id="validationOrders" class="validation-orders">
     <a class="vo-back" href="{% url 'staff_admin_panel' %}">← Nazad na Admin panel</a>
     <header class="vo-header">
         <div class="vo-heading"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V2h6v3M9 11h6M9 15h4"/></svg><div><h1>Narudžbe za validaciju</h1><p>Narudžbe koje još nisu validovane. Nakon validacije nestaju sa ove liste.</p></div></div>
@@ -86,11 +89,28 @@
         <td data-label="Plaćanje"><span class="vo-source">{% if order.placeno_karticom %}Karticom{% else %}Gotovinski{% endif %}</span></td>
 
         <td class="vo-date">{{ order.kreirana|date:'d.m.Y.' }}<small>{{ order.kreirana|date:'H:i' }}</small></td>
-        <td><a class="vo-button" href="{% url 'staff_order_detail' broj=order.broj %}" aria-label="Pogledaj narudžbu {{ order.broj }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Pogledaj</a></td>
+        <td>
+            <a class="vo-button" href="{% url 'staff_order_detail' broj=order.broj %}" data-vo-order-preview="{{ order.pk }}" aria-haspopup="dialog" aria-controls="vo-order-preview" aria-label="Pogledaj narudžbu {{ order.broj }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Pogledaj</a>
+            <template id="vo-order-items-{{ order.pk }}">
+                <ul class="vo-preview-items">
+                    {% for item in order.ordered_items %}
+                        <li><span>{{ item.naziv }}</span><strong>× {{ item.kolicina }}</strong></li>
+                    {% empty %}
+                        <li>Nema evidentiranih artikala.</li>
+                    {% endfor %}
+                </ul>
+                <p class="vo-preview-total"><span>Ukupno</span><strong>{{ order.ukupno|floatformat:2 }} KM</strong></p>
+            </template>
+        </td>
     </tr>{% empty %}<tr><td colspan="7" class="vo-empty">Nema narudžbi za prikaz.</td></tr>{% endfor %}
     </tbody></table></div>
     {% if orders.has_other_pages %}<nav class="vo-pagination" aria-label="Stranice narudžbi">{% if orders.has_previous %}<a href="?{{ page_query }}&amp;page={{ orders.previous_page_number }}">← Prethodna</a>{% endif %}<span>Stranica {{ orders.number }} od {{ orders.paginator.num_pages }}</span>{% if orders.has_next %}<a href="?{{ page_query }}&amp;page={{ orders.next_page_number }}">Sljedeća →</a>{% endif %}</nav>{% endif %}
 
+    <dialog id="vo-order-preview" class="vo-dialog vo-message-dialog" aria-labelledby="vo-order-preview-title">
+        <h2 id="vo-order-preview-title">Naručeni artikli</h2>
+        <div data-vo-preview-content></div>
+        <form method="dialog" class="vo-dialog-footer"><button data-vo-close autofocus>Zatvori</button></form>
+    </dialog>
     <dialog id="vo-web-buyers" class="vo-dialog" aria-labelledby="vo-web-buyers-title">
         <h2 id="vo-web-buyers-title">Zadnjih 20 webshop kupaca</h2>
         <p role="status" data-vo-buyers-status></p>

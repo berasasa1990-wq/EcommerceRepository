@@ -423,3 +423,8 @@ body.mk-admin-page .ld-col > * { margin: 0; min-width: 0; }
 .mk-admin .mk-rh-act { padding: 7px 12px; border-radius: 10px; border: 1px solid var(--yl); color: var(--yl); font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap; }
 .mk-admin .mk-rh-row.is-low .mk-rh-act { background: var(--grad); color: #111; }
 @media (max-width: 560px) { .mk-admin .mk-rh-row { grid-template-columns: 44px minmax(0, 1fr); } .mk-admin .mk-rh-act { grid-column: 2; justify-self: start; } }
+/* PLUS ponude: slika */
+.mk-admin .oc-img { display: block; width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; border: 1px solid var(--bd); margin-bottom: 10px; }
+.mk-admin .mk-offer-img { display: flex; align-items: center; gap: 12px; }
+.mk-admin .mk-offer-img img { width: 120px; height: 80px; object-fit: cover; border-radius: 10px; border: 1px solid var(--bd); }
+.mk-admin input[type="file"] { width: 100%; padding: 8px; border: 1px dashed var(--bd); border-radius: 10px; background: var(--inp); color: var(--tx); }

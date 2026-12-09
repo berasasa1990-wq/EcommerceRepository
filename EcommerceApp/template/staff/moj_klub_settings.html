@@ -133,14 +133,23 @@
             {% include 'staff/moj_klub_offer_dostava_form.html' with offer=None %}
         </div>
     </details>
+    <details class="pd">
+        <summary><span>+ Artikal %</span><i></i></summary>
+        <div class="pdb">
+            {% include 'staff/moj_klub_offer_artikal_form.html' with offer=None %}
+        </div>
+    </details>
     </div>
     <div class="mu" style="margin-bottom:12px">Na stranici Moj Klub, u sekciji „PLUS ponuda“, PLUS član vidi samo ponude koje ste ovdje dodijelili. Svaki član može ponudu iskoristiti jednom.</div>
     <div class="ol">
         {% for offer in offers %}
         <div class="oc">
-            <div class="oh"><span class="bd PLUS">{% if offer.je_dostava %}Dostava{% else %}-{{ offer.snizenje }}%{% endif %}</span><span class="st{% if offer.status_label != 'aktivna' %} blokiran{% endif %}">{{ offer.status_label }}</span></div>
+            {% if offer.slika %}<img class="oc-img" src="{{ offer.slika.url }}" alt="" loading="lazy">{% endif %}
+            <div class="oh"><span class="bd PLUS">{% if offer.je_artikal %}Artikal −{{ offer.postotak }}%{% elif offer.je_dostava %}Dostava{% else %}-{{ offer.snizenje }}%{% endif %}</span><span class="st{% if offer.status_label != 'aktivna' %} blokiran{% endif %}">{{ offer.status_label }}</span></div>
             <b>{{ offer.naziv }}</b>
-            {% if offer.je_dostava %}
+            {% if offer.je_artikal %}
+            <small>{% if offer.artikal %}{{ offer.artikal.naziv }} · {{ offer.artikal.katalog_bazna_cijena|floatformat:2 }} KM → {{ offer.artikal_cijena|floatformat:2 }} KM (−{{ offer.postotak }}%){% else %}Artikal je obrisan{% endif %}</small>
+            {% elif offer.je_dostava %}
             <small>Kupon za besplatnu dostavu: {% if offer.snizenje %}{{ offer.redovna }} → {% endif %}{{ offer.zvjezdice }} ★{% if offer.snizenje %} (-{{ offer.snizenje }}%){% endif %}</small>
             {% else %}
             <small>Kupon {{ offer.postotak }}% po sniženoj cijeni: {{ offer.redovna }} → {{ offer.zvjezdice }} ★{% if offer.snizenje %} (-{{ offer.snizenje }}%){% endif %}</small>
@@ -148,7 +157,7 @@
             <div class="mu">Primaoci: {% if offer.clanovi_kodovi %}{{ offer.clanovi_kodovi }}{% else %}Svi PLUS članovi{% endif %} · Važi do: {{ offer.do_datum|date:"d.m.Y." }} · iskoristilo: {{ offer.kupljeno }}</div>
             <details class="pd" style="margin:4px 0 0">
                 <summary><span>Uredi</span><i></i></summary>
-                <div class="pdb">{% if offer.je_dostava %}{% include 'staff/moj_klub_offer_dostava_form.html' with offer=offer %}{% else %}{% include 'staff/moj_klub_offer_form.html' with offer=offer %}{% endif %}</div>
+                <div class="pdb">{% if offer.je_artikal %}{% include 'staff/moj_klub_offer_artikal_form.html' with offer=offer %}{% elif offer.je_dostava %}{% include 'staff/moj_klub_offer_dostava_form.html' with offer=offer %}{% else %}{% include 'staff/moj_klub_offer_form.html' with offer=offer %}{% endif %}</div>
             </details>
             <div class="oa">
                 <form method="post" action="{% url 'staff_moj_klub_settings' %}">

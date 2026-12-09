@@ -12,7 +12,7 @@
 {% block body_class %}is-cart-page{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/cart-page.css' %}?v=20261018-mobile-cart-hide-in-stock">
+<link rel="stylesheet" href="{% static 'css/cart-page.css' %}?v=20261209-dock-colors">
 <link rel="stylesheet" href="{% static 'css/coupon-choice.css' %}?v=20260920">
 <link rel="stylesheet" href="{% static 'css/moj-klub.css' %}?v=20261207-rok">
 {% endblock %}
@@ -72,6 +72,7 @@
                         <h3 class="cart-item-title">
                             {% include 'partials/cart_item_name.html' with item=item %}
                         </h3>
+                        {% if item.club_plus_offer %}<p class="cart-club-tag-row"><strong class="cart-club-price__tag"><span aria-hidden="true">★</span> −{{ item.plus_discount_percent|floatformat:"-2" }}% ·<em class="cart-club-price__long"> Moj Klub</em> PLUS</strong></p>{% endif %}
                         {% include 'partials/plus_percent_offer.html' with offer=item.plus_percent_offer only %}
                         {% if item.deal_info and item.deal_info.message %}
                         <div class="cart-item-deal-promo">{{ item.deal_info.message }}</div>
@@ -92,6 +93,11 @@
                             {% if item.coupon_unit_price != None %}
                                 <span class="price-discounted coupon-price-new">{{ item.coupon_unit_price }} KM</span>
                                 <del class="price-original coupon-price-old">{{ item.cijena_decimal }} KM</del>
+                            {% elif item.club_plus_offer %}
+                                <span class="cart-club-price">
+                                    <del class="cart-club-price__old">{{ item.plus_original_unit_price|floatformat:2 }} KM</del>
+                                    <span class="cart-club-price__new">{{ item.cijena_decimal|floatformat:2 }} KM</span>
+                                </span>
                             {% elif item.plus_discount_percent %}
                                 <del class="price-original">{{ item.plus_original_unit_price|floatformat:2 }} KM</del>
                                 <span class="price-discounted">{{ item.cijena_decimal|floatformat:2 }} KM</span>

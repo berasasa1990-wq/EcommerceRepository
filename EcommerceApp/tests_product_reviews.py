@@ -247,3 +247,117 @@ class ReviewStarsBonusTests(TestCase):
         self.assertEqual(self.stars(), 5)
         self.client.post(reverse('staff_review_edit', args=[review.pk]), {'action': 'delete'})
         self.assertEqual(self.stars(), 0)
+
+
+@override_settings(TURNSTILE_SITE_KEY='', TURNSTILE_SECRET_KEY='', SITE_PREP_ENABLED=False, SECURE_SSL_REDIRECT=False,
+    MOJ_KLUB_SAMO_SUPERUSERI=False, STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+class ProductClubStarsTests(TestCase):
+    def test_product_page_shows_stars_for_purchase(self):
+        from decimal import Decimal
+        from .moj_klub import club_rules
+        product = Product.objects.create(naziv='Zvjezdice rola', cijena=100, stanje=3)
+        url = reverse('product_detail', args=[product.slug])
+        threshold, start_rate, plus_rate = club_rules()
+        guest = self.client.get(url)
+        self.assertContains(guest, 'class="pd-club-stars"')
+        self.assertContains(guest, 'Članovi Moj Kluba dobijaju')
+        self.assertEqual(guest.context['club_buy_stars'], (Decimal('100') * start_rate).quantize(Decimal('0.01')))
+        self.assertEqual(guest.context['club_buy_stars_plus'], (Decimal('100') * plus_rate).quantize(Decimal('0.01')))
+        user = User.objects.create_user('s@example.com', 's@example.com', 'x')
+        self.client.force_login(user)
+        self.assertContains(self.client.get(url), 'Kupovinom dobijate')
+
+
+@override_settings(TURNSTILE_SITE_KEY='', TURNSTILE_SECRET_KEY='', SITE_PREP_ENABLED=False, SECURE_SSL_REDIRECT=False,
+    MOJ_KLUB_SAMO_SUPERUSERI=False, STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+class PlusArticleOfferTests(TestCase):
+    def png(self, size=(1600, 900)):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        buf = io.BytesIO(); Image.new('RGBA', size, (212, 175, 55, 255)).save(buf, 'PNG')
+        return SimpleUploadedFile('ponuda.png', buf.getvalue(), content_type='image/png')
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser('mkadmin', 'mkadmin@example.com', 'x')
+        self.url = reverse('staff_moj_klub_settings')
+        self.product = Product.objects.create(naziv='PLUS rola', cijena=200, stanje=5, sifra='PLUS-ROLA-1')
+
+    def until(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        return (timezone.localdate() + timedelta(days=5)).isoformat()
+
+    def create_offer(self, **extra):
+        self.client.force_login(self.admin)
+        data = {'action': 'ponuda_nova', 'vrsta': 'artikal', 'artikal': 'PLUS-ROLA-1', 'postotak': 25,
+                'vrijedi_do': self.until(), 'aktivna': '1', **extra}
+        self.client.post(self.url, data)
+        self.client.logout()
+        from .models import MojKlubPlusPonuda
+        return MojKlubPlusPonuda.objects.get()
+
+    def member(self, username, plus):
+        from decimal import Decimal
+        from .models import LoyaltyCard, LoyaltyPurchase
+        from .moj_klub import club_rules
+        user = User.objects.create_user(username, f'{username}@example.com', 'x')
+        card = LoyaltyCard.objects.create(user=user, kod=str(796000 + len(username) + (10 if plus else 0)), barkod=str(796000 + len(username) + (10 if plus else 0)))
+        if plus:
+            LoyaltyPurchase.objects.create(kartica=card, iznos=club_rules()[0] + Decimal('10'))
+        return user
+
+    def cart_for(self, user):
+        from django.test import RequestFactory
+        from .cart import Cart
+        from importlib import import_module
+        from django.conf import settings as dj_settings
+        request = RequestFactory().get('/')
+        request.user = user
+        request.session = import_module(dj_settings.SESSION_ENGINE).SessionStore()
+        cart = Cart(request)
+        cart.add(self.product, quantity=2)
+        return cart
+
+    def test_admin_creates_article_offer_with_image(self):
+        offer = self.create_offer(slika=self.png())
+        self.assertTrue(offer.je_artikal)
+        self.assertEqual((offer.artikal_id, offer.postotak, offer.zvjezdice), (self.product.pk, 25, 0))
+        self.assertTrue(offer.slika.name.endswith('.jpg'))
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(self.url + '?tab=ponude'), 'Artikal −25%')
+
+    def test_coupon_forms_no_longer_offer_image_upload(self):
+        self.client.force_login(self.admin)
+        page = self.client.get(self.url + '?tab=ponude').content.decode()
+        self.assertEqual(page.count('name="slika"'), 1)  # samo u formi „Artikal %”
+
+    def test_plus_member_gets_percent_off_regular_price_start_does_not(self):
+        from decimal import Decimal
+        self.create_offer()
+        start_items = list(self.cart_for(self.member('startk', plus=False)))
+        self.assertEqual(start_items[0]['cijena_decimal'], Decimal('200'))
+        plus_cart = self.cart_for(self.member('plusk', plus=True))
+        items = list(plus_cart)
+        self.assertEqual(items[0]['cijena_decimal'], Decimal('150.00'))
+        self.assertEqual(items[0]['ukupno_stavka'], Decimal('300.00'))
+        self.assertTrue(items[0]['discount_source'].startswith('Moj Klub PLUS ponuda #'))
+        self.assertEqual(plus_cart.ukupno, Decimal('300.00'))
+
+    def test_offer_card_in_moj_klub_and_no_star_activation(self):
+        offer = self.create_offer()
+        user = self.member('pluskk', plus=True)
+        self.client.force_login(user)
+        page = self.client.get(reverse('account'))
+        self.assertContains(page, 'PLUS cijena artikla')
+        self.assertContains(page, '<s>200,00 KM</s> <span class="hi">150,00 KM</span>')
+        from .moj_klub import activate_plus_offer
+        from .models import LoyaltyCard
+        with self.assertRaises(ValueError):
+            activate_plus_offer(LoyaltyCard.objects.get(user=user), offer.pk)

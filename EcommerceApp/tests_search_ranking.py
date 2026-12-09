@@ -63,9 +63,9 @@ class SearchRankingTests(TestCase):
                 self.assertEqual(self.full(query)[0], self.boot.slug)
                 self.assertEqual(self.suggest(query)['results'][0]['slug'], self.boot.slug)
         for query in ('AB12345', 'ab-12345', 'AB 12345'):
-            # Rasprodat artikal se više ne prikazuje kupcima u pretrazi.
-            self.assertNotIn(self.code.slug, self.full(query))
-            self.assertEqual(self.full(query)[0], self.partial.slug)
+            # Artikli koji nisu na stanju se prikazuju u pretrazi (filter „na stanju” ih skriva).
+            self.assertEqual(self.full(query)[0], self.code.slug)
+            self.assertNotIn(self.code.slug, self.full(query, na_stanju='1'))
         for query in ('VAR9876', 'var-9876', 'VAR 9876'):
             self.assertEqual(self.full(query)[0], self.variant_product.slug)
 

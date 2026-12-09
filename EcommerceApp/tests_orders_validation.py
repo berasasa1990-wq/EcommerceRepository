@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from .cart import Cart
 from .loyalty import validiraj_kupon
-from .models import Coupon, Order, ViberKuponDodjela
+from .models import Coupon, Order, OrderItem, ViberKuponDodjela
 from .pricing import izracunaj_sazetak
 from .views import staff_online_orders, staff_orders_validation, staff_recent_web_buyers
 
@@ -142,6 +142,19 @@ class WebOrdersOnlyTests(TestCase):
         self.assertEqual(context['pending_total'], Decimal('25'))
         for params in ({'q': 'Prenos'}, {'source': 'magacin'}):
             self.assertEqual(list(self.context(staff_orders_validation, params)['orders']), [])
+
+    def test_order_preview_uses_ordered_quantities_and_excludes_set_components(self):
+        ordered = OrderItem.objects.create(
+            narudzba=self.web, naziv='Set za ribolov', cijena=Decimal('12.50'),
+            kolicina=2, kolicina_pokupljeno=1, is_set_parent=True,
+        )
+        OrderItem.objects.create(
+            narudzba=self.web, naziv='Komponenta seta', cijena=Decimal('0.00'), set_parent=ordered,
+        )
+        order, = self.context(staff_orders_validation)['orders']
+        self.assertEqual(order.ordered_items, [ordered])
+        self.assertEqual(order.ordered_items[0].kolicina, 2)
+        self.assertEqual(order.ukupno, Decimal('25.00'))
 
     def test_legacy_online_list_and_search_exclude_transfers(self):
         context = self.context(staff_online_orders, {'filter': 'sve'})

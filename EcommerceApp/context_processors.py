@@ -163,23 +163,40 @@ def _cats_sidebar_open(request):
     return False
 
 
+def _header_categories():
+    categories = _build_nav_categories()
+    _attach_available_category_counts(categories)
+    return categories
+
+
 def nav_categories(request):
     # Jeftin path za API / sitemap / health — manje posla na svakom requestu
     path = getattr(request, 'path', '') or ''
     is_light = _is_light_request_path(path)
+    staff_edit_mode = bool(
+        getattr(request, 'user', None)
+        and request.user.is_authenticated
+        and request.user.is_superuser
+        and getattr(request, 'session', {}).get('staff_edit_mode')
+    )
 
     if is_light:
         try:
             site_settings = SiteSettings.load()
         except Exception:
             site_settings = SiteSettings()
+        has_site_header = path.startswith(('/nalog/magacin/', '/nalog/provjera-narudzbi/'))
+        contact_phone = (
+            (site_settings.kontakt_telefon or settings.STORE_PHONE or '').strip()
+            if has_site_header else ''
+        )
         return {
             'site_url': settings.SEO_CANONICAL_URL,
             'site_brand': 'Carpologija BH',
             'site_og_image_url': '',
-            'nav_categories': [],
+            'nav_categories': _header_categories if has_site_header else [],
             'site_settings': site_settings,
-            'cart_count': 0,
+            'cart_count': (lambda: len(Cart(request))) if has_site_header and hasattr(request, 'session') else 0,
             'active_akcija': None,
             'active_popup': None,
             'popup_queue': [],
@@ -189,22 +206,21 @@ def nav_categories(request):
             'cart_exit_popup': None,
             'online_gift_reward_label': None,
             'search_query': '',
-            'contact_phone': '',
-            'contact_phone_digits': '',
+            'contact_phone': contact_phone,
+            'contact_phone_digits': _phone_digits(contact_phone),
             'contact_whatsapp_url': '',
             'contact_viber_url': '',
             'contact_messenger_url': '',
-            'theme_ui': {},
+            'theme_ui': site_settings.get_theme_ui if has_site_header else {},
             'social_proof': None,
 
-            'staff_edit_mode': False,
+            'staff_edit_mode': has_site_header and staff_edit_mode,
             'organization_json_ld': '',
             'website_json_ld': '',
             'cats_sidebar_open': False,
         }
 
-    categories = _build_nav_categories()
-    _attach_available_category_counts(categories)
+    categories = _header_categories()
 
     cart = Cart(request)
 
@@ -270,13 +286,6 @@ def nav_categories(request):
     cart_recovery = get_active_cart_recovery_alert(request, cart)
     gift_label = active_reward_label(request)
     social_proof = build_social_proof_context(request)
-
-    staff_edit_mode = bool(
-        getattr(request, 'user', None)
-        and request.user.is_authenticated
-        and request.user.is_superuser
-        and request.session.get('staff_edit_mode')
-    )
 
     # SEO JSON-LD — cache (isti za sve HTML stranice)
     organization_json_ld = ''

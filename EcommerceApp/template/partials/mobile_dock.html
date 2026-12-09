@@ -10,12 +10,9 @@
                 border-top: 1.5px solid #d4af37 !important;
                 box-shadow: 0 -4px 22px rgba(212, 175, 55, .28);
             }
-            html body nav.mobile-home-dock > :is(a, button) { color: #e8e0cc; }
+            html body nav.mobile-home-dock > :is(a, button) { color: #e8e0cc; -webkit-tap-highlight-color: transparent; }
             html body nav.mobile-home-dock > :is(a, button) > span:first-of-type { color: #e8e0cc; }
             html body nav.mobile-home-dock > :is(a, button) > svg { stroke: #d4af37; }
-            html body nav.mobile-home-dock [aria-current],
-            html body nav.mobile-home-dock [aria-current] > span:first-of-type { color: #ecd38a; font-weight: 800; }
-            html body nav.mobile-home-dock [aria-current] > svg { stroke: #ecd38a; filter: drop-shadow(0 0 5px rgba(212, 175, 55, .6)); }
             html body nav.mobile-home-dock .mobile-dock-cart-count { background: linear-gradient(180deg, #ecd38a, #d4af37); color: #111; }
             html body nav.mobile-home-dock .wishlist-btn--has-items svg { stroke: #d4af37; }
         }

@@ -1,0 +1,25 @@
+<form method="post" action="{% url 'staff_moj_klub_settings' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if offer %}
+    <input type="hidden" name="action" value="ponuda_izmjena">
+    <input type="hidden" name="ponuda" value="{{ offer.pk }}">
+    {% else %}
+    <input type="hidden" name="action" value="ponuda_nova">
+    {% endif %}
+    <input type="hidden" name="vrsta" value="artikal">
+    <div class="fg">
+        <label style="grid-column:1/-1">Artikal <small>šifra, link ili ID artikla</small><input name="artikal" required value="{% if offer and offer.artikal %}{{ offer.artikal.sifra|default:offer.artikal.pk }}{% endif %}" placeholder="npr. MT13512 ili link artikla"></label>
+        {% if offer and offer.artikal %}<div class="mu" style="grid-column:1/-1">Odabrano: <b>{{ offer.artikal.naziv }}</b> · redovna cijena {{ offer.artikal.katalog_bazna_cijena|floatformat:2 }} KM</div>{% endif %}
+        <label>Popust (%)<input name="postotak" type="number" min="1" max="90" value="{% if offer %}{{ offer.postotak }}{% else %}20{% endif %}" required></label>
+        <label>Važi do<input name="vrijedi_do" type="date" value="{% if offer %}{{ offer.do_datum|date:'Y-m-d' }}{% else %}{{ default_until|date:'Y-m-d' }}{% endif %}" required></label>
+        <label style="grid-column:1/-1">Naziv <small>(prazno = naziv artikla)</small><input name="naziv" maxlength="80" value="{% if offer %}{{ offer.naziv }}{% endif %}"></label>
+        <label style="grid-column:1/-1">Slika ponude <small>(JPG, PNG, WebP ili AVIF do 8 MB · prazno = slika artikla)</small><input name="slika" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>
+        {% if offer and offer.slika %}
+        <div class="mk-offer-img" style="grid-column:1/-1"><img src="{{ offer.slika.url }}" alt="" loading="lazy"><label class="chk"><input type="checkbox" name="slika_ukloni" value="1"> Ukloni sliku</label></div>
+        {% endif %}
+        <label style="grid-column:1/-1">Primaoci (samo PLUS) <small>brojevi kartica odvojeni zarezom · prazno = svi PLUS članovi</small><input name="clanovi" value="{% if offer %}{{ offer.clanovi_kodovi }}{% else %}{{ prefill_clan }}{% endif %}" placeholder="Svi PLUS članovi"></label>
+    </div>
+    <label class="chk"><input type="checkbox" name="aktivna" value="1"{% if not offer or offer.aktivna %} checked{% endif %}> Ponuda je aktivna (vidljiva članovima)</label>
+    <p class="mu note">PLUS član vidi artikal u „PLUS ponuda“; kada ga kupi, u korpi mu se od redovne cijene skida upisani %. Ne troše se zvjezdice.</p>
+    <button class="b" type="submit">Sačuvaj</button>
+</form>

@@ -1,8 +1,24 @@
+html:has(body.polog-premium-page) { background: #050505; }
+
+html body.polog-premium-page {
+  background: radial-gradient(ellipse at 100% 0, #d4af3733, transparent 55%), #050505 !important;
+}
+
+html body.polog-premium-page main { background: transparent !important; }
+
 .polog-page {
-  --polog-ink: #183246;
-  --polog-muted: #4d6171;
-  --polog-line: #ccdbe5;
-  --polog-blue: #006a96;
+  --polog-ink: #f5f0e3;
+  --polog-muted: #c9c1ad;
+  --polog-line: #594a28;
+  --polog-gold: #ecd38a;
+  --polog-accent: #d4af37;
+  --polog-surface: #121212;
+  --polog-raised: #231e13;
+  --polog-field: #0a0a0a;
+  --polog-action: linear-gradient(180deg, #ecd38a, #d4af37);
+  --polog-action-hover: #f7e4a7;
+  --polog-error: #ff9ca6;
+  color-scheme: dark;
   --polog-control-height: 46px;
   box-sizing: border-box;
   width: min(100%, 980px);
@@ -17,11 +33,15 @@
   align-items: center;
   gap: 12px;
   margin: 12px 0 16px;
+  padding: clamp(12px, 3vw, 20px);
+  border: 1px solid var(--polog-line);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--polog-surface), var(--polog-raised));
 }
 
 .polog-page h1 {
   margin: 0;
-  color: var(--polog-ink);
+  color: var(--polog-gold);
   font-size: clamp(24px, 4vw, 36px);
   line-height: 1.1;
 }
@@ -35,7 +55,7 @@
   padding: 8px 10px;
   border: 1px solid var(--polog-line);
   border-radius: 10px;
-  background: #edf7fc;
+  background: var(--polog-raised);
   text-align: right;
 }
 
@@ -51,7 +71,7 @@
 }
 
 .polog-total strong {
-  color: #095777;
+  color: var(--polog-gold);
   font-size: clamp(17px, 3vw, 24px);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -59,7 +79,7 @@
 }
 
 .polog-page button.polog-bank-trigger {
-  --site-action-gradient: #006a96;
+  --site-action-gradient: var(--polog-action);
   display: grid;
   place-items: center;
   width: 38px;
@@ -68,12 +88,11 @@
   border: 0;
   border-radius: 8px;
   background: var(--site-action-gradient);
-  color: #fff;
   cursor: pointer;
 }
 
 .polog-page button.polog-bank-trigger:hover {
-  --site-action-gradient: #00567a;
+  --site-action-gradient: var(--polog-action-hover);
 }
 
 .polog-banknote {
@@ -98,8 +117,8 @@
   padding: clamp(14px, 3vw, 24px);
   border: 1px solid var(--polog-line);
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 8px 24px #1832460d;
+  background: var(--polog-surface);
+  box-shadow: 0 8px 24px #0005;
 }
 
 .polog-form {
@@ -132,19 +151,19 @@
   padding: 0 12px;
   border: 1px solid var(--polog-line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--polog-field);
   color: var(--polog-ink);
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
 
 .polog-page .polog-form .polog-date {
-  background: #f2f6f9;
+  background: var(--polog-raised);
 }
 
 .polog-errors {
   grid-column: 1 / -1;
-  color: #9b3127;
+  color: var(--polog-error);
 }
 
 .polog-errors ul {
@@ -165,17 +184,16 @@
 }
 
 .polog-page .polog-submit {
-  --site-action-gradient: #006a96;
+  --site-action-gradient: var(--polog-action);
   width: 100%;
-  color: #fff;
 }
 
 .polog-page .polog-submit:hover {
-  --site-action-gradient: #00567a;
+  --site-action-gradient: var(--polog-action-hover);
 }
 
 .polog-page :is(button, input, a):focus-visible {
-  outline: 2px solid var(--polog-blue);
+  outline: 2px solid var(--polog-gold);
   outline-offset: 3px;
 }
 
@@ -184,14 +202,14 @@
   align-items: center;
   min-height: 28px;
   margin-top: 10px;
-  color: #595959;
+  color: var(--polog-gold);
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .polog-page a.polog-history-link:hover {
-  color: #373737;
+  color: var(--polog-action-hover);
 }
 
 .polog-page .polog-dialog {
@@ -205,16 +223,17 @@
   overflow: auto;
   border: 1px solid var(--polog-line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--polog-surface);
   color: var(--polog-ink);
-  box-shadow: 0 20px 56px #142a3659;
+  box-shadow: 0 20px 56px #0008;
 }
 
 .polog-dialog::backdrop {
-  background: #122b3999;
+  background: #000b;
 }
 
 .polog-dialog h2 {
+  color: var(--polog-gold);
   margin: 0 0 16px;
   font-size: clamp(20px, 4vw, 25px);
   line-height: 1.2;
@@ -228,24 +247,24 @@
 
 .polog-page #polog-person .polog-dialog-actions button,
 .polog-page #polog-history .polog-history-close {
-  --site-action-gradient: #edf7fc;
-  border-color: #bad5e2;
-  color: #095777 !important;
+  --site-action-gradient: var(--polog-raised);
+  border-color: var(--polog-line);
+  color: var(--polog-gold) !important;
 }
 
 .polog-page #polog-person .polog-dialog-actions button:hover,
 .polog-page #polog-history .polog-history-close:hover {
-  --site-action-gradient: #d9edf7;
+  --site-action-gradient: #352b16;
 }
 
 .polog-page :is(#polog-person, #polog-bank) .polog-cancel {
-  --site-action-gradient: #f6a344;
-  border-color: #ce6e17;
-  color: #382009 !important;
+  --site-action-gradient: var(--polog-surface);
+  border-color: var(--polog-line);
+  color: var(--polog-muted) !important;
 }
 
 .polog-page :is(#polog-person, #polog-bank) .polog-cancel:hover {
-  --site-action-gradient: #ffb55e;
+  --site-action-gradient: var(--polog-raised);
 }
 
 .polog-dialog-footer {
@@ -293,7 +312,8 @@
 }
 
 .polog-table th {
-  background: #edf4f8;
+  color: var(--polog-gold);
+  background: var(--polog-raised);
 }
 
 .polog-table tbody tr:last-child td {
@@ -306,7 +326,7 @@
 }
 
 .polog-table .polog-bank-amount {
-  color: #9b3127;
+  color: var(--polog-error);
 }
 
 .polog-table td:last-child {
@@ -324,7 +344,7 @@
 }
 
 .polog-pages a {
-  color: var(--polog-blue);
+  color: var(--polog-gold);
   text-decoration: underline;
 }
 
@@ -342,4 +362,11 @@
   .polog-dialog-actions {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+#pologPage .staff-page-back { color: var(--polog-gold); }
+
+body.polog-premium-page #pologPage.polog-page :is(.polog-submit, .polog-bank-trigger) {
+  color: #1a1410 !important;
+  border-color: var(--polog-accent);
 }

@@ -134,7 +134,32 @@
             </div>
             {% elif club.offers %}
             {% for item in club.offers %}
-            <div class="po{% if item.missing and not item.bought %} off{% endif %}{% if item.bought %} done{% endif %}">
+            {% if item.article %}
+            <div class="po po-art{% if item.offer.slika or item.product.prikazna_slika %} has-img{% endif %}">
+                {% if item.offer.slika %}<img class="po-img" src="{{ item.offer.slika.url }}" alt="{{ item.offer.naziv }}" loading="lazy" decoding="async">{% elif item.product.prikazna_slika %}<img class="po-img po-img--product" src="{{ item.product.prikazna_slika.url }}" alt="{{ item.product.naziv }}" loading="lazy" decoding="async">{% endif %}
+                <div class="po-h">
+                    <span class="po-pct">−{{ item.offer.postotak }}%</span>
+                    <div>
+                        <b class="po-t">{{ item.offer.naziv }}</b>
+                        <small>{% if item.offer.naziv != item.product.naziv %}{{ item.product.naziv }} · {% endif %}PLUS cijena artikla</small>
+                    </div>
+                </div>
+                <div class="po-rows">
+                    <div><span>Cijena</span><b class="po-price"><s>{{ item.price_regular|floatformat:2 }} KM</s> <span class="hi">{{ item.price_offer|floatformat:2 }} KM</span> <em class="dsc">-{{ item.offer.postotak }}%</em></b></div>
+                    <div><span>Ponuda važi do</span><b>{{ item.offer.kraj|date:"d.m.Y." }}</b></div>
+                </div>
+                {% if not item.product.na_stanju %}
+                <div class="po-st">Artikal trenutno nije na stanju</div>
+                {% elif item.product.varijacije.all|length > 1 %}
+                <a class="po-btn" href="{{ item.product.get_absolute_url }}">Odaberi varijantu i kupi</a>
+                {% else %}
+                <button class="po-btn" type="button" data-catalog-add data-product-slug="{{ item.product.slug }}" data-product-id="{{ item.product.pk }}" data-product-name="{{ item.product.naziv }}"{% for v in item.product.varijacije.all %} data-variation-id="{{ v.pk }}"{% endfor %}><span>Dodaj u korpu</span></button>
+                {% endif %}
+                <small class="po-note">Popust od {{ item.offer.postotak }}% se automatski obračunava u korpi.</small>
+            </div>
+            {% else %}
+            <div class="po{% if item.missing and not item.bought %} off{% endif %}{% if item.bought %} done{% endif %}{% if item.offer.slika %} has-img{% endif %}">
+                {% if item.offer.slika %}<img class="po-img" src="{{ item.offer.slika.url }}" alt="{{ item.offer.naziv }}" loading="lazy" decoding="async">{% endif %}
                 <div class="po-h">
                     <span class="po-pct">{% if item.offer.je_dostava %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Besplatna dostava"><path d="M1 4h13v12H1zM14 8h4l4 4v4h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg>{% else %}{{ item.offer.postotak }}%{% endif %}</span>
                     <div>
@@ -173,6 +198,7 @@
                     </form>
                 </div>
             </dialog>
+            {% endif %}
             {% endif %}
             {% endfor %}
             {% else %}

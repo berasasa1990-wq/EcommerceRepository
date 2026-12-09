@@ -438,6 +438,12 @@ class Cart:
             if candidate.artikal_id not in conditions and candidate.jos_traje():
                 conditions[candidate.artikal_id] = candidate
 
+        try:
+            from .moj_klub import article_offer_price, plus_article_offers_for_user
+            club_article_offers = plus_article_offers_for_user(getattr(self.request, 'user', None))
+        except Exception:
+            club_article_offers = {}
+
         for key, item in self.cart.items():
             item = item.copy()
             item['key'] = key
@@ -526,6 +532,26 @@ class Cart:
                     item.pop('akcija_popup_discount', None)
                     item['discount_percent'] = str(plus_action.popust_postotak)
                     item['discount_source'] = f'+ % akcija #{plus_action.pk} — uz drugi kupljeni artikal'
+
+            # Moj Klub PLUS ponuda „Artikal %”: % se skida od redovne cijene (ako je to povoljnije).
+            club_offer = club_article_offers.get(item['product_id'])
+            if club_offer and not item.get('promo_line') and not item.get('sold_out'):
+                regular = item['bazna_cijena_decimal']
+                discounted = article_offer_price(club_offer, regular)
+                total = discounted * item['quantity']
+                if discounted > 0 and total < item['ukupno_stavka']:
+                    item['club_plus_offer'] = club_offer
+                    item['plus_original_unit_price'] = regular
+                    item['plus_discount_percent'] = club_offer.postotak
+                    item['cijena_decimal'] = discounted
+                    item['cijena'] = str(discounted)
+                    item['ukupno_stavka'] = total
+                    item['na_akciji'] = True
+                    item['deal_info'] = None
+                    item.pop('discounted_unit_price', None)
+                    item.pop('akcija_popup_discount', None)
+                    item['discount_percent'] = str(club_offer.postotak)
+                    item['discount_source'] = f'Moj Klub PLUS ponuda #{club_offer.pk} (−{club_offer.postotak}%)'
 
             nudjenje = korpa_nudjenje_map.get(item['product_id'])
             if nudjenje:

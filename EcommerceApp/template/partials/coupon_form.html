@@ -21,7 +21,7 @@
             <p class="cart-loyalty-rate">{% include "account/club_rate.html" %}</p>
         </div>
         {% endlanguage %}
-        <a href="{% url 'account' %}#pregled">Moj Klub</a>
+        {% if coupon_next != 'cart' %}<a href="{% url 'account' %}#pregled">Moj Klub</a>{% endif %}
     </div>
     {% endif %}
 
@@ -39,7 +39,7 @@
     </form>
     {% if applied_coupon.club_stars_cost and applied_coupon.vrsta != 'dostava' %}<p class="loyalty-code-hint loyalty-code-hint--compact">Ne vrijedi na artikle koji su na akciji.</p>{% endif %}
 
-    {% else %}
+    {% elif coupon_next != 'cart' %}
     <form method="post" action="{% url 'apply_coupon' %}" class="coupon-form coupon-form--loyalty-oneclick">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ coupon_next|default:'cart' }}">

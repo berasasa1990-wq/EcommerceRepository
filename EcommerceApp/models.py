@@ -4679,9 +4679,14 @@ class MojKlubPlusPonuda(models.Model):
     class Vrsta(models.TextChoices):
         POPUST = 'popust', 'Popust (%)'
         DOSTAVA = 'dostava', 'Besplatna dostava'
+        ARTIKAL = 'artikal', 'Artikal (% popusta)'
 
     naziv = models.CharField(max_length=80)
     vrsta = models.CharField(max_length=10, choices=Vrsta.choices, default=Vrsta.POPUST)
+    artikal = models.ForeignKey(
+        'Product', null=True, blank=True, on_delete=models.SET_NULL, related_name='plus_ponude_artikal',
+        verbose_name='Artikal', help_text='Za vrstu „Artikal (%)”: PLUS član kupuje ovaj artikal uz % popusta od redovne cijene.',
+    )
     postotak = models.PositiveSmallIntegerField()
     zvjezdice = models.PositiveIntegerField(verbose_name='Cijena u zvjezdicama')
     redovna_zvjezdice = models.PositiveIntegerField(
@@ -4696,6 +4701,10 @@ class MojKlubPlusPonuda(models.Model):
     trajanje_dana = models.PositiveSmallIntegerField(default=7)
     vrijedi_do = models.DateField(null=True, blank=True, verbose_name='Važi do (uključivo)')
     aktivna = models.BooleanField(default=True)
+    slika = models.ImageField(
+        upload_to='moj-klub/ponude/', blank=True, verbose_name='Slika ponude',
+        help_text='Prikazuje se na PLUS ponudi u Moj Klubu.',
+    )
     kreirana = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -4719,7 +4728,13 @@ class MojKlubPlusPonuda(models.Model):
     def je_dostava(self):
         return self.vrsta == self.Vrsta.DOSTAVA
 
+    @property
+    def je_artikal(self):
+        return self.vrsta == self.Vrsta.ARTIKAL
+
     def __str__(self):
+        if self.je_artikal:
+            return f'{self.naziv} — artikal −{self.postotak}%'
         if self.je_dostava:
             return f'{self.naziv} — besplatna dostava za {self.zvjezdice} ★'
         return f'{self.naziv} — {self.postotak}% za {self.zvjezdice} ★'

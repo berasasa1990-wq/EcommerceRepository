@@ -257,6 +257,11 @@ def club_status(card):
     bought_offers = set(offer_coupons)
     offers = []
     for offer in (live_plus_offers(card) if plus else []):
+        if offer.je_artikal:
+            item = _article_offer_item(offer)
+            if item:
+                offers.append(item)
+            continue
         regular = offer.redovna_zvjezdice or (None if offer.je_dostava else reward_prices.get(offer.postotak))
         offers.append({
             'offer': offer,
@@ -434,7 +439,7 @@ def activate_club_reward(card, percent):
 def live_plus_offers(card=None):
     """Aktivne, neistekle PLUS ponude; s karticom samo one za sve PLUS članove ili dodijeljene toj kartici."""
     now = timezone.now()
-    offers = MojKlubPlusPonuda.objects.filter(aktivna=True, pocetak__lte=now).prefetch_related('clanovi')
+    offers = MojKlubPlusPonuda.objects.filter(aktivna=True, pocetak__lte=now).select_related('artikal').prefetch_related('clanovi')
     result = []
     for offer in offers:
         if offer.kraj <= now:
@@ -446,12 +451,53 @@ def live_plus_offers(card=None):
     return result
 
 
+def article_offer_price(offer, regular):
+    """Cijena artikla u PLUS ponudi: redovna cijena umanjena za % ponude."""
+    regular = Decimal(regular or 0)
+    return (regular * (Decimal(100) - Decimal(offer.postotak)) / Decimal(100)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+
+def _article_offer_item(offer):
+    product = offer.artikal
+    if product is None or not product.aktivan:
+        return None
+    regular = Decimal(product.katalog_bazna_cijena or 0)
+    if regular <= 0:
+        return None
+    return {
+        'offer': offer, 'article': True, 'product': product,
+        'price_regular': regular, 'price_offer': article_offer_price(offer, regular),
+        'bought': False, 'used': False, 'missing': Decimal(0), 'remaining': Decimal(0), 'regular': None, 'saving': offer.postotak,
+    }
+
+
+def plus_article_offers_for_user(user):
+    """{product_id: ponuda} — PLUS „Artikal %” ponude koje važe za ovog kupca (samo PLUS nivo)."""
+    if not getattr(user, 'is_authenticated', False) or not club_enabled(user):
+        return {}
+    card = getattr(user, 'loyalty_kartica', None)
+    if card is None:
+        return {}
+    if not MojKlubPlusPonuda.objects.filter(vrsta=MojKlubPlusPonuda.Vrsta.ARTIKAL, aktivna=True, artikal__isnull=False).exists():
+        return {}
+    threshold, _start, _plus = club_rules()
+    if club_points(user) < threshold:
+        return {}
+    result = {}
+    for offer in live_plus_offers(card):
+        if offer.je_artikal and offer.artikal_id and offer.artikal_id not in result:
+            result[offer.artikal_id] = offer
+    return result
+
+
 @transaction.atomic
 def activate_plus_offer(card, offer_id):
     card = LoyaltyCard.objects.select_for_update().get(pk=card.pk)
     offer = next((offer for offer in live_plus_offers(card) if offer.pk == offer_id), None)
     if offer is None:
         raise ValueError('Ova PLUS ponuda više nije dostupna.')
+    if offer.je_artikal:
+        raise ValueError('Ovu PLUS ponudu koristite kupovinom artikla — popust se obračunava u korpi.')
     status = club_status(card)
     if not status['plus']:
         raise ValueError('PLUS ponuda je dostupna samo članovima nivoa PLUS.')

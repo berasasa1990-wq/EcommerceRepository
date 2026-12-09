@@ -219,7 +219,7 @@ def _staff_edit_mode_enabled(request):
 def _can_view_out_of_stock(request=None):
     """
     Superuser u Edit mode vidi i neaktivne artikle (product_detail).
-    Artikli van stanja se ne prikazuju u listama, ali stranica artikla ostaje dostupna.
+    Artikli van stanja su javno vidljivi; korpa je i dalje blokirana.
     """
     return _staff_edit_mode_enabled(request)
 
@@ -235,27 +235,23 @@ def _invalidate_storefront_product_caches():
         'home_featured_products_v5',
         'home_sale_products_v4',
         'home_brand_show_v5',
-        'showcase_brands_v3',
+        'showcase_brands_v4',
         'home_cat_show_v5:6',
     ):
         cache.delete(key)
 
 
 def _product_queryset(request=None):
-    """Aktivni artikli na sajtu — kupci vide samo artikle koji su na stanju.
-
-    Superuser u Edit modu vidi sve (i sakrivene i one bez stanja).
-    Stranica artikla ostaje dostupna preko direktnog linka (Obavijesti pri dolasku).
-    """
+    """Aktivni artikli na sajtu — i oni koji nisu na stanju (bez korpe)."""
     qs = Product.objects.filter(aktivan=True)
     if not _staff_edit_mode_enabled(request):
-        qs = qs.filter(sakriven_do_stanja=False, na_stanju=True, stanje__gt=0)
+        qs = qs.filter(sakriven_do_stanja=False)
     return _prefetch_product_cards(qs)
 
 
 def _home_product_queryset(request=None):
     """Početna: samo artikli koji su na stanju, s količinom iz magacina."""
-    return _product_queryset(request).filter(na_stanju=True, stanje__gt=0)  # i za Edit mod
+    return _product_queryset(request).filter(na_stanju=True, stanje__gt=0)
 
 
 def _bind_variation_parents(product):
@@ -639,14 +635,14 @@ def _showcase_brands():
     """Brendovi s logom + artiklima — cache da DISTINCT ne usporava svaki home load."""
     from django.core.cache import cache
 
-    cache_key = 'showcase_brands_v3'
+    cache_key = 'showcase_brands_v4'
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
 
     # Brži put: brendovi koji imaju logo, pa filter po postojanju artikla
     brand_ids = (
-        Product.objects.filter(aktivan=True, sakriven_do_stanja=False, na_stanju=True, stanje__gt=0)
+        Product.objects.filter(aktivan=True, sakriven_do_stanja=False)
         .exclude(brend_id__isnull=True)
         .values_list('brend_id', flat=True)
         .distinct()
@@ -1693,7 +1689,7 @@ def _suggest_product_queryset(request=None):
     """
     qs = Product.objects.filter(aktivan=True)
     if not _staff_edit_mode_enabled(request):
-        qs = qs.filter(sakriven_do_stanja=False, na_stanju=True, stanje__gt=0)
+        qs = qs.filter(sakriven_do_stanja=False)
     from .models import Akcija, AkcijaFlashLine
     # Only fields needed for the image/name/price result. Pricing is batched;
     # warehouse quantities, category trees and full product details are not read.
@@ -3083,7 +3079,7 @@ def purchase_terms(request):
 def brands_list(request):
     brands_qs = Brand.objects.filter(
         id__in=(
-            Product.objects.filter(aktivan=True, sakriven_do_stanja=False, na_stanju=True, stanje__gt=0)
+            Product.objects.filter(aktivan=True, sakriven_do_stanja=False)
             .exclude(brend_id__isnull=True)
             .values_list('brend_id', flat=True)
             .distinct()
@@ -3331,6 +3327,32 @@ def _staff_product_edit_redirect(request, slug, *, stay_on_error=False):
     return redirect('product_detail', slug=slug)
 
 
+def _product_club_stars_context(request, product):
+    """Koliko Moj Klub zvjezdica donosi kupovina artikla (po nivou kupca; gost = START stopa)."""
+    from decimal import Decimal
+    from .moj_klub import calculate_club_stars, club_enabled, club_points, club_rules
+
+    user = getattr(request, 'user', None)
+    if not club_enabled(user):
+        return {}
+    try:
+        price = Decimal(product.katalog_prikazna_cijena or 0)
+    except Exception:
+        return {}
+    if price <= 0:
+        return {}
+    threshold, _start, _plus = club_rules()
+    member = bool(getattr(user, 'is_authenticated', False))
+    points = club_points(user) if member else Decimal(0)
+    return {
+        'club_buy_stars': calculate_club_stars(price, points_before=points),
+        'club_buy_stars_plus': calculate_club_stars(price, points_before=threshold),
+        'club_buy_is_plus': points >= threshold,
+        'club_buy_member': member,
+        'club_buy_from': len(product.varijacije.all()) > 1,
+    }
+
+
 def _product_reviews_context(request, product):
     """Recenzije artikla: prosjek, broj, raspodjela 5→1, lista i recenzija prijavljenog kupca."""
     from django.db.models import Avg, Count
@@ -3533,6 +3555,7 @@ def product_detail(request, slug):
         'related_products': related_products,
         'similar_name_products': similar_name_products,
         **_product_reviews_context(request, product),
+        **_product_club_stars_context(request, product),
         'povezani_podnaslov': site_settings.format_povezani_podnaslov(kategorija_naziv),
         'lcp_image_url': lcp_image_url,
         'product_image_width': product_image_width,
@@ -8084,6 +8107,13 @@ def staff_orders_validation(request):
                                | Q(email__icontains=query) | Q(broj__icontains=query))
     sort = 'oldest' if request.GET.get('sort') == 'oldest' else 'newest'
     orders = orders.order_by('kreirana' if sort == 'oldest' else '-kreirana', '-pk')
+    orders = orders.prefetch_related(Prefetch(
+        'stavke',
+        queryset=OrderItem.objects.filter(
+            set_parent__isnull=True, ledger_excess_line__isnull=True, ledger_missing_line__isnull=True,
+        ).only('narudzba', 'naziv', 'kolicina').order_by('pk'),
+        to_attr='ordered_items',
+    ))
     page = Paginator(orders, 50).get_page(request.GET.get('page'))
     params = request.GET.copy()
     params.pop('page', None)
@@ -9032,6 +9062,68 @@ def _review_history_overview(limit=200):
     }
 
 
+def _resolve_offer_product(raw):
+    """Artikal za PLUS ponudu: šifra, link artikla (/artikal/<slug>/), slug ili ID."""
+    raw = (raw or '').strip()
+    if not raw:
+        return None
+    match = re.search(r'/artikal/([^/?#]+)', raw)
+    candidates = Product.objects.all()
+    if match:
+        return candidates.filter(slug=match.group(1)).first()
+    product = candidates.filter(sifra__iexact=raw).order_by('-aktivan', 'pk').first()
+    if product is None:
+        product = candidates.filter(slug=raw).first()
+    if product is None and raw.isdigit():
+        product = candidates.filter(pk=int(raw)).first()
+    return product
+
+
+_OFFER_IMAGE_MAX_BYTES = 8 * 1024 * 1024
+_OFFER_IMAGE_FORMATS = {'JPEG', 'PNG', 'WEBP', 'AVIF', 'MPO'}
+
+
+def _apply_plus_offer_image(request, offer):
+    """Upload / uklanjanje slike PLUS ponude. Vraća poruku greške ili None. Ne snima offer."""
+    import io
+    import uuid
+    from django.core.files.base import ContentFile
+    from PIL import Image, ImageOps
+
+    if request.POST.get('slika_ukloni') == '1' and offer.slika:
+        offer.slika.delete(save=False)
+        offer.slika = ''
+    upload = request.FILES.get('slika')
+    if not upload:
+        return None
+    if upload.size > _OFFER_IMAGE_MAX_BYTES:
+        return 'Slika je prevelika (najviše 8 MB).'
+    try:
+        img = Image.open(upload)
+        img.verify()
+        upload.seek(0)
+        img = Image.open(upload)
+        if (img.format or '').upper() not in _OFFER_IMAGE_FORMATS:
+            return 'Dozvoljene su slike JPG, PNG, WebP ili AVIF.'
+        img = ImageOps.exif_transpose(img)
+        if img.mode in ('RGBA', 'LA', 'P'):
+            rgba = img.convert('RGBA')
+            background = Image.new('RGB', rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.split()[-1])
+            img = background
+        else:
+            img = img.convert('RGB')
+        img.thumbnail((1200, 1200), Image.LANCZOS)
+        buffer = io.BytesIO()
+        img.save(buffer, format='JPEG', quality=84, optimize=True, progressive=True)
+    except Exception:
+        return 'Fajl nije ispravna slika.'
+    if offer.slika:
+        offer.slika.delete(save=False)
+    offer.slika.save(f'plus-ponuda-{uuid.uuid4().hex[:10]}.jpg', ContentFile(buffer.getvalue()), save=False)
+    return None
+
+
 @login_required(login_url='login')
 @user_passes_test(_staff_required)
 def staff_loyalty_system(request):
@@ -9933,6 +10025,41 @@ def staff_moj_klub_settings(request):
                 until = _datetime.strptime(request.POST.get('vrijedi_do') or '', '%Y-%m-%d').date()
             except ValueError:
                 until = None
+            if request.POST.get('vrsta') == MojKlubPlusPonuda.Vrsta.ARTIKAL:
+                product = _resolve_offer_product(request.POST.get('artikal'))
+                percent = _int('postotak', low=1, high=90)
+                if product is None:
+                    messages.error(request, 'Artikal nije pronađen — upišite šifru, link ili ID artikla.')
+                elif percent is None:
+                    messages.error(request, 'Popust mora biti od 1 do 90 %.')
+                elif missing:
+                    messages.error(request, 'Nepoznat broj kartice: ' + ', '.join(missing))
+                elif until is None or until < timezone.localdate():
+                    messages.error(request, 'Unesite datum do kada ponuda važi (danas ili kasnije).')
+                else:
+                    is_new = offer is None
+                    offer = offer or MojKlubPlusPonuda(pocetak=timezone.now())
+                    offer.vrsta = MojKlubPlusPonuda.Vrsta.ARTIKAL
+                    offer.artikal = product
+                    offer.postotak = percent
+                    offer.zvjezdice = 0
+                    offer.redovna_zvjezdice = None
+                    offer.naziv = (request.POST.get('naziv') or '').strip()[:80] or product.naziv[:80]
+                    offer.vrijedi_do = until
+                    offer.trajanje_dana = max(1, min(365, (until - timezone.localdate()).days + 1))
+                    offer.aktivna = request.POST.get('aktivna') == '1'
+                    image_error = _apply_plus_offer_image(request, offer)
+                    if image_error:
+                        messages.error(request, image_error)
+                        return redirect(_tab_url('ponude'))
+                    offer.save()
+                    offer.clanovi.set(cards)
+                    target = ', '.join(card.kod for card in cards) or 'svi PLUS članovi'
+                    club_log(request.user, (
+                        f'{"Nova" if is_new else "Izmjena"} PLUS ponuda: {offer.naziv} · artikal −{percent}% · {target}'
+                    ))
+                    messages.success(request, 'PLUS ponuda „Artikal %“ je sačuvana.')
+                return redirect(_tab_url('ponude'))
             if request.POST.get('vrsta') == MojKlubPlusPonuda.Vrsta.DOSTAVA:
                 price = _int('zvjezdice', low=1, high=100000)
                 regular_price = _int('redovna_zvjezdice', low=1, high=100000)
@@ -10053,7 +10180,7 @@ def staff_moj_klub_settings(request):
         context['prefill_vrsta'] = 'po' if request.GET.get('vrsta') == 'po' else 'stars'
         context['default_until'] = timezone.localdate() + timedelta(days=30)
     elif tab == 'ponude':
-        offers = list(MojKlubPlusPonuda.objects.prefetch_related('clanovi'))
+        offers = list(MojKlubPlusPonuda.objects.select_related('artikal').prefetch_related('clanovi'))
         now = timezone.now()
         for offer in offers:
             offer.status_label = (
@@ -10062,7 +10189,13 @@ def staff_moj_klub_settings(request):
                 else 'istekla' if offer.kraj <= now
                 else 'aktivna'
             )
-            offer.kupljeno = offer.kuponi.count()
+            if offer.je_artikal:
+                offer.kupljeno = OrderItem.objects.filter(popust_opis__startswith=f'Moj Klub PLUS ponuda #{offer.pk} ').count()
+                if offer.artikal:
+                    from .moj_klub import article_offer_price
+                    offer.artikal_cijena = article_offer_price(offer, offer.artikal.katalog_bazna_cijena)
+            else:
+                offer.kupljeno = offer.kuponi.count()
             offer.clanovi_kodovi = ', '.join(card.kod for card in offer.clanovi.all())
             regular = offer.redovna_zvjezdice or (None if offer.je_dostava else rewards.get(offer.postotak)) or offer.zvjezdice
             offer.redovna = regular

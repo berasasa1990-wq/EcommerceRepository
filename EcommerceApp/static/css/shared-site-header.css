@@ -162,3 +162,4 @@ html body.shared-site-header #header a.ref-home-nav {
 
 @media (min-width:1025px) { html body.shared-site-header #header .header-shell { grid-template-columns:minmax(220px,.44fr) minmax(0,1fr) auto; } }
 @media (min-width:1025px) and (max-width:1200px) { html body.shared-site-header #header .header-shell { grid-template-columns:160px minmax(0,1fr) auto; } }
+.shared-site-header .site-chrome-sticky { color-scheme: light; }

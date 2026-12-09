@@ -1,11 +1,14 @@
 {% extends 'base.html' %}{% load static %}
 {% block page_title %}<title>Bulk Akcije</title>{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/staff-bulk-actions.css' %}?v=3">{% endblock %}
+{% block body_class %}ba-premium-page catalog-header-reference{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/staff-bulk-actions.css' %}?v=20261209-split-gold">{% endblock %}
 {% block content %}
 <section class="ba-page" id="bulkActions">
+<header class="ba-header">
 <a href="{% url 'staff_admin_panel' %}">← Admin panel</a>
 <h1>Bulk Akcije</h1><p>Prikazani su samo artikli na stanju. Pretraži katalog i označi artikle kojima želiš postaviti akciju.</p>
 <div class="ba-toolbar"><input id="baSearch" type="search" placeholder="Naziv, šifra ili barkod — npr. Eva" aria-label="Pretraga artikala"><button id="baSelect" type="button">Označi prikazane</button><button id="baClear" type="button">Poništi odabir</button></div>
+</header>
 <div class="ba-selection">
     <span id="baCount">Odabrano: 0</span>
     <div class="ba-selection-actions">

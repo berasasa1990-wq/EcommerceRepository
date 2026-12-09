@@ -15,7 +15,7 @@ body.loyalty-desk-page {
 }
 body.loyalty-desk-page :is(main, .site-main) { background: var(--ld-bg) !important; }
 body.loyalty-desk-page main { width: 100%; max-width: none; margin: 0; padding: 0 !important; }
-body.loyalty-desk-page :is(#header, .promo-bar, .site-chrome-backdrop, .site-footer, .footer, .contact-float-group, .site-chat, .site-chat-launchers, .site-chat-launcher) { display: none !important; }
+body.loyalty-desk-page :is(.site-footer, .footer, .contact-float-group, .site-chat, .site-chat-launchers, .site-chat-launcher) { display: none !important; }
 html:has(.ld-dialog[open]), body:has(.ld-dialog[open]) { overflow: hidden; }
 
 .loyalty-desk, .ld-dialog {

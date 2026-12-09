@@ -18,3 +18,120 @@
 .ba-schedule-time label { display: grid; gap: 4px; min-width: 0; }
 .ba-schedule-date { grid-column: 1 / -1; }
 #baSaved:empty { margin: 0; }
+
+html:has(body.ba-premium-page),
+html body.ba-premium-page:not(#_):not(#__),
+html body.ba-premium-page main {
+    background: #fff !important;
+}
+
+#bulkActions.ba-page {
+    --ba-gold: #d4af37;
+    --ba-gold-ink: #795b10;
+    --ba-gold-soft: #fff8e7;
+    --ba-border: #e7d8af;
+    --ba-text: #1a1410;
+    --ba-muted: #695f4d;
+    color: var(--ba-text);
+}
+
+#bulkActions .ba-header {
+    padding: 18px;
+    border: 1px solid var(--ba-gold);
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    background: #121212;
+}
+#bulkActions .ba-header > a { color: #ecd38a; font-weight: 700; }
+#bulkActions .ba-header > a:hover { text-decoration: underline; }
+#bulkActions h1 { color: var(--ba-gold-ink); font-size: 30px; font-weight: 900; }
+#bulkActions :is(p, #baStatus, #baSaved, #baPage, .ba-product > span) { color: var(--ba-muted); }
+#bulkActions #baCount { color: var(--ba-gold-ink); font-weight: 800; }
+
+#bulkActions :is(.ba-header, .ba-selection) {
+    --ba-gold-ink: #ecd38a;
+    --ba-gold-soft: #3a3016;
+    --ba-muted: #f5f0e3;
+    background: #121212;
+    color: var(--ba-muted);
+}
+#bulkActions .ba-toolbar {
+    margin-bottom: 0;
+    padding: 12px;
+    background: #1c1c1c;
+    border: 1px solid var(--ba-gold);
+    border-radius: 16px;
+}
+#bulkActions .ba-selection {
+    top: env(safe-area-inset-top, 0px);
+    border-color: var(--ba-gold);
+    border-radius: 0 0 16px 16px;
+}
+#bulkActions #baStatus { margin-top: 16px; }
+#bulkActions input:not([type=checkbox]) {
+    background: #fff;
+    color: var(--ba-text);
+    border-color: var(--ba-border);
+    border-radius: 12px;
+}
+#bulkActions .ba-toolbar input { background: #0a0a0a; color: #f5f0e3; border-color: var(--ba-gold); }
+#bulkActions .ba-toolbar input::placeholder { color: #c9c1ad; }
+#bulkActions :is(button, input, a):focus-visible {
+    outline: 2px solid var(--ba-gold-ink) !important;
+    outline-offset: 2px;
+}
+
+html body #bulkActions.ba-page:not(#_):not(#__) button {
+    background: #fff !important;
+    color: var(--ba-gold-ink) !important;
+    -webkit-text-fill-color: currentColor !important;
+    border: 1px solid var(--ba-gold) !important;
+    border-radius: 12px !important;
+    font-weight: 700;
+}
+html body #bulkActions.ba-page:not(#_):not(#__) :is(.ba-header, .ba-selection) button {
+    background: #262626 !important;
+}
+html body #bulkActions.ba-page:not(#_):not(#__) button:is(:hover:not(:disabled), [aria-pressed="true"]) {
+    background: var(--ba-gold-soft) !important;
+}
+html body #bulkActions.ba-page:not(#_):not(#__) :is(#baOpen, #baApply) {
+    background: #ecd38a !important;
+    color: var(--ba-text) !important;
+    border-color: var(--ba-gold) !important;
+    font-weight: 800;
+}
+
+#bulkActions .ba-product {
+    background: #fff;
+    color: var(--ba-text);
+    border-color: var(--ba-border);
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(138, 106, 18, .07);
+}
+#bulkActions .ba-product:hover { border-color: var(--ba-gold); }
+#bulkActions .ba-product:has(input:checked) {
+    background: var(--ba-gold-soft);
+    border-color: var(--ba-gold);
+    box-shadow: 0 0 0 1px var(--ba-gold);
+}
+#bulkActions .ba-product input { accent-color: var(--ba-gold-ink); z-index: 1; }
+#bulkActions .ba-image { background: #fff; border: 1px solid var(--ba-border); border-radius: 12px; }
+#bulkActions dialog {
+    background: #fff;
+    color: var(--ba-text);
+    border: 1px solid var(--ba-gold);
+    border-radius: 18px;
+}
+#bulkActions dialog[open] {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+}
+#bulkActions dialog::backdrop { background: rgba(26, 20, 16, .45); }
+#bulkActions dialog h2 { color: var(--ba-gold-ink); }
+#bulkActions .ba-schedule-time { border-color: var(--ba-border); }
+#bulkActions #baError { color: #b63131; }

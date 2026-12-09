@@ -636,3 +636,26 @@ html body #moj-nalog.acc-dash #moj-klub .mk-rev-tabs button {
 html body #moj-nalog.acc-dash #moj-klub .mk-rev-tabs button[aria-selected="true"] { background: linear-gradient(180deg, #f7e7a1, #d4af37 60%, #b8901f) !important; color: #111 !important; }
 .mk-nalog .mk-rev-tabs span { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: rgba(0, 0, 0, .25); font-size: 12px; }
 .mk-nalog .mk-rev-item[hidden], .mk-nalog .mk-rev-empty[hidden] { display: none !important; }
+/* PLUS ponuda: slika na vrhu kartice */
+.mk-nalog .po.has-img { overflow: hidden; }
+.mk-nalog .po-img { display: block; width: calc(100% + 28px); max-width: none; margin: -14px -14px 12px; aspect-ratio: 16 / 7; object-fit: cover; border-bottom: 1px solid #4a3f1f; }
+/* PLUS ponuda „Artikal %” */
+.mk-nalog .po-img--product { object-fit: contain; background: #fff; }
+.mk-nalog .po-art .po-price s { color: var(--mu); font-weight: 600; margin-right: 4px; }
+.mk-nalog a.po-btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.mk-nalog .po-note { display: block; margin-top: 8px; color: var(--mu); font-size: 12px; text-align: center; }
+/* PLUS ponuda: slika uvijek kompletna (bez isijecanja), u prirodnoj visini */
+.mk-nalog .po-img, .mk-nalog .po-img--product {
+    aspect-ratio: auto !important; height: auto !important; max-height: none; object-fit: contain !important; background: #fff;
+}
+/* PLUS ponuda „Artikal %”: koso prekrižena redovna cijena + manja oznaka −% */
+.mk-nalog .po-art .po-price s {
+    position: relative; display: inline-block; text-decoration: none; padding: 0 2px; color: var(--mu);
+}
+.mk-nalog .po-art .po-price s::after {
+    content: ""; position: absolute; left: -2px; right: -2px; top: 50%; height: 2px; border-radius: 2px;
+    background: #ff6b7a; transform: rotate(-12deg); transform-origin: center; pointer-events: none;
+}
+.mk-nalog .po-art .po-pct { width: auto; min-width: 44px; height: 40px; padding: 0 8px; box-sizing: border-box; border-radius: 12px; font-size: 13px; letter-spacing: -.01em; }
+.mk-nalog .po-art .po-h { gap: 10px; }
+.mk-nalog .po-art .po-price s::after { background: linear-gradient(90deg, #b8901f, #f7e7a1, #d4af37) !important; }

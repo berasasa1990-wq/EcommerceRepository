@@ -123,7 +123,22 @@
              data-product-id="{{ product.pk }}"
              data-product-name="{{ product.naziv }}"
              {% if product.prikazna_slika %} data-default-image="{{ product.prikazna_slika.url }}"{% endif %}>
-            {% if product.kategorija %}<a class="pd-reference-category" href="{{ product.kategorija.get_absolute_url }}">{{ product.kategorija.naziv }}</a>{% endif %}
+            {% if club_buy_stars %}
+            {# Moj Klub: zvjezdice za kupovinu ovog artikla (iznad naziva i cijene) #}
+            <div class="pd-club-stars">
+                <span class="pd-club-stars__ico" aria-hidden="true">★</span>
+                <div>
+                    {% if club_buy_member %}
+                    <b>Kupovinom dobijate {% if club_buy_from %}od {% endif %}<span>{{ club_buy_stars|floatformat:"-2" }} ★</span></b>
+                    <small>{% if club_buy_is_plus %}Moj Klub PLUS · uvećana stopa zvjezdica{% else %}Moj Klub START · PLUS članovi dobijaju {{ club_buy_stars_plus|floatformat:"-2" }} ★{% endif %}</small>
+                    {% else %}
+                    <b>Članovi Moj Kluba dobijaju {% if club_buy_from %}od {% endif %}<span>{{ club_buy_stars|floatformat:"-2" }} ★</span></b>
+                    <small><a href="{% url 'register' %}">Učlanite se besplatno</a> i skupljajte zvjezdice za popuste</small>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            {# Naziv kategorije iznad naslova uklonjen (kategorija je u putanji iznad slike). #}
             <div class="product-detail-title-row">
                 <h1>{{ seo_h1|default:product.naziv }}</h1>
                 <button type="button" class="pd-reference-share" data-product-share aria-label="Podijeli artikal" title="Podijeli artikal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button>
@@ -610,9 +625,10 @@
     </div>
 
     {# —— Recenzije —— #}
-    <section class="pd-reviews" id="recenzije" aria-labelledby="pd-reviews-title">
-        <h2 class="product-detail-section-title" id="pd-reviews-title">Recenzije</h2>
+    <section class="pd-reviews{% if not review_count %} pd-reviews--empty{% endif %}" id="recenzije"{% if review_count %} aria-labelledby="pd-reviews-title"{% else %} aria-label="Ocijenite artikal"{% endif %}>
+        {% if review_count %}<h2 class="product-detail-section-title" id="pd-reviews-title">Recenzije</h2>{% endif %}
         <div class="pd-reviews__grid">
+            {% if review_count %}
             <div class="pd-reviews__summary">
                 <div class="pd-reviews__score">
                     <b>{% if review_count %}{{ review_avg|floatformat:1 }}{% else %}–{% endif %}</b>
@@ -625,6 +641,7 @@
                     {% endfor %}
                 </ul>
             </div>
+            {% endif %}
 
             <div class="pd-reviews__form">
                 <b class="pd-reviews__form-title">Ocijenite artikal</b>

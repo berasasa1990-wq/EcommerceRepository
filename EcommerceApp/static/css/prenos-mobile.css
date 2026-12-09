@@ -1,17 +1,5 @@
 /* Prenos u MP picking screen — phone-first card layout, same look on desktop. */
-.magacin-page.is-pick.is-prenos-pick {
-    --promo-height: 0px;
-    --header-nav-height: 0px;
-    --header-top-height: 0px;
-    --site-chrome-top: 0px;
-}
-.magacin-page.is-pick.is-prenos-pick .header,
-.magacin-page.is-pick.is-prenos-pick .promo-bar,
-.magacin-page.is-pick.is-prenos-pick .site-chrome-backdrop,
-.magacin-page.is-pick.is-prenos-pick .footer,
-.magacin-page.is-pick.is-prenos-pick .header-float-ctas {
-    display: none !important;
-}
+.magacin-page.is-pick.is-prenos-pick .footer { display: none !important; }
 .magacin-page.is-pick.is-prenos-pick,
 .magacin-page.is-pick.is-prenos-pick .mg-app,
 .magacin-page.is-pick.is-prenos-pick .mg-main,
