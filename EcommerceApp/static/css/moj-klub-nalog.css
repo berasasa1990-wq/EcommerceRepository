@@ -537,3 +537,102 @@ html body #moj-nalog.acc-dash .mk-nalog button.btn svg { stroke: #fff !important
 /* Rok važenja kupona ispod ikonice (kratko) */
 .mk-nalog .cp > b { gap: 4px; align-content: center; }
 .mk-nalog .cp > b > .mk-exp { display: block; color: #3a2e0c; font-size: 11px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+
+/* ---------- Moje recenzije (red + popup) ---------- */
+.mk-nalog button.acc.mk-rev-open {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 16px 18px; color: var(--tx); font: inherit; text-align: left; cursor: pointer;
+    border-color: #d4af37; background: linear-gradient(135deg, #161616, #121212);
+}
+.mk-nalog .mk-rev-open b { display: block; font-size: 17px; color: #ecd38a; }
+.mk-nalog .mk-rev-open small { display: block; color: var(--mu); }
+.mk-nalog .mk-rev-open i { font-style: normal; font-size: 26px; line-height: 1; color: #d4af37; }
+.mk-nalog .mk-rev-open:is(:hover, :focus-visible) { box-shadow: 0 0 24px rgba(212, 175, 55, .28); outline: 0; }
+
+.mk-nalog dialog.sh.mk-rev {
+    background: linear-gradient(160deg, #050505, #161616); color: #fff; text-align: left;
+    border-top: 2px solid #d4af37; box-shadow: 0 -10px 40px rgba(212, 175, 55, .35);
+    max-width: 620px; max-height: min(86vh, 760px);
+}
+.mk-nalog .mk-rev-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mk-nalog .mk-rev-h form { margin: 0; }
+.mk-nalog .mk-rev .sh-t { color: #ecd38a; }
+.mk-nalog .mk-rev .sh-t .zv { color: #d4af37; }
+.mk-nalog .mk-rev .sh-m { color: #c9c1ad; margin: 8px 0 14px; }
+.mk-nalog .mk-rev-x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #4a3f1f; background: #121212; color: #d4af37; font-size: 22px; line-height: 1; cursor: pointer; }
+.mk-nalog .mk-rev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mk-nalog .mk-rev-item {
+    display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: center;
+    padding: 12px; border: 1px solid #2f2816; border-radius: 16px; background: linear-gradient(135deg, #141414, #0d0d0d);
+}
+.mk-nalog .mk-rev-item.is-done { border-color: #6b5720; }
+.mk-nalog .mk-rev-img { display: block; width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: #fff; }
+.mk-nalog .mk-rev-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.mk-nalog .mk-rev-body { min-width: 0; display: grid; gap: 6px; }
+.mk-nalog .mk-rev-name { color: #fff; font-size: 14px; font-weight: 700; line-height: 1.3; text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mk-nalog .mk-rev-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.mk-nalog .mk-rev-stars { display: inline-flex; gap: 2px; }
+.mk-nalog .mk-rev-stars button {
+    width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
+    font-size: 26px; line-height: 1; color: transparent; -webkit-text-stroke: 1.4px #8f8572;
+    transition: color .12s ease, transform .12s ease, -webkit-text-stroke-color .12s ease;
+}
+.mk-nalog .mk-rev-stars button.on { color: #f5c518; -webkit-text-stroke-color: #d4af37; text-shadow: 0 0 10px rgba(245, 197, 24, .45); }
+.mk-nalog .mk-rev-stars button:hover { transform: scale(1.12); }
+.mk-nalog .mk-rev-stars button:focus-visible { outline: 2px solid #d4af37; outline-offset: 1px; border-radius: 6px; }
+.mk-nalog .mk-rev-send {
+    min-height: 36px; padding: 7px 14px; border-radius: 12px; border: 1px solid #d4af37;
+    background: linear-gradient(180deg, #f7e7a1, #d4af37 60%, #b8901f); color: #111; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(212, 175, 55, .25);
+}
+.mk-nalog .mk-rev-send:disabled { cursor: not-allowed; opacity: .45; box-shadow: none; }
+.mk-nalog .mk-rev-item.is-done .mk-rev-send { background: #121212; color: #ecd38a; }
+.mk-nalog .mk-rev-msg { color: #ecd38a; font-size: 12px; min-height: 1em; }
+.mk-nalog .mk-rev-empty { color: #c9c1ad; text-align: center; padding: 18px 0; }
+/* Poništi opšti zlatni stil dugmadi naloga (#moj-nalog.acc-dash :is(button…)) za recenzije */
+html body #moj-nalog.acc-dash #moj-klub .mk-rev-stars button {
+    background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important;
+    color: transparent !important; -webkit-text-stroke: 1.4px #8f8572; font-weight: 400 !important;
+}
+html body #moj-nalog.acc-dash #moj-klub .mk-rev-stars button.on { color: #f5c518 !important; -webkit-text-stroke-color: #d4af37; text-shadow: 0 0 10px rgba(245, 197, 24, .45); }
+html body #moj-nalog.acc-dash #moj-klub button.acc.mk-rev-open {
+    background: linear-gradient(135deg, #161616, #121212) !important; color: var(--tx) !important; box-shadow: none !important; font-weight: 400;
+}
+html body #moj-nalog.acc-dash #moj-klub button.acc.mk-rev-open:is(:hover, :focus-visible) { box-shadow: 0 0 24px rgba(212, 175, 55, .28) !important; }
+html body #moj-nalog.acc-dash #moj-klub .mk-rev-x { background: #121212 !important; color: #d4af37 !important; box-shadow: none !important; border: 1px solid #4a3f1f !important; padding: 0 !important; }
+html body #moj-nalog.acc-dash #moj-klub .mk-rev-item.is-done .mk-rev-send { background: #121212 !important; color: #ecd38a !important; box-shadow: none !important; }
+.mk-nalog .mk-rev-open-stars {
+    margin-left: 6px; font-size: 15px; letter-spacing: 1px; vertical-align: 1px;
+    background: linear-gradient(180deg, #f7e7a1, #d4af37 55%, #b8901f); -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 6px rgba(212, 175, 55, .35));
+}
+.mk-nalog .mk-rev-open b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.mk-nalog .mk-rev-open-stars { margin-left: 0; }
+.mk-nalog .mk-rev-open-pill {
+    display: inline-block; padding: 3px 10px; border-radius: 99px; white-space: nowrap;
+    background: linear-gradient(180deg, #f7e7a1, #d4af37 60%, #b8901f); color: #111;
+    font-size: 11px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 0 12px rgba(212, 175, 55, .35);
+}
+
+/* ---------- Istorija zvjezdica: vrsta promjene + stanje ---------- */
+.mk-nalog .sh-row { align-items: center; }
+.mk-nalog .sh-row > div { min-width: 0; }
+.mk-nalog .sh-kind {
+    display: inline-block; margin-bottom: 4px; padding: 2px 8px; border-radius: 99px;
+    font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; border: 1px solid #4a3f1f; color: #ecd38a; background: #161616;
+}
+.mk-nalog .sh-earn .sh-kind { color: #111; background: linear-gradient(180deg, #f7e7a1, #d4af37); border-color: #d4af37; }
+.mk-nalog .sh-gift .sh-kind { color: #f7e7a1; border-color: #d4af37; }
+.mk-nalog .sh-add .sh-kind { color: #4cd98a; border-color: #2f7d52; }
+.mk-nalog .sh-remove .sh-kind, .mk-nalog .sh-spend .sh-kind { color: #ff8a95; border-color: #7a2a33; }
+.mk-nalog .sh-points .sh-kind { color: #c9c1ad; }
+.mk-nalog .sh-row b { display: block; }
+/* Moje recenzije: kartice Neocijenjeni / Ocijenjeni */
+.mk-nalog .mk-rev-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; margin: 0 0 12px; border: 1px solid #4a3f1f; border-radius: 14px; background: #0b0b0b; }
+html body #moj-nalog.acc-dash #moj-klub .mk-rev-tabs button {
+    min-height: 38px; padding: 6px 10px; border: 0 !important; border-radius: 10px; cursor: pointer;
+    background: transparent !important; color: #c9c1ad !important; box-shadow: none !important; font: inherit; font-size: 14px; font-weight: 700;
+}
+html body #moj-nalog.acc-dash #moj-klub .mk-rev-tabs button[aria-selected="true"] { background: linear-gradient(180deg, #f7e7a1, #d4af37 60%, #b8901f) !important; color: #111 !important; }
+.mk-nalog .mk-rev-tabs span { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: rgba(0, 0, 0, .25); font-size: 12px; }
+.mk-nalog .mk-rev-item[hidden], .mk-nalog .mk-rev-empty[hidden] { display: none !important; }

@@ -116,6 +116,32 @@
             {% empty %}<div class="mu">Nema zapisa.</div>{% endfor %}
         </div>
     </div>
+    {# —— Recenzije · Istorija (prvo ispod 5 ★, za intervenciju) —— #}
+    <div class="c mk-rh" style="margin-top:14px" id="recenzije-istorija">
+        <h3>Recenzije · Istorija</h3>
+        <div class="mk-rh-stats">
+            <span>Ukupno <b>{{ o.reviews_total }}</b></span>
+            <span class="lo">Ispod 5 ★ <b>{{ o.reviews_low }}</b></span>
+            <span>Skrivene <b>{{ o.reviews_hidden }}</b></span>
+            <span>Prosjek <b>{% if o.reviews_total %}{{ o.reviews_avg|floatformat:1 }} ★{% else %}–{% endif %}</b></span>
+        </div>
+        {% for r in o.reviews %}
+        <div class="mk-rh-row{% if r.ocjena < 5 %} is-low{% endif %}{% if not r.vidljiva %} is-hidden{% endif %}">
+            <span class="mk-rh-score" aria-label="{{ r.ocjena }} od 5">{{ r.ocjena }} ★</span>
+            <div class="mk-rh-main">
+                <a href="{{ r.product.get_absolute_url }}#recenzija-{{ r.pk }}" target="_blank" rel="noopener"><b>{{ r.product.naziv }}</b></a>
+                {% if r.komentar %}<p>{{ r.komentar|truncatechars:220 }}</p>{% else %}<p class="mu">Bez komentara</p>{% endif %}
+                <small class="mu">
+                    {% if r.card_kod %}<a href="{% url 'staff_loyalty_member' r.card_kod %}?pogled=clan" data-open-profile>{{ r.prikazano_ime|default:r.user.get_full_name|default:"Kupac" }}</a>{% else %}{{ r.prikazano_ime|default:"Kupac" }}{% endif %}
+                    · {{ r.user.email }} · {{ r.kreirana|date:"d.m.Y. H:i" }}
+                    {% if not r.vidljiva %}· <span class="tag">Skrivena</span>{% endif %}{% if r.zakljucana %} · <span class="tag">Zaključana</span>{% endif %}
+                </small>
+            </div>
+            <a class="mk-rh-act" href="{{ r.product.get_absolute_url }}#recenzija-{{ r.pk }}" target="_blank" rel="noopener">{% if r.ocjena < 5 %}Interveniši{% else %}Otvori{% endif %} ›</a>
+        </div>
+        {% empty %}<div class="mu">Još nema recenzija.</div>{% endfor %}
+        {% if o.reviews_total > o.reviews|length %}<div class="mu" style="margin-top:8px">Prikazano {{ o.reviews|length }} od {{ o.reviews_total }} — sve su u adminu: Recenzije artikala.</div>{% endif %}
+    </div>
     {% endif %}
     {% endwith %}
     {% elif desk_tab == 'kupovine' %}

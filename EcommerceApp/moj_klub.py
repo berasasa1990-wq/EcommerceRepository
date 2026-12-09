@@ -82,17 +82,42 @@ def _replay(earnings, rewards, bonuses=()):
     for bonus in bonuses:
         date, amount, label = bonus[:3]
         points_delta = bonus[3] if len(bonus) > 3 else Decimal(0)
+        vrsta = bonus[4] if len(bonus) > 4 else ''
         stars += amount
         points = max(Decimal(0), points + points_delta)
         history.append({
             'date': date, 'label': label, 'stars': Decimal(amount), 'amount': None,
-            'source': 'bonus', 'points': points_delta,
+            'source': 'bonus', 'points': points_delta, 'vrsta': vrsta,
         })
     for date, cost, label in rewards:
         stars -= cost
         history.append({'date': date, 'label': label, 'stars': -cost, 'amount': None, 'source': 'reward'})
-    history.sort(key=lambda entry: entry['date'], reverse=True)
+    # Vrsta promjene + stanje zvjezdica nakon svake stavke (hronološki), pa prikaz od najnovije.
+    history.sort(key=lambda entry: entry['date'])
+    balance = Decimal('0.00')
+    for entry in history:
+        balance += entry['stars']
+        entry['balance'] = max(Decimal('0.00'), balance)
+        entry['kind'], entry['kind_label'] = _history_kind(entry)
+    history.reverse()
     return points, max(Decimal('0.00'), stars), history
+
+
+def _history_kind(entry):
+    """(css klasa, natpis) za red u Istoriji zvjezdica."""
+    source = entry['source']
+    if source in ('online', 'store'):
+        return 'earn', 'Zarađeno kupovinom'
+    if source == 'reward':
+        return 'spend', 'Potrošeno'
+    vrsta = entry.get('vrsta') or ''
+    if vrsta in ('registracija', 'rodjendan', 'recenzija'):
+        return 'gift', 'Dodijeljeno'
+    if entry['stars'] > 0:
+        return 'add', 'Dodato'
+    if entry['stars'] < 0:
+        return 'remove', 'Oduzeto'
+    return 'points', 'Korekcija Nivo bodova'
 
 
 def _birthday_this_year(birthday, year):
@@ -153,6 +178,8 @@ def _bonus_label(bonus):
         return bonus.opis or 'Dodjela'
     if bonus.vrsta == MojKlubBonus.Vrsta.REGISTRACIJA:
         return bonus.get_vrsta_display()
+    if bonus.vrsta == MojKlubBonus.Vrsta.RECENZIJA:
+        return bonus.opis or bonus.get_vrsta_display()
     return f'{bonus.get_vrsta_display()} {bonus.godina}'
 
 
@@ -160,7 +187,7 @@ def _bonus_rows(card):
     bonuses = card.club_bonusi.all()
     if card.poeni_resetovani_at:
         bonuses = bonuses.filter(kreiran__gt=card.poeni_resetovani_at)
-    return [(bonus.kreiran, bonus.zvjezdice, _bonus_label(bonus), bonus.nivo_bodovi) for bonus in bonuses]
+    return [(bonus.kreiran, bonus.zvjezdice, _bonus_label(bonus), bonus.nivo_bodovi, bonus.vrsta) for bonus in bonuses]
 
 
 def _earnings_sources(card):
@@ -315,7 +342,7 @@ def _club_members(cards, *, restrict):
         card = by_card.get(bonus.kartica_id)
         if card is None or (card.poeni_resetovani_at and bonus.kreiran <= card.poeni_resetovani_at):
             continue
-        bonuses[card.pk].append((bonus.kreiran, bonus.zvjezdice, _bonus_label(bonus), bonus.nivo_bodovi))
+        bonuses[card.pk].append((bonus.kreiran, bonus.zvjezdice, _bonus_label(bonus), bonus.nivo_bodovi, bonus.vrsta))
 
     threshold, start_rate, plus_rate = club_rules()
     members = []
@@ -638,3 +665,43 @@ def member_search_matches(member, query):
         _plain(word) in text or (re.sub(r'\D', '', word) and any(re.sub(r'\D', '', word) in hay for hay in digits_haystack))
         for word in query.split()
     )
+
+
+def customer_bought_product(user, product):
+    """Kupac je naručio artikal (bez otkazanih i neplaćenih narudžbi)."""
+    from .models import OrderItem
+    return OrderItem.objects.filter(
+        narudzba__korisnik=user, artikal=product,
+    ).exclude(narudzba__status__in=[Order.Status.OTKAZANA, Order.Status.CEKA_PLACANJE]).exists()
+
+
+REVIEW_BONUS_STARS = 5
+
+
+@transaction.atomic
+def sync_review_bonus(review):
+    """Nagrada samo za ocjenu 5 ★: kupac dobija 5 ★ u Moj Klubu (jednom po recenziji, samo za naručene artikle).
+
+    Ocjena ispod 5 ne daje ništa; promjena sa 5 na nižu ocjenu uklanja dodijeljenu nagradu.
+    Vraća broj zvjezdica koje kupac sada ima za ovu recenziju (0 = nema nagrade).
+    """
+    from .loyalty import osiguraj_loyalty_karticu
+
+    bonus = MojKlubBonus.objects.select_for_update().filter(recenzija=review).first()
+    user = review.user
+    eligible = (
+        review.ocjena == 5 and club_enabled(user) and customer_bought_product(user, review.product)
+    )
+    if not eligible:
+        if bonus is not None:
+            bonus.delete()
+        return 0
+    if bonus is None:
+        card = osiguraj_loyalty_karticu(user)
+        MojKlubBonus.objects.create(
+            kartica=card, vrsta=MojKlubBonus.Vrsta.RECENZIJA, recenzija=review,
+            godina=timezone.localdate().year, zvjezdice=REVIEW_BONUS_STARS,
+            opis=f'Recenzija: {review.product.naziv}'[:120],
+        )
+        club_log(None, f'Recenzija 5 ★: {_member_name(card)} · +{REVIEW_BONUS_STARS} ★ ({review.product.naziv[:60]})')
+    return REVIEW_BONUS_STARS

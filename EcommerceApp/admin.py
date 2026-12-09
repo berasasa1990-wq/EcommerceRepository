@@ -3787,3 +3787,16 @@ class B2BSubmissionAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+from .models import ProductReview  # noqa: E402
+
+
+@admin.register(ProductReview)
+class ProductReviewAdmin(admin.ModelAdmin):
+    list_display = ('product', 'ocjena', 'prikazano_ime', 'user', 'vidljiva', 'zakljucana', 'kreirana')
+    list_filter = ('vidljiva', 'zakljucana', 'ocjena', 'kreirana')
+    list_editable = ('ocjena', 'vidljiva', 'zakljucana')
+    search_fields = ('product__naziv', 'product__sifra', 'user__email', 'komentar')
+    raw_id_fields = ('product', 'user')
+    readonly_fields = ('kreirana', 'izmijenjena')

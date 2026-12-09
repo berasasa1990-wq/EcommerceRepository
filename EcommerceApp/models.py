@@ -4731,8 +4731,13 @@ class MojKlubBonus(models.Model):
         RODJENDAN = 'rodjendan', 'Rođendanski poklon'
         REGISTRACIJA = 'registracija', 'Poklon za učlanjenje'
         RUCNO = 'rucno', 'Dodjela'
+        RECENZIJA = 'recenzija', 'Recenzija artikla'
 
     kartica = models.ForeignKey(LoyaltyCard, on_delete=models.CASCADE, related_name='club_bonusi')
+    recenzija = models.OneToOneField(
+        'ProductReview', null=True, blank=True, on_delete=models.CASCADE, related_name='club_bonus',
+        help_text='Zvjezdice za recenziju (ocjena = broj zvjezdica); brisanjem recenzije nestaje i bonus.',
+    )
     vrsta = models.CharField(max_length=20, choices=Vrsta.choices)
     godina = models.PositiveSmallIntegerField()
     zvjezdice = models.IntegerField(help_text='Negativno = oduzete zvjezdice (samo ručna korekcija).')
@@ -7770,3 +7775,35 @@ class ViberKuponDodjela(models.Model):
     @classmethod
     def granica_izdavanja(cls):
         return timezone.now() - cls.TRAJANJE
+
+
+class ProductReview(models.Model):
+    """Recenzija artikla (1–5 zvjezdica + komentar). Jedna recenzija po kupcu i artiklu."""
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='recenzije', verbose_name='Artikal')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='recenzije_artikala', verbose_name='Kupac')
+    ocjena = models.PositiveSmallIntegerField(
+        verbose_name='Ocjena', validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+    komentar = models.TextField(blank=True, max_length=1000, verbose_name='Komentar')
+    prikazano_ime = models.CharField(max_length=60, blank=True, verbose_name='Prikazano ime')
+    vidljiva = models.BooleanField(default=True, verbose_name='Vidljiva na sajtu')
+    zakljucana = models.BooleanField(
+        default=False, verbose_name='Zaključana (uredio admin)',
+        help_text='Kupac je više ne može mijenjati — npr. nakon izmjene lažne/negativne recenzije.',
+    )
+    kreirana = models.DateTimeField(auto_now_add=True)
+    izmijenjena = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Recenzija artikla'
+        verbose_name_plural = 'Recenzije artikala'
+        ordering = ['-kreirana', '-pk']
+        constraints = [
+            models.UniqueConstraint(fields=['product', 'user'], name='product_review_one_per_user'),
+            models.CheckConstraint(condition=models.Q(ocjena__gte=1, ocjena__lte=5), name='product_review_ocjena_1_5'),
+        ]
+        indexes = [models.Index(fields=['product', 'vidljiva'], name='product_review_visible_idx')]
+
+    def __str__(self):
+        return f'{self.product} · {self.ocjena}★'

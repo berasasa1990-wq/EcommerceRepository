@@ -548,12 +548,15 @@
             {% include 'partials/plus_percent_offer.html' with offer=plus_percent_offer only %}
 
             <div class="pd-reference-overview">
-                <dl class="pd-reference-facts">
-                    <div><dt>Šifra artikla</dt><dd>{{ product.sifra|default:'—' }}</dd></div>
-                    {% if product.kategorija %}<div><dt>Kategorija</dt><dd>{{ product.kategorija.naziv }}</dd></div>{% endif %}
-                    {% if product.brend %}<div><dt>Brend</dt><dd>{{ product.brend.naziv }}</dd></div>{% endif %}
-                </dl>
-                {% if product.opis %}<a class="pd-reference-description-link" href="#product-description"><span>Opis</span><span aria-hidden="true">↓</span></a>{% endif %}
+                {# Premium red: recenzije (1–5 ★) · šifra · opis #}
+                <div class="pd-meta-row">
+                    <a class="pd-rating" href="#recenzije" aria-label="{% if review_count %}Ocjena {{ review_avg }} od 5 — broj recenzija: {{ review_count }}{% else %}Još nema recenzija{% endif %}">
+                        <span class="pd-stars" style="--pct: {{ review_avg_pct|default:0 }}%" aria-hidden="true"><span class="pd-stars__base">★★★★★</span><span class="pd-stars__fill">★★★★★</span></span>
+                        {% if review_count %}<b>{{ review_avg|floatformat:1 }}</b><small>({{ review_count }})</small>{% else %}<small>Bez recenzija</small>{% endif %}
+                    </a>
+                    <span class="pd-meta-item"><small>Šifra</small><b>{{ product.sifra|default:'—' }}</b></span>
+                    {% if product.opis %}<a class="pd-meta-item pd-reference-description-link" href="#product-description"><span>Opis</span><span aria-hidden="true">↓</span></a>{% endif %}
+                </div>
                 <p class="pd-reference-share-status" role="status" hidden></p>
             <div class="pd-options-below-description">
                 {% if similar_name_products %}
@@ -605,6 +608,79 @@
         </div>
         {% endif %}
     </div>
+
+    {# —— Recenzije —— #}
+    <section class="pd-reviews" id="recenzije" aria-labelledby="pd-reviews-title">
+        <h2 class="product-detail-section-title" id="pd-reviews-title">Recenzije</h2>
+        <div class="pd-reviews__grid">
+            <div class="pd-reviews__summary">
+                <div class="pd-reviews__score">
+                    <b>{% if review_count %}{{ review_avg|floatformat:1 }}{% else %}–{% endif %}</b>
+                    <span class="pd-stars pd-stars--lg" style="--pct: {{ review_avg_pct|default:0 }}%" aria-hidden="true"><span class="pd-stars__base">★★★★★</span><span class="pd-stars__fill">★★★★★</span></span>
+                    <small>{% if review_count %}Broj recenzija: {{ review_count }}{% else %}Još nema recenzija{% endif %}</small>
+                </div>
+                <ul class="pd-reviews__bars">
+                    {% for row in review_distribution %}
+                    <li><span>{{ row.stars }} ★</span><i><em style="width: {{ row.pct }}%"></em></i><small>{{ row.count }}</small></li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="pd-reviews__form">
+                <b class="pd-reviews__form-title">Ocijenite artikal</b>
+                <p>Recenzije ostavljaju kupci koji su kupili artikal — u <b>Moj Klub → Moje recenzije</b>. Za ocjenu 5 ★ dobijate 5 ★ u Moj Klubu.</p>
+                {% if user.is_authenticated %}
+                <a class="pd-reviews__submit" href="{% url 'account' %}?recenzije=1#pregled">Otvori Moje recenzije</a>
+                {% else %}
+                <a class="pd-reviews__submit" href="{% url 'login' %}?next={% url 'account' %}%3Frecenzije%3D1">Prijavite se</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if reviews %}
+        <ul class="pd-reviews__list">
+            {% for review in reviews %}
+            <li class="pd-review{% if not review.vidljiva %} is-hidden{% endif %}" id="recenzija-{{ review.pk }}">
+                <div class="pd-review__head">
+                    <span class="pd-stars" style="--pct: {% widthratio review.ocjena 5 100 %}%" aria-label="{{ review.ocjena }} od 5"><span class="pd-stars__base">★★★★★</span><span class="pd-stars__fill">★★★★★</span></span>
+                    <b>{{ review.prikazano_ime|default:"Kupac" }}</b>
+                    {% if review_moderator %}{% if not review.vidljiva %}<span class="pd-review__tag">Skrivena</span>{% endif %}{% if review.zakljucana %}<span class="pd-review__tag">Zaključana</span>{% endif %}{% endif %}
+                    <time datetime="{{ review.kreirana|date:'c' }}">{{ review.kreirana|date:"d.m.Y." }}</time>
+                </div>
+                {% if review.komentar %}<p>{{ review.komentar|linebreaksbr }}</p>{% endif %}
+                {% if review_moderator %}
+                <details class="pd-review__admin">
+                    <summary>Uredi recenziju (admin) · {{ review.user.email }}</summary>
+                    <form method="post" action="{% url 'staff_review_edit' review.pk %}">
+                        {% csrf_token %}
+                        <label>Ocjena
+                            <select name="ocjena">{% for n in "54321" %}<option value="{{ n }}"{% if review.ocjena|stringformat:"s" == n %} selected{% endif %}>{{ n }} ★</option>{% endfor %}</select>
+                        </label>
+                        <textarea name="komentar" rows="2" maxlength="1000">{{ review.komentar }}</textarea>
+                        <label class="pd-review__check"><input type="checkbox" name="vidljiva" value="1"{% if review.vidljiva %} checked{% endif %}> Vidljiva na sajtu</label>
+                        <div class="pd-review__admin-actions">
+                            <button type="submit" name="action" value="save" class="pd-reviews__submit">Sačuvaj i zaključaj</button>
+                            <button type="submit" name="action" value="delete" class="pd-review__delete" data-review-delete>Obriši</button>
+                        </div>
+                    </form>
+                </details>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </section>
+    {% if review_moderator %}
+    <script>
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-review-delete]');
+        if (!btn || btn.dataset.armed) return;
+        e.preventDefault();
+        btn.dataset.armed = '1';
+        btn.textContent = 'Klikni ponovo za brisanje';
+    });
+    </script>
+    {% endif %}
 
     {% if site_settings.politika_dostava or site_settings.politika_povrat %}
     <div class="product-detail-policies">

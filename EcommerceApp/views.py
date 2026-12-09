@@ -3331,6 +3331,155 @@ def _staff_product_edit_redirect(request, slug, *, stay_on_error=False):
     return redirect('product_detail', slug=slug)
 
 
+def _product_reviews_context(request, product):
+    """Recenzije artikla: prosjek, broj, raspodjela 5→1, lista i recenzija prijavljenog kupca."""
+    from django.db.models import Avg, Count
+    from .models import ProductReview
+
+    visible = ProductReview.objects.filter(product=product, vidljiva=True)
+    stats = visible.aggregate(avg=Avg('ocjena'), count=Count('pk'))
+    is_superuser = bool(getattr(request.user, 'is_superuser', False))
+    listed = ProductReview.objects.filter(product=product) if is_superuser else visible
+    count = stats['count'] or 0
+    avg = round(float(stats['avg'] or 0), 1)
+    per = dict(visible.values_list('ocjena').annotate(n=Count('pk')))
+    distribution = [
+        {'stars': stars, 'count': per.get(stars, 0), 'pct': round(per.get(stars, 0) * 100 / count) if count else 0}
+        for stars in (5, 4, 3, 2, 1)
+    ]
+    user_review = None
+    if getattr(request.user, 'is_authenticated', False):
+        user_review = ProductReview.objects.filter(product=product, user=request.user).first()
+    return {
+        'reviews': list(listed.select_related('user')[:30]),
+        'review_moderator': is_superuser,
+        'review_count': count,
+        'review_avg': avg,
+        # Zvjezdice za prikaz: puna širina u % (npr. 4.3 → 86%).
+        'review_avg_pct': round(avg * 20),
+        'review_distribution': distribution,
+        'user_review': user_review,
+    }
+
+
+def _review_display_name(user):
+    first = (user.first_name or '').strip().split()
+    last = (user.last_name or '').strip()
+    if first:
+        name = first[0]
+        if len(first) > 1:
+            name += f' {first[-1][0]}.'
+        elif last:
+            name += f' {last[0]}.'
+        return name[:60]
+    return 'Kupac'
+
+
+def _account_review_items(user):
+    """Artikli koje je kupac naručio (bez otkazanih/neplaćenih) + njegova postojeća ocjena."""
+    from .models import ProductReview
+
+    rows = (
+        OrderItem.objects.filter(narudzba__korisnik=user, artikal__isnull=False, artikal__aktivan=True, set_parent__isnull=True)
+        .exclude(narudzba__status__in=[Order.Status.OTKAZANA, Order.Status.CEKA_PLACANJE])
+        .select_related('artikal').order_by('-narudzba__kreirana', '-pk')
+    )
+    seen, products = set(), []
+    for row in rows:
+        if row.artikal_id in seen:
+            continue
+        seen.add(row.artikal_id)
+        products.append(row.artikal)
+        if len(products) >= 60:
+            break
+    ratings = dict(ProductReview.objects.filter(user=user, product_id__in=seen).values_list('product_id', 'ocjena'))
+    return [{'product': p, 'ocjena': ratings.get(p.pk, 0)} for p in products]
+
+
+@require_POST
+def staff_review_edit(request, pk):
+    """Superuser: izmjena / skrivanje / brisanje recenzije (zaštita od lažnih negativnih recenzija)."""
+    from .models import ProductReview
+
+    if not _request_is_superuser(request):
+        raise Http404
+
+    review = get_object_or_404(ProductReview.objects.select_related('product'), pk=pk)
+    back = f"{review.product.get_absolute_url()}#recenzija-{review.pk}"
+    action = request.POST.get('action', 'save')
+    if action == 'delete':
+        review.delete()
+        messages.success(request, 'Recenzija je obrisana.')
+        return redirect(f"{review.product.get_absolute_url()}#recenzije")
+    try:
+        ocjena = int(request.POST.get('ocjena', review.ocjena))
+    except ValueError:
+        ocjena = review.ocjena
+    if not 1 <= ocjena <= 5:
+        messages.error(request, 'Ocjena mora biti od 1 do 5.')
+        return redirect(back)
+    review.ocjena = ocjena
+    review.komentar = (request.POST.get('komentar') or '').strip()[:1000]
+    review.vidljiva = request.POST.get('vidljiva') == '1'
+    review.zakljucana = True
+    review.save(update_fields=['ocjena', 'komentar', 'vidljiva', 'zakljucana', 'izmijenjena'])
+    messages.success(request, 'Recenzija je izmijenjena i zaključana (kupac je više ne može mijenjati).')
+    return redirect(back)
+
+
+@require_POST
+def product_review_submit(request, slug):
+    from .models import ProductReview
+
+    wants_json = request.headers.get('x-requested-with') == 'XMLHttpRequest'
+    product = Product.objects.filter(aktivan=True, slug=slug).first()
+    if product is None:
+        if wants_json:
+            return JsonResponse({'ok': False, 'message': 'Artikal više nije dostupan.'}, status=404)
+        raise Http404
+    back = f"{product.get_absolute_url()}#recenzije"
+    if not request.user.is_authenticated:
+        if wants_json:
+            return JsonResponse({'ok': False, 'message': 'Prijavite se da biste ocijenili artikal.'}, status=403)
+        messages.info(request, 'Prijavite se da biste ocijenili artikal.')
+        return redirect(f"{reverse('login')}?{urlencode({'next': back})}")
+    try:
+        ocjena = int(request.POST.get('ocjena', ''))
+    except ValueError:
+        ocjena = 0
+    if ocjena < 1 or ocjena > 5:
+        if wants_json:
+            return JsonResponse({'ok': False, 'message': 'Odaberite ocjenu od 1 do 5 zvjezdica.'}, status=400)
+        messages.error(request, 'Odaberite ocjenu od 1 do 5 zvjezdica.')
+        return redirect(back)
+    from .moj_klub import customer_bought_product
+    if not customer_bought_product(request.user, product):
+        text = 'Recenziju možete ostaviti samo za artikle koje ste kupili (Moj Klub → Moje recenzije).'
+        if wants_json:
+            return JsonResponse({'ok': False, 'message': text}, status=403)
+        messages.error(request, text)
+        return redirect(back)
+    if ProductReview.objects.filter(product=product, user=request.user, zakljucana=True).exists():
+        text = 'Ovu recenziju je uredio administrator i više se ne može mijenjati.'
+        if wants_json:
+            return JsonResponse({'ok': False, 'message': text}, status=403)
+        messages.error(request, text)
+        return redirect(back)
+    defaults = {'ocjena': ocjena, 'prikazano_ime': _review_display_name(request.user)}
+    if 'komentar' in request.POST:  # ocjena iz Moj Klub popupa ne briše postojeći komentar
+        defaults['komentar'] = (request.POST.get('komentar') or '').strip()[:1000]
+    review, created = ProductReview.objects.update_or_create(product=product, user=request.user, defaults=defaults)
+    from .moj_klub import sync_review_bonus
+    stars = sync_review_bonus(review)
+    text = 'Hvala na recenziji!' if created else 'Vaša recenzija je izmijenjena.'
+    if stars:
+        text += f' U Moj Klub ste dobili {stars} ★.' if created else f' Za ovu recenziju imate {stars} ★ u Moj Klubu.'
+    if wants_json:
+        return JsonResponse({'ok': True, 'ocjena': review.ocjena, 'created': created, 'stars': stars, 'message': text})
+    messages.success(request, text)
+    return redirect(back)
+
+
 def product_detail(request, slug):
     # Edit mode ON → superuser vidi i neaktivne.
     # Kupci: aktivni artikli i kad nisu na stanju (stranica ostaje, bez korpe).
@@ -3383,6 +3532,7 @@ def product_detail(request, slug):
         'product_available': product_available,
         'related_products': related_products,
         'similar_name_products': similar_name_products,
+        **_product_reviews_context(request, product),
         'povezani_podnaslov': site_settings.format_povezani_podnaslov(kategorija_naziv),
         'lcp_image_url': lcp_image_url,
         'product_image_width': product_image_width,
@@ -5750,6 +5900,7 @@ def account(request):
     club = club_status(loyalty_card)
     club_settings_row = MojKlubPostavke.load()
     free_shipping_from = SiteSettings.load().besplatna_dostava_od
+    review_items = _account_review_items(request.user)
     context = {
         **_base_context(),
         'profile_form': profile_form,
@@ -5761,6 +5912,8 @@ def account(request):
         'club_settings': club_settings_row,
         'free_shipping_from': free_shipping_from,
         'club_ui': club_account_ui(club, settings_row=club_settings_row, free_shipping_from=free_shipping_from),
+        'review_items': review_items,
+        'review_done': sum(1 for item in review_items if item['ocjena']),
         'cardholder_name': cardholder_name,
         'welcome_name': welcome_name,
         'account_stock_notices': request.user.stock_notifies.filter(notified_at__isnull=True).select_related('product'),
@@ -8855,6 +9008,30 @@ def staff_post_product_olx(request, slug):
     return redirect('product_detail', slug=slug)
 
 
+def _review_history_overview(limit=200):
+    """Moj Klub admin: sve recenzije — prvo one ispod 5 ★ (za intervenciju), pa najnovije."""
+    from django.db.models import Avg, Count, Q
+    from .models import LoyaltyCard, ProductReview
+
+    # Najniže ocjene prve (1 ★ → 4 ★), pa 5 ★; unutar iste ocjene najnovije.
+    qs = ProductReview.objects.select_related('product', 'user').order_by('ocjena', '-kreirana', '-pk')
+    stats = ProductReview.objects.aggregate(
+        total=Count('pk'), low=Count('pk', filter=Q(ocjena__lt=5)),
+        hidden=Count('pk', filter=Q(vidljiva=False)), avg=Avg('ocjena', filter=Q(vidljiva=True)),
+    )
+    rows = list(qs[:limit])
+    cards = dict(LoyaltyCard.objects.filter(user_id__in={r.user_id for r in rows}).values_list('user_id', 'kod'))
+    for row in rows:
+        row.card_kod = cards.get(row.user_id)
+    return {
+        'reviews': rows,
+        'reviews_total': stats['total'] or 0,
+        'reviews_low': stats['low'] or 0,
+        'reviews_hidden': stats['hidden'] or 0,
+        'reviews_avg': round(float(stats['avg'] or 0), 1),
+    }
+
+
 @login_required(login_url='login')
 @user_passes_test(_staff_required)
 def staff_loyalty_system(request):
@@ -9514,6 +9691,7 @@ def staff_loyalty_system(request):
         from .moj_klub import club_overview
         club_overview_data = club_overview()
         club_overview_data['log'] = list(MojKlubDnevnik.objects.all()[:6])
+        club_overview_data.update(_review_history_overview())
     ledger_query = (request.GET.get('kartica') or '').strip()[:40]
     desk_ledger = {}
     if desk_tab == 'kupovine':

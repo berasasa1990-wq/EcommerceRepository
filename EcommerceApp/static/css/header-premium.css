@@ -575,3 +575,105 @@ html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-bottom 
     background: rgba(26, 20, 8, .08) !important; border-top: 1px solid rgba(26, 20, 8, .25) !important;
 }
 html:root body.shared-site-header:not(#_):not(#__) footer.footer .footer-bottom :is(p, span, a, strong, .footer-version) { color: #1a1410 !important; -webkit-text-fill-color: #1a1410 !important; }
+
+/* =====================================================================
+   Stranica artikla: red recenzije · šifra · opis + sekcija „Recenzije“ (premium, bijela)
+   ===================================================================== */
+.pd-stars { position: relative; display: inline-block; line-height: 1; font-size: 15px; letter-spacing: 1px; white-space: nowrap; }
+.pd-stars__base { color: #e9dfc4; }
+.pd-stars__fill {
+    position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); overflow: hidden;
+    background: linear-gradient(180deg, #f7e7a1, #d4af37 55%, #b8901f); -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+}
+.pd-stars--lg { font-size: 22px; letter-spacing: 2px; }
+
+html:root body.shared-site-header:not(#_):not(#__) .pd-reference-overview { margin-top: 16px; }
+html:root body.shared-site-header:not(#_):not(#__) .pd-meta-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+html:root body.shared-site-header:not(#_):not(#__) .pd-meta-row > :is(.pd-rating, .pd-meta-item) {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 12px; box-sizing: border-box;
+    border: 1px solid #eadfc2; border-radius: 999px; background: linear-gradient(180deg, #fff, #fffaf0);
+    color: #1a1410 !important; text-decoration: none !important; font-size: 13px; line-height: 1;
+}
+html:root body.shared-site-header:not(#_):not(#__) .pd-meta-row > .pd-rating b { color: #111; font-weight: 800; }
+html:root body.shared-site-header:not(#_):not(#__) .pd-meta-row :is(small) { color: #8f8572; font-size: 12px; }
+html:root body.shared-site-header:not(#_):not(#__) .pd-meta-row .pd-meta-item b { color: #111; font-weight: 800; letter-spacing: .02em; }
+html:root body.shared-site-header:not(#_):not(#__) .pd-meta-row a.pd-reference-description-link {
+    max-width: none !important; width: auto !important; justify-content: center !important; font-weight: 700; color: #8a6a12 !important;
+}
+html:root body.shared-site-header:not(#_):not(#__) .pd-meta-row a.pd-reference-description-link span { color: #8a6a12 !important; }
+html:root body.shared-site-header:not(#_):not(#__) .pd-meta-row > a:is(:hover, :focus-visible) { border-color: #d4af37; box-shadow: 0 0 0 3px rgba(212, 175, 55, .16); }
+
+/* Sekcija Recenzije */
+html:root body.shared-site-header:not(#_):not(#__) .pd-reviews {
+    position: relative; margin: 32px 0 8px; padding: 22px; scroll-margin-top: 160px;
+    background: linear-gradient(180deg, #fff, #fffcf4); border: 1px solid #eadfc2; border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(138, 106, 18, .08);
+}
+html:root body.shared-site-header:not(#_):not(#__) .pd-reviews::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 15px 15px 0 0;
+    background: linear-gradient(90deg, #8a6a12, #d4af37, #f7e7a1, #d4af37, #8a6a12);
+}
+html:root body.shared-site-header:not(#_):not(#__) .pd-reviews > h2 {
+    position: relative; margin: 0 0 18px !important; padding-bottom: 12px; color: #111 !important;
+    font-size: 18px !important; font-weight: 800 !important; letter-spacing: .04em; text-transform: uppercase;
+}
+html:root body.shared-site-header:not(#_):not(#__) .pd-reviews > h2::after {
+    content: ""; position: absolute; left: 0; bottom: 0; width: 72px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #b8901f, #f7e7a1, #d4af37);
+}
+.pd-reviews__grid { display: grid; gap: 18px; }
+@media (min-width: 768px) { .pd-reviews__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; } }
+.pd-reviews__summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
+.pd-reviews__score { display: grid; justify-items: center; gap: 6px; min-width: 110px; padding: 14px 12px; border-radius: 14px; background: linear-gradient(160deg, #1a1a1a, #050505); border: 1px solid #d4af37; }
+.pd-reviews__score > b { font-size: 34px; line-height: 1; font-weight: 900; background: linear-gradient(180deg, #f7e7a1, #d4af37); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pd-reviews__score > small { color: #e8e0cc; font-size: 11px; }
+.pd-reviews__score .pd-stars__base { color: #3a3220; }
+.pd-reviews__bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pd-reviews__bars li { display: grid; grid-template-columns: 32px minmax(0, 1fr) 24px; align-items: center; gap: 8px; font-size: 12px; color: #3d3628; }
+.pd-reviews__bars li > span { color: #8a6a12; font-weight: 700; white-space: nowrap; }
+.pd-reviews__bars i { display: block; height: 8px; border-radius: 99px; background: #f1e9d4; overflow: hidden; }
+.pd-reviews__bars em { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b8901f, #d4af37, #f7e7a1); }
+.pd-reviews__bars small { color: #8f8572; text-align: right; }
+.pd-reviews__form { padding: 16px; border: 1px solid #efe6cf; border-radius: 14px; background: #fff; }
+.pd-reviews__form form { display: grid; gap: 10px; }
+.pd-reviews__form-title { display: block; color: #111; font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+.pd-reviews__form p { margin: 0 0 10px; color: #6f6551; font-size: 13px; }
+.pd-reviews__form textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #eadfc2; border-radius: 12px; font: inherit; font-size: 14px; resize: vertical; background: #fffdf7; }
+.pd-reviews__form textarea:focus { outline: 0; border-color: #d4af37; box-shadow: 0 0 0 3px rgba(212, 175, 55, .18); }
+/* Unos ocjene: 1–5 zvjezdica (DOM 5→1, prikaz 1→5) */
+.pd-star-input { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; margin: 0; padding: 0; border: 0; }
+.pd-star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.pd-star-input label { cursor: pointer; font-size: 30px; line-height: 1; color: #e9dfc4; transition: color .12s ease, transform .12s ease; }
+.pd-star-input label:hover, .pd-star-input label:hover ~ label,
+.pd-star-input input:checked ~ label { color: #d4af37; text-shadow: 0 1px 0 #8a6a12; }
+.pd-star-input label:hover { transform: scale(1.12); }
+.pd-star-input input:focus-visible + label { outline: 2px solid #d4af37; outline-offset: 2px; border-radius: 4px; }
+html:root body.shared-site-header:not(#_):not(#__) .pd-reviews__submit {
+    display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: 40px; padding: 8px 20px;
+    border-radius: 14px; border: 1px solid #d4af37; background: linear-gradient(180deg, #2a2a2a, #0b0b0b) !important;
+    color: #f2d675 !important; font-weight: 700; font-size: 14px; letter-spacing: .02em; text-decoration: none !important; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(247, 231, 161, .25);
+}
+.pd-reviews__list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 10px; }
+.pd-review { padding: 14px 16px; border: 1px solid #efe6cf; border-radius: 12px; background: #fff; }
+.pd-review__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pd-review__head b { color: #111; font-size: 14px; }
+.pd-review__head time { margin-left: auto; color: #8f8572; font-size: 12px; }
+.pd-review p { margin: 8px 0 0; color: #3d3628; font-size: 14px; line-height: 1.6; }
+/* Recenzije: admin uređivanje (samo superuser) */
+.pd-review.is-hidden { opacity: .6; border-style: dashed; }
+.pd-review__tag { padding: 2px 8px; border-radius: 99px; background: #111; color: #f2d675; font-size: 11px; font-weight: 700; }
+.pd-review__admin { margin-top: 10px; border-top: 1px dashed #eadfc2; padding-top: 8px; }
+.pd-review__admin summary { cursor: pointer; color: #8a6a12; font-size: 12px; font-weight: 700; }
+.pd-review__admin form { display: grid; gap: 8px; margin-top: 8px; }
+.pd-review__admin label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #3d3628; }
+.pd-review__admin select, .pd-review__admin textarea { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid #eadfc2; border-radius: 10px; background: #fffdf7; }
+.pd-review__admin textarea { width: 100%; box-sizing: border-box; }
+.pd-review__admin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pd-review__delete { min-height: 40px; padding: 8px 16px; border-radius: 14px; border: 1px solid #c9a3a3; background: #fff; color: #9b2c2c; font-weight: 700; cursor: pointer; }
+html:root body.shared-site-header:not(#_):not(#__) .pd-review__admin button.pd-review__delete {
+    background: #fff !important; background-image: none !important; color: #9b2c2c !important; border: 1px solid #c9a3a3 !important; box-shadow: none !important;
+}
+html:root body.shared-site-header:not(#_):not(#__) .pd-review__admin button.pd-review__delete[data-armed] { background: #9b2c2c !important; color: #fff !important; }

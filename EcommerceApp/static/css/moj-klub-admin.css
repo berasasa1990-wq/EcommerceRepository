@@ -402,3 +402,24 @@ body.mk-admin-page .ld-col > * { margin: 0; min-width: 0; }
     body.mk-admin-page .ld-col > section:not(.ld-profile-entry) { padding: 16px 18px; border: 1px solid var(--bd); border-radius: 14px; background: var(--soft); }
     body.mk-admin-page .ld-col h3 { margin-top: 0; }
 }
+
+/* Recenzije · Istorija */
+.mk-admin .mk-rh-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.mk-admin .mk-rh-stats span { padding: 5px 11px; border: 1px solid var(--bd); border-radius: 99px; background: var(--soft); color: var(--mu); font-size: 12px; }
+.mk-admin .mk-rh-stats b { color: var(--tx); }
+.mk-admin .mk-rh-stats .lo { border-color: var(--er); }
+.mk-admin .mk-rh-stats .lo b { color: var(--er); }
+.mk-admin .mk-rh-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--bd); }
+.mk-admin .mk-rh-row:last-of-type { border-bottom: 0; }
+.mk-admin .mk-rh-score { display: grid; place-items: center; height: 34px; border-radius: 10px; font-weight: 900; color: #111; background: var(--grad); }
+.mk-admin .mk-rh-row.is-low .mk-rh-score { background: #2a0f12; color: var(--er); border: 1px solid var(--er); }
+.mk-admin .mk-rh-row.is-hidden { opacity: .6; }
+.mk-admin .mk-rh-main { min-width: 0; }
+.mk-admin .mk-rh-main a { color: var(--tx); text-decoration: none; }
+.mk-admin .mk-rh-main a:hover { color: var(--yl); }
+.mk-admin .mk-rh-main p { margin: 3px 0; font-size: 13px; color: var(--mu); overflow-wrap: anywhere; }
+.mk-admin .mk-rh-main small { font-size: 11px; }
+.mk-admin .mk-rh-main .tag { color: var(--yl); font-weight: 700; }
+.mk-admin .mk-rh-act { padding: 7px 12px; border-radius: 10px; border: 1px solid var(--yl); color: var(--yl); font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.mk-admin .mk-rh-row.is-low .mk-rh-act { background: var(--grad); color: #111; }
+@media (max-width: 560px) { .mk-admin .mk-rh-row { grid-template-columns: 44px minmax(0, 1fr); } .mk-admin .mk-rh-act { grid-column: 2; justify-self: start; } }

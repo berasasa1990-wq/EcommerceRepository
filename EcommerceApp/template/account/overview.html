@@ -181,6 +181,12 @@
         </div>
     </details>
 
+    {# —— Moje recenzije —— #}
+    <button class="acc mk-rev-open" type="button" data-club-open="mk-my-reviews">
+        <span><b>Moje recenzije <span class="mk-rev-open-stars" aria-hidden="true">★★★★★</span> <span class="mk-rev-open-pill">Ocijeni sa 5 ★ i osvoji 5 ★</span></b><small>{% if review_items %}Ocijenjeno {{ review_done }} od {{ review_items|length }} artikala{% else %}Ocijenite artikle koje ste naručili{% endif %}</small></span>
+        <i aria-hidden="true">›</i>
+    </button>
+
     {# —— Vaše pogodnosti —— #}
     <details class="acc" name="mk-acc">
         <summary><div><b>Vaše pogodnosti</b><small>{{ club_ui.perks_label }}</small></div><i></i></summary>
@@ -238,7 +244,14 @@
         <summary><div><b>Istorija zvjezdica</b><small>{{ club_ui.last_label }}</small></div><i></i></summary>
         <div class="ab"><div class="card">
             {% for entry in club.history %}
-            <div class="li"><div><b>{{ entry.label }}{% if entry.amount is not None %} · {{ entry.amount|floatformat:"-2" }} KM{% endif %}</b><small>{{ entry.date|date:"d.m.Y." }}{% if entry.amount is not None %} · +{{ entry.amount|floatformat:"-2" }} nivo bodova{% elif entry.stars < 0 %} · nivo ostaje isti{% endif %}</small></div><span class="pts{% if entry.stars < 0 %} neg{% endif %}">{% if entry.stars > 0 %}+{% elif entry.stars < 0 %}−{% endif %}{% if entry.stars < 0 %}{{ entry.stars|floatformat:"-2"|slice:"1:" }}{% else %}{{ entry.stars|floatformat:"-2" }}{% endif %} ★</span></div>
+            <div class="li sh-row sh-{{ entry.kind }}">
+                <div>
+                    <span class="sh-kind">{{ entry.kind_label }}</span>
+                    <b>{{ entry.label }}{% if entry.amount is not None %} · {{ entry.amount|floatformat:"-2" }} KM{% endif %}</b>
+                    <small>{{ entry.date|date:"d.m.Y. H:i" }}{% if entry.amount is not None %} · +{{ entry.amount|floatformat:"-2" }} nivo bodova{% elif entry.points %} · {% if entry.points > 0 %}+{% endif %}{{ entry.points|floatformat:"-2" }} nivo bodova{% elif entry.stars < 0 %} · nivo ostaje isti{% endif %} · Stanje: {{ entry.balance|floatformat:"-2" }} ★</small>
+                </div>
+                <span class="pts{% if entry.stars < 0 %} neg{% endif %}">{% if entry.stars > 0 %}+{% elif entry.stars < 0 %}−{% endif %}{% if entry.stars < 0 %}{{ entry.stars|floatformat:"-2"|slice:"1:" }}{% else %}{{ entry.stars|floatformat:"-2" }}{% endif %} ★</span>
+            </div>
             {% empty %}
             <div class="li"><div><small>Još nema promjena stanja zvjezdica.</small></div></div>
             {% endfor %}
@@ -270,6 +283,42 @@
         <a class="li out" href="{% url 'logout' %}" data-confirm-logout><div><b>Odjavi se</b></div><span class="chev">›</span></a>
     </div>
 
+    <dialog class="sh mk-rev" id="mk-my-reviews" aria-labelledby="mk-rev-title" data-review-dialog>
+        <div class="mk-rev-h">
+            <b class="sh-t" id="mk-rev-title"><span class="zv">★</span> Moje recenzije</b>
+            <form method="dialog"><button class="mk-rev-x" aria-label="Zatvori">×</button></form>
+        </div>
+        <p class="sh-m">Ocijenite artikle koje ste naručili — za ocjenu 5 ★ dobijate 5 ★ u Moj Klubu.</p>
+        {% csrf_token %}
+        {% if review_items %}
+        <div class="mk-rev-tabs" role="tablist" aria-label="Filter artikala">
+            <button type="button" role="tab" aria-selected="true" data-review-tab="todo">Neocijenjeni <span data-review-count="todo"></span></button>
+            <button type="button" role="tab" aria-selected="false" data-review-tab="done">Ocijenjeni <span data-review-count="done">{{ review_done }}</span></button>
+        </div>
+        <p class="mk-rev-empty" data-review-empty="todo" hidden>Sve ste ocijenili — hvala! ★</p>
+        <p class="mk-rev-empty" data-review-empty="done" hidden>Još niste ocijenili nijedan artikal.</p>
+        <ul class="mk-rev-list">
+            {% for item in review_items %}
+            <li class="mk-rev-item{% if item.ocjena %} is-done{% endif %}" data-review-item data-url="{% url 'product_review_submit' item.product.slug %}" data-rating="{{ item.ocjena }}">
+                <a class="mk-rev-img" href="{{ item.product.get_absolute_url }}">{% if item.product.prikazna_slika %}<img src="{{ item.product.prikazna_slika.url }}" alt="" width="56" height="56" loading="lazy" decoding="async">{% endif %}</a>
+                <div class="mk-rev-body">
+                    <a class="mk-rev-name" href="{{ item.product.get_absolute_url }}">{{ item.product.naziv }}</a>
+                    <div class="mk-rev-row">
+                        <div class="mk-rev-stars" role="radiogroup" aria-label="Ocjena za {{ item.product.naziv }}">
+                            {% for n in "12345" %}<button type="button" role="radio" data-star="{{ n }}" aria-label="{{ n }} od 5" aria-checked="{% if item.ocjena|stringformat:'s' == n %}true{% else %}false{% endif %}">★</button>{% endfor %}
+                        </div>
+                        <button type="button" class="mk-rev-send" data-review-send{% if not item.ocjena %} disabled{% endif %}>{% if item.ocjena %}Izmijeni{% else %}Ostavi recenziju{% endif %}</button>
+                    </div>
+                    <small class="mk-rev-msg" data-review-msg role="status" aria-live="polite">{% if item.ocjena %}Vaša ocjena: {{ item.ocjena }} ★{% endif %}</small>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mk-rev-empty">Još nemate naručenih artikala za ocjenu.</p>
+        {% endif %}
+    </dialog>
+
     {% if loyalty.kartica.kod %}
     <dialog class="sh bc" id="club-account-barcode" aria-labelledby="mk-barcode-title">
         <div class="bch"><span id="mk-barcode-title"><span class="zv">★</span> MOJ KLUB</span><span class="bt">{% if club.plus %}PLUS{% else %}START{% endif %}</span></div>
@@ -284,6 +333,83 @@
     </dialog>
     {% endif %}
 </section>
+<script>
+(function () {
+    /* Moje recenzije: zvjezdice 1–5 (obojene do odabrane) + „Ostavi recenziju” bez napuštanja stranice. */
+    var dialog = document.querySelector('[data-review-dialog]');
+    if (!dialog) return;
+    setTimeout(applyTab, 0);
+    // Link sa stranice artikla (?recenzije=1) odmah otvara „Moje recenzije”.
+    if (new URLSearchParams(location.search).get('recenzije') === '1' && dialog.showModal) {
+        setTimeout(function () { try { dialog.showModal(); } catch (e) {} }, 150);
+    }
+    var csrf = dialog.querySelector('input[name="csrfmiddlewaretoken"]');
+    var activeTab = 'todo';
+    function applyTab() {
+        var counts = { todo: 0, done: 0 };
+        dialog.querySelectorAll('[data-review-item]').forEach(function (item) {
+            var group = item.classList.contains('is-done') ? 'done' : 'todo';
+            counts[group] += 1;
+            item.hidden = group !== activeTab;
+        });
+        dialog.querySelectorAll('[data-review-count]').forEach(function (el) { el.textContent = counts[el.dataset.reviewCount]; });
+        dialog.querySelectorAll('[data-review-tab]').forEach(function (tab) { tab.setAttribute('aria-selected', String(tab.dataset.reviewTab === activeTab)); });
+        dialog.querySelectorAll('[data-review-empty]').forEach(function (el) { el.hidden = el.dataset.reviewEmpty !== activeTab || counts[activeTab] > 0; });
+    }
+    dialog.addEventListener('click', function (e) {
+        var tab = e.target.closest('[data-review-tab]');
+        if (!tab) return;
+        activeTab = tab.dataset.reviewTab;
+        applyTab();
+    });
+    function paint(item, value) {
+        item.querySelectorAll('[data-star]').forEach(function (star) {
+            var n = Number(star.dataset.star);
+            star.classList.toggle('on', n <= value);
+            star.setAttribute('aria-checked', String(n === value));
+        });
+    }
+    dialog.querySelectorAll('[data-review-item]').forEach(function (item) {
+        paint(item, Number(item.dataset.rating || 0));
+        item.addEventListener('mouseover', function (e) { var s = e.target.closest('[data-star]'); if (s) paint(item, Number(s.dataset.star)); });
+        item.addEventListener('mouseleave', function () { paint(item, Number(item.dataset.pick || item.dataset.rating || 0)); });
+        item.addEventListener('click', function (e) {
+            var star = e.target.closest('[data-star]');
+            var send = item.querySelector('[data-review-send]');
+            var msg = item.querySelector('[data-review-msg]');
+            if (star) {
+                item.dataset.pick = star.dataset.star;
+                paint(item, Number(star.dataset.star));
+                send.disabled = false;
+                msg.textContent = '';
+                return;
+            }
+            if (!e.target.closest('[data-review-send]')) return;
+            var value = Number(item.dataset.pick || item.dataset.rating || 0);
+            if (!value) { msg.textContent = 'Odaberite ocjenu od 1 do 5 zvjezdica.'; return; }
+            send.disabled = true;
+            var body = new URLSearchParams({ ocjena: String(value) });
+            fetch(item.dataset.url, {
+                method: 'POST', credentials: 'same-origin', body: body,
+                headers: { 'X-CSRFToken': csrf ? csrf.value : '', 'X-Requested-With': 'XMLHttpRequest' },
+            }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(function (data) {
+                if (data.ok) {
+                    item.dataset.rating = String(data.ocjena); delete item.dataset.pick;
+                    item.classList.add('is-done');
+                    paint(item, data.ocjena);
+                    send.textContent = 'Izmijeni';
+                    msg.textContent = 'Hvala! Vaša ocjena: ' + data.ocjena + ' ★' + (data.stars ? ' · +' + data.stars + ' ★ u Moj Klubu' : '');
+                    setTimeout(applyTab, 1400);  // ocijenjen artikal prelazi u „Ocijenjeni”
+                } else {
+                    msg.textContent = data.message || 'Recenzija nije sačuvana. Pokušajte ponovo.';
+                }
+            }).catch(function () {
+                msg.textContent = 'Nema veze sa serverom. Pokušajte ponovo.';
+            }).finally(function () { send.disabled = false; });
+        });
+    });
+})();
+</script>
 <script>
 (function () {
     /* Jedan otvoren dio u Moj Klubu: otvaranje jednog zatvara ostale (i na starijim browserima). */
