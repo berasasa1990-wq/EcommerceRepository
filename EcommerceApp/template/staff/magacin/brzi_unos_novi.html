@@ -7,6 +7,19 @@
 {% endblock %}
 
 {% block magacin_content %}
+<style>
+  .bu-vrsta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 18px; padding: 0; border: 0; }
+  .bu-vrsta__opt { position: relative; display: grid; gap: 4px; padding: 14px 14px 14px 44px; border: 1px solid rgba(201, 162, 39, .35); border-radius: 12px; cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s; }
+  .bu-vrsta__opt input { position: absolute; left: 16px; top: 17px; width: 18px; height: 18px; margin: 0; accent-color: #d4a72c; }
+  .bu-vrsta__title { font-weight: 800; font-size: 15px; }
+  .bu-vrsta__desc { font-size: 13px; opacity: .8; }
+  /* Tema magacina resetuje border/pozadinu elemenata — oznaka odabira ide preko ::before. */
+  #bu-new-form .bu-vrsta .bu-vrsta__opt::before { content: ""; position: absolute; inset: -1px; border-radius: 12px; border: 2px solid transparent; pointer-events: none; transition: border-color .15s, background-color .15s; }
+  #bu-new-form .bu-vrsta .bu-vrsta__opt:has(input:checked)::before { border-color: #d4a72c; background-color: rgba(212, 167, 44, .12); }
+  #bu-new-form[data-vrsta="varijacije"] [data-only="pojedinacno"],
+  #bu-new-form[data-vrsta="pojedinacno"] [data-only="varijacije"] { display: none; }
+  #bu-new-form textarea { width: 100%; box-sizing: border-box; }
+</style>
 <div class="mg-toolbar"><a class="mg-btn" href="{% url 'staff_magacin_setovi' %}">Artikli u setu — napravi set</a></div>
 
 <div class="bu-wrap">
@@ -15,8 +28,6 @@
     <a class="bu-btn-secondary mg-back" href="{{ scan_url }}">← Nazad</a>
   </div>
   <div class="bu-card">
-    <p class="bu-lead">Za kreiranje artikla obavezni su naziv i cijena.</p>
-
     {% if form_errors %}
     <div class="bu-errors">
       <ul>
@@ -27,38 +38,47 @@
     </div>
     {% endif %}
 
-    <form method="post" id="bu-new-form" autocomplete="off">
+    <form method="post" id="bu-new-form" autocomplete="off" enctype="multipart/form-data" data-vrsta="{{ form_data.vrsta }}">
       {% csrf_token %}
+      <fieldset class="bu-vrsta" aria-label="Vrsta artikla">
+        <label class="bu-vrsta__opt">
+          <input type="radio" name="vrsta" value="pojedinacno"{% if form_data.vrsta != 'varijacije' %} checked{% endif %}>
+          <span class="bu-vrsta__title">Novi artikal pojedinačno</span>
+          <span class="bu-vrsta__desc">Artikal sa svojom cijenom, slikom i zalihom.</span>
+        </label>
+        <label class="bu-vrsta__opt">
+          <input type="radio" name="vrsta" value="varijacije"{% if form_data.vrsta == 'varijacije' %} checked{% endif %}>
+          <span class="bu-vrsta__title">Artikal za varijacije</span>
+          <span class="bu-vrsta__desc">Glavni artikal za prikaz — varijacije dodaješ poslije.</span>
+        </label>
+      </fieldset>
+
       <div class="bu-field bu-field-wide">
         <label for="id_naziv">Naziv</label>
         <input type="text" name="naziv" id="id_naziv" value="{{ form_data.naziv }}" required maxlength="200" autofocus>
       </div>
-      <div class="bu-field">
+      <div class="bu-field" data-only="pojedinacno">
         <label for="id_cijena">Cijena</label>
         <div class="bu-price-wrap">
           <input type="text" name="cijena" id="id_cijena" value="{{ form_data.cijena }}" inputmode="decimal" placeholder="12.90" required autocomplete="off">
           <span class="bu-price-suffix">KM</span>
         </div>
       </div>
-      <div class="bu-field">
-        <label for="id_sifra">Šifra <span class="bu-opt">(opcionalno)</span></label>
-        <input type="text" name="sifra" id="id_sifra" value="{{ form_data.sifra }}" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="bu-field" data-only="pojedinacno">
+        <label for="id_slika">Slika</label>
+        <input type="file" name="slika" id="id_slika" accept="image/*" required>
       </div>
       <div class="bu-field">
-        <label for="id_velicina">Broj/Veličina <span class="bu-opt">(opcionalno)</span></label>
-        <input type="text" name="velicina" id="id_velicina" value="{{ form_data.velicina }}" maxlength="30" placeholder="npr. 43 ili XL" autocomplete="off">
-      </div>
-      <div class="bu-field">
-        <label for="id_brend">Brend <span class="bu-opt">(opcionalno)</span></label>
-        <select name="brend_id" id="id_brend">
-          <option value="">— bez brenda —</option>
+        <label for="id_brend">Brend</label>
+        <select name="brend_id" id="id_brend" required>
+          <option value="">— odaberi brend —</option>
           {% for b in brands %}
           <option value="{{ b.pk }}"{% if form_data.brend_id == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.naziv }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="bu-field bu-field-wide">
-        <label for="id_kategorija_search">Kategorija <span class="bu-opt">(opcionalno)</span></label>
+        <label for="id_kategorija_search">Kategorija</label>
         <div class="bu-cat-search-wrap">
           <input type="search" id="id_kategorija_search" placeholder="Traži kategoriju…" autocomplete="off" spellcheck="false">
           <input type="hidden" name="kategorija_id" id="id_kategorija" value="{{ form_data.kategorija_id }}">
@@ -70,20 +90,59 @@
         </div>
         {{ categories_json|json_script:"bu-categories-data" }}
       </div>
-      <div class="bu-field-wide">
+      <div class="bu-field" data-only="pojedinacno">
+        <label for="id_pakovanje">Pakovanje (komada) <span class="bu-opt">(opcionalno)</span></label>
+        <input type="text" name="pakovanje_komada" id="id_pakovanje" value="{{ form_data.pakovanje_komada }}" inputmode="numeric" placeholder="npr. 10" autocomplete="off">
+      </div>
+      <div class="bu-field" data-only="pojedinacno">
+        <label for="id_sifra">Šifra <span class="bu-opt">(opcionalno)</span></label>
+        <input type="text" name="sifra" id="id_sifra" value="{{ form_data.sifra }}" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="bu-field" data-only="pojedinacno">
+        <label for="id_velicina">Broj/Veličina <span class="bu-opt">(opcionalno)</span></label>
+        <input type="text" name="velicina" id="id_velicina" value="{{ form_data.velicina }}" maxlength="30" placeholder="npr. 43 ili XL" autocomplete="off">
+      </div>
+      <div class="bu-field bu-field-wide" data-only="pojedinacno">
+        <label for="id_opis">Opis <span class="bu-opt">(opcionalno)</span></label>
+        <textarea name="opis" id="id_opis" rows="4">{{ form_data.opis }}</textarea>
+      </div>
+      <div class="bu-field-wide" data-only="varijacije">
         <label class="mg-check-grid" for="id_samo_varijacije">
-          <input type="checkbox" name="samo_varijacije" id="id_samo_varijacije" value="1"{% if form_data.samo_varijacije %} checked{% endif %}>
+          <input type="checkbox" id="id_samo_varijacije" checked disabled>
           Glavni artikal bez vlastite zalihe
         </label>
         <small>Glavni artikal služi za prikaz. U korpu se dodaju samo varijacije.</small>
       </div>
       <div class="bu-actions">
-        <button type="submit" class="bu-btn-primary">Kreiraj artikal</button>
+        <button type="submit" class="bu-btn-primary" data-label-pojedinacno="Kreiraj artikal" data-label-varijacije="Kreiraj i dodaj varijacije">{% if form_data.vrsta == 'varijacije' %}Kreiraj i dodaj varijacije{% else %}Kreiraj artikal{% endif %}</button>
       </div>
     </form>
   </div>
 </div>
 <script>
+(function () {
+  // Prebacivanje vrste: skriva polja druge vrste i gasi im "required".
+  var form = document.getElementById('bu-new-form');
+  if (!form) return;
+  var submit = form.querySelector('.bu-btn-primary');
+  function apply(vrsta) {
+    form.dataset.vrsta = vrsta;
+    form.querySelectorAll('[data-only]').forEach(function (box) {
+      var on = box.getAttribute('data-only') === vrsta;
+      box.querySelectorAll('input, select, textarea').forEach(function (field) {
+        if (field.id === 'id_samo_varijacije') return;
+        if (!('wasRequired' in field.dataset)) field.dataset.wasRequired = field.required ? '1' : '';
+        field.required = on && field.dataset.wasRequired === '1';
+        field.disabled = !on;
+      });
+    });
+    if (submit) submit.textContent = submit.getAttribute('data-label-' + vrsta) || submit.textContent;
+  }
+  form.querySelectorAll('input[name="vrsta"]').forEach(function (radio) {
+    radio.addEventListener('change', function () { if (radio.checked) apply(radio.value); });
+  });
+  apply(form.dataset.vrsta || 'pojedinacno');
+})();
 (function () {
   var search = document.getElementById('id_kategorija_search');
   var hidden = document.getElementById('id_kategorija');

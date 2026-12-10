@@ -3384,7 +3384,7 @@ def _product_club_stars_context(request, product):
         'club_buy_stars_plus': calculate_club_stars(price, points_before=threshold),
         'club_buy_is_plus': points >= threshold,
         'club_buy_member': member,
-        'club_buy_from': len(product.varijacije.all()) > 1,
+        'club_buy_from': product.varijacije_razlicite_cijene,
     }
 
 

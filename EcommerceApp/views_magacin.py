@@ -447,7 +447,8 @@ def magacin_brzi_unos(request):
 @login_required(login_url='login')
 @user_passes_test(warehouse_user_required)
 def magacin_brzi_unos_novi(request):
-    """Novi artikal iz Brzog unosa. Obavezni su samo naziv i cijena."""
+    """Novi artikal: pojedinačni artikal (naziv, cijena, slika, brend, kategorija)
+    ili glavni artikal za varijacije (naziv, kategorija, brend; bez vlastite zalihe)."""
     from .quick_activation import category_choices, create_and_activate_product, parse_price
 
     brands = Brand.objects.order_by('naziv')
@@ -455,50 +456,71 @@ def magacin_brzi_unos_novi(request):
     query = (request.GET.get('q') or request.POST.get('q') or '').strip()
     looks_like_sifra = bool(re.fullmatch(r'[A-Za-z0-9._/-]{2,}', query or ''))
     form_errors = []
+    vrsta = request.POST.get('vrsta') or request.GET.get('vrsta') or 'pojedinacno'
+    if vrsta not in ('pojedinacno', 'varijacije'):
+        vrsta = 'pojedinacno'
     form_data = {
+        'vrsta': vrsta,
         'naziv': '' if looks_like_sifra else query,
         'sifra': query if looks_like_sifra else '',
         'cijena': '',
+        'velicina': '',
+        'pakovanje_komada': '',
+        'opis': '',
         'brend_id': '',
         'kategorija_id': '',
-        'velicina': '',
-        'samo_varijacije': True,
     }
 
     if request.method == 'POST':
-        form_data['naziv'] = (request.POST.get('naziv') or '').strip()
-        form_data['sifra'] = (request.POST.get('sifra') or '').strip()
+        for name in ('naziv', 'sifra', 'cijena', 'pakovanje_komada', 'brend_id', 'kategorija_id'):
+            form_data[name] = (request.POST.get(name) or '').strip()
         form_data['velicina'] = (request.POST.get('velicina') or '').strip()[:30]
-        form_data['cijena'] = (request.POST.get('cijena') or '').strip()
-        form_data['brend_id'] = (request.POST.get('brend_id') or '').strip()
-        form_data['kategorija_id'] = (request.POST.get('kategorija_id') or '').strip()
-        form_data['samo_varijacije'] = request.POST.get('samo_varijacije') == '1'
+        form_data['opis'] = (request.POST.get('opis') or '').strip()
+        za_varijacije = vrsta == 'varijacije'
 
         naziv = form_data['naziv']
         if not naziv:
             form_errors.append('Naziv je obavezan.')
 
-        try:
-            cijena = parse_price(form_data['cijena'])
-        except (InvalidOperation, ValueError):
-            form_errors.append('Unesi ispravnu cijenu (npr. 12.90).')
-            cijena = None
+        cijena = Decimal('0.00')
+        slika = None
+        pakovanje = None
+        if not za_varijacije:
+            try:
+                cijena = parse_price(form_data['cijena'])
+            except (InvalidOperation, ValueError):
+                form_errors.append('Unesi ispravnu cijenu (npr. 12.90).')
+                cijena = None
+            upload = request.FILES.get('slika')
+            if not upload:
+                form_errors.append('Slika je obavezna.')
+            else:
+                try:
+                    slika = ImageField().clean(upload)
+                except ValidationError as exc:
+                    form_errors.append(f'Slika: {exc.messages[0]}')
+            if form_data['pakovanje_komada']:
+                try:
+                    pakovanje = int(form_data['pakovanje_komada'])
+                except ValueError:
+                    pakovanje = 0
+                if pakovanje < 1:
+                    form_errors.append('Pakovanje mora biti cijeli broj komada (1 ili više).')
 
         brend = None
-        if form_data['brend_id']:
-            brend = brands.filter(pk=form_data['brend_id']).first()
+        if not form_data['brend_id']:
+            form_errors.append('Brend je obavezan.')
+        else:
+            brend = brands.filter(pk=form_data['brend_id']).first() if form_data['brend_id'].isdigit() else None
             if brend is None:
                 form_errors.append('Odabrani brend ne postoji.')
 
         kategorija = None
-        if form_data['kategorija_id']:
-            try:
-                kategorija = Category.objects.filter(
-                    pk=int(form_data['kategorija_id']),
-                    aktivan=True,
-                ).first()
-            except (TypeError, ValueError):
-                kategorija = None
+        if not form_data['kategorija_id']:
+            form_errors.append('Kategorija je obavezna.')
+        else:
+            if form_data['kategorija_id'].isdigit():
+                kategorija = Category.objects.filter(pk=int(form_data['kategorija_id']), aktivan=True).first()
             if kategorija is None:
                 form_errors.append('Odabrana kategorija ne postoji.')
 
@@ -507,21 +529,19 @@ def magacin_brzi_unos_novi(request):
                 product = create_and_activate_product(
                     naziv=naziv,
                     cijena=cijena,
-                    sifra=form_data['sifra'],
-                    velicina=form_data['velicina'],
+                    sifra='' if za_varijacije else form_data['sifra'],
+                    velicina='' if za_varijacije else form_data['velicina'],
                     brend=brend,
                     kategorija=kategorija,
-                    samo_varijacije=form_data['samo_varijacije'],
+                    samo_varijacije=za_varijacije,
+                    slika=slika,
+                    opis='' if za_varijacije else form_data['opis'],
+                    pakovanje_komada=pakovanje,
                 )
                 if product.samo_varijacije:
+                    messages.success(request, f'✓ Glavni artikal „{product.naziv}” je kreiran. Dodaj varijacije ispod.')
                     return redirect('staff_magacin_artikal_izmjena', pk=product.pk)
-                extra = []
-                if product.sifra:
-                    extra.append(product.sifra)
-                if brend:
-                    extra.append(brend.naziv)
-                if kategorija:
-                    extra.append(kategorija.naziv)
+                extra = [value for value in (product.sifra, brend.naziv if brend else '', kategorija.naziv if kategorija else '') if value]
                 note = f' ({", ".join(extra)})' if extra else ''
                 product.refresh_from_db(fields=['na_stanju'])
                 if product.na_stanju:
@@ -2428,6 +2448,12 @@ def _save_product_edit(request, product):
         variation.save(update_fields=['slika'])
     if product.samo_varijacije or was_variations_only:
         refresh_catalog_qty(product)
+    if product.samo_varijacije and not product.cijena:
+        # Glavni artikal za varijacije nema svoju cijenu — prikazuje najjeftiniju varijaciju.
+        prices = [variation.prikazna_cijena for variation in product.varijacije.all() if variation.prikazna_cijena]
+        if prices:
+            product.cijena = min(prices)
+            product.save(update_fields=['cijena'])
     if variations_changed:
         from .views import _invalidate_storefront_product_caches
         transaction.on_commit(_invalidate_storefront_product_caches)

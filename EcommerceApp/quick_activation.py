@@ -296,6 +296,9 @@ def create_and_activate_product(
     brend: Brand | None = None,
     kategorija: Category | None = None,
     samo_varijacije: bool = False,
+    slika=None,
+    opis: str = '',
+    pakovanje_komada: int | None = None,
 ) -> Product:
     """Novi artikal za webshop. Obavezni su samo naziv i cijena."""
     from django.utils import timezone
@@ -318,12 +321,16 @@ def create_and_activate_product(
         kategorija=kategorija,
         aktivan=True,
         samo_varijacije=samo_varijacije,
+        opis=opis or '',
+        pakovanje_komada=pakovanje_komada,
         na_stanju=False,
         stanje=0,
         naziv_normalized=naziv.casefold()[:220],
         sifra_normalized=(sifra or '').casefold()[:80],
         magacin_sync_at=timezone.now(),
     )
+    if slika:
+        product.slika = slika
     product.save()
     from .magacin import refresh_catalog_qty
     refresh_catalog_qty(product)

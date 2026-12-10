@@ -3927,6 +3927,12 @@ class Product(models.Model):
         return any(variation.na_akciji for variation in self.varijacije.all())
 
     @property
+    def varijacije_razlicite_cijene(self):
+        """Prefiks „Od” ima smisla samo kad varijacije nemaju istu cijenu."""
+        variations = list(self.varijacije.all())
+        return len({variation.prikazna_cijena for variation in variations}) > 1
+
+    @property
     def katalog_prikazna_cijena(self):
         variations = list(self.varijacije.all())
         if variations:
