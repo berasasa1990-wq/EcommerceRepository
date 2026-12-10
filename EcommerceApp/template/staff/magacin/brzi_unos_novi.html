@@ -15,7 +15,7 @@
     <a class="bu-btn-secondary mg-back" href="{{ scan_url }}">← Nazad</a>
   </div>
   <div class="bu-card">
-    <p class="bu-lead">Obavezni su samo naziv i cijena. Ostalo može ostati prazno — artikal ide odmah na sajt.</p>
+    <p class="bu-lead">Za kreiranje artikla obavezni su naziv i cijena.</p>
 
     {% if form_errors %}
     <div class="bu-errors">
@@ -45,6 +45,10 @@
         <input type="text" name="sifra" id="id_sifra" value="{{ form_data.sifra }}" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
       </div>
       <div class="bu-field">
+        <label for="id_velicina">Broj/Veličina <span class="bu-opt">(opcionalno)</span></label>
+        <input type="text" name="velicina" id="id_velicina" value="{{ form_data.velicina }}" maxlength="30" placeholder="npr. 43 ili XL" autocomplete="off">
+      </div>
+      <div class="bu-field">
         <label for="id_brend">Brend <span class="bu-opt">(opcionalno)</span></label>
         <select name="brend_id" id="id_brend">
           <option value="">— bez brenda —</option>
@@ -66,8 +70,15 @@
         </div>
         {{ categories_json|json_script:"bu-categories-data" }}
       </div>
+      <div class="bu-field-wide">
+        <label class="mg-check-grid" for="id_samo_varijacije">
+          <input type="checkbox" name="samo_varijacije" id="id_samo_varijacije" value="1"{% if form_data.samo_varijacije %} checked{% endif %}>
+          Glavni artikal bez vlastite zalihe
+        </label>
+        <small>Glavni artikal služi za prikaz. U korpu se dodaju samo varijacije.</small>
+      </div>
       <div class="bu-actions">
-        <button type="submit" class="bu-btn-primary">Aktiviraj na sajtu</button>
+        <button type="submit" class="bu-btn-primary">Kreiraj artikal</button>
       </div>
     </form>
   </div>

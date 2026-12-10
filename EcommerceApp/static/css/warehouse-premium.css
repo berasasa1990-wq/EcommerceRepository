@@ -1,0 +1,200 @@
+/* Shared screen theme for the warehouse workspace. */
+@layer warehouse-premium {
+  @media screen {
+    html:has(body.magacin-page) { background: #050505; }
+    html body.magacin-page {
+      --promo-height: 0px;
+      --header-height: 0px;
+      --header-nav-height: 0px;
+      --header-top-height: 0px;
+      --site-chrome-height: 0px;
+      --site-chrome-top: 0px;
+      --mg-bg: #050505 !important;
+      --mg-card: #121212 !important;
+      --mg-line: #4a3f1f !important;
+      --mg-text: #f5f0e3 !important;
+      --mg-muted: #e8e0cc !important;
+      --mg-label: var(--mg-muted) !important;
+      --mg-accent: #d4af37 !important;
+      --mg-accent-hover: #ecd38a !important;
+      --mg-accent-soft: #1b1b1b !important;
+      --mg-accent-line: var(--mg-line) !important;
+      --mg-green: #4cd98a !important;
+      --mg-green-soft: #14271c !important;
+      --mg-green-text: var(--mg-green) !important;
+      --mg-green-num: var(--mg-green) !important;
+      --mg-radius: 12px !important;
+      --ord-metal: var(--mg-bg) !important;
+      --ord-panel: var(--mg-card) !important;
+      --ord-edge: var(--mg-line) !important;
+      --staff-action-gradient: linear-gradient(180deg, #ecd38a, #d4af37) !important;
+      --site-action-gradient: var(--staff-action-gradient) !important;
+      background:
+        radial-gradient(ellipse at 100% 0, rgba(212, 175, 55, .28), transparent 55%),
+        radial-gradient(ellipse at 0 40%, rgba(212, 175, 55, .16), transparent 50%),
+        radial-gradient(ellipse at 100% 85%, rgba(212, 175, 55, .18), transparent 50%),
+        var(--mg-bg) !important;
+      background-attachment: fixed !important;
+      color: var(--mg-text) !important;
+      margin: 0;
+      padding: 0 !important;
+    }
+
+    body.magacin-page :is(main, .mg-app, .mg-main) { background: transparent !important; }
+    body.magacin-page > main {
+      box-sizing: border-box;
+      width: 100% !important;
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    body.magacin-page #mgApp { min-height: 100dvh; }
+    body.magacin-page :is(.mg-app, .mg-modal) { color-scheme: dark; color: var(--mg-text); }
+
+    body.magacin-page :is(.mg-main, .mg-sidebar, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"], .mg-mobile-heading),
+    body.magacin-page :is(.mg-main, .mg-sidebar, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"], .mg-mobile-heading) * {
+      color: var(--mg-text) !important;
+      border-color: var(--mg-line) !important;
+      outline-color: var(--mg-accent) !important;
+      accent-color: var(--mg-accent) !important;
+      box-shadow: none !important;
+      text-shadow: none !important;
+    }
+    /* Neutralise custom page backgrounds while preserving product imagery
+       and colour swatches that describe the merchandise. */
+    body.magacin-page :is(.mg-main, .mg-sidebar, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"]) :where(*):not(:where(
+      img, video, picture, canvas, input[type="color"], [style*="url("],
+      [class*="swatch"], [class*="swatch"] *, [data-color], [data-color] *
+    )) {
+      background-color: transparent !important;
+      background-image: none !important;
+    }
+    body.magacin-page :is(.mg-sidebar, .mg-mobile-heading) { background: var(--mg-card) !important; }
+
+    body.magacin-page :is(.mg-main, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"]) :is(
+      section, article, header, footer, fieldset,
+      [class*="-panel"], [class*="-card"], [class*="-toolbar"],
+      [class*="-head"], [class*="-summary"], [class*="-totals"],
+      [class*="-bulk-bar"], [class*="-mini-stat"], [class*="-table-wrap"]
+    ),
+    body.magacin-page :is(dialog:not(.mobile-categories-dialog, .mobile-search-dialog), .mg-modal-content, .mg-modal-panel, .mg-modal-card, [role="dialog"]) {
+      background: var(--mg-card) !important;
+      background-image: none !important;
+      border-radius: 10px !important;
+    }
+    body.magacin-page :is(.mg-toolbar, .mg-page-head, .mg-bulk-bar, .mg-chrome, .mg-modal-head, .mg-modal-header) {
+      background: var(--mg-accent-soft) !important;
+      background-image: none !important;
+      border-radius: 10px !important;
+    }
+
+    body.magacin-page :is(.mg-main, .mg-sidebar, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"], .mg-mobile-heading) :is(
+      button, [role="button"], a[class*="btn"], input[type="submit"], input[type="button"], input[type="reset"]
+    ) {
+      --site-action-gradient: var(--mg-accent-soft) !important;
+      background: var(--mg-accent-soft) !important;
+      color: var(--mg-text) !important;
+      border: 1px solid var(--mg-accent) !important;
+      border-radius: 10px !important;
+      font-weight: 500 !important;
+      animation: none !important;
+      transition: none !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-sidebar, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"], .mg-mobile-heading) :is(
+      button, [role="button"], a[class*="btn"], input[type="submit"], input[type="button"]
+    ):hover { background: #302817 !important; }
+    body.magacin-page :is(.mg-main, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"]) :is(button:disabled, input:disabled, .is-disabled) {
+      opacity: .5 !important;
+      cursor: not-allowed !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-sidebar, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"], .mg-mobile-heading) :is(a, button, input, select, textarea):focus-visible {
+      outline: 2px solid var(--mg-accent) !important;
+      outline-offset: 2px !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"]) :is(input, select, textarea):not(
+      [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="submit"], [type="button"], [type="reset"]
+    ) {
+      background: var(--mg-card) !important;
+      border-color: var(--mg-line) !important;
+      border-radius: 10px !important;
+    }
+
+    body.magacin-page :is(.mg-main, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"]) table {
+      background: var(--mg-card) !important;
+      border-collapse: collapse !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"]) th {
+      background: var(--mg-accent-soft) !important;
+      background-image: none !important;
+      border-color: var(--mg-line) !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"]) td {
+      background: var(--mg-card) !important;
+      background-image: none !important;
+      border-color: var(--mg-line) !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"]) tbody tr:hover > td {
+      background: var(--mg-accent-soft) !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"]) :is(
+      [class*="pill"], [class*="badge"], [class*="notice"], [class*="alert"],
+      [class*="warning"], [class*="success"], [class*="error"], [class*="-status"],
+      [class*="-tabs"] a, [class*="-tabs"] button
+    ) {
+      background: var(--mg-card) !important;
+      background-image: none !important;
+      border-radius: 10px !important;
+      animation: none !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-sidebar, .mg-modal, dialog:not(.mobile-categories-dialog, .mobile-search-dialog), [role="dialog"]) :is(
+      a.is-active, button.is-active, [aria-selected="true"], .is-selected > td, .is-checked > td
+    ) {
+      background: #302817 !important;
+      border-color: var(--mg-accent) !important;
+      font-weight: 700 !important;
+    }
+    body.magacin-page :is(.mg-brand-lockup, .mg-brand-cube, .mg-mobile-heading > span, .mg-main h1, .mg-main .stock-search label, .mg-main .stock-pagination a) {
+      color: var(--mg-accent-hover) !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-modal, dialog) :is(.mg-muted, .stock-result-codes, .stock-result-codes b) {
+      color: var(--mg-muted) !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-modal, dialog) :is(button[type="submit"], .mg-btn-primary, .stock-result-quantity) {
+      background: var(--staff-action-gradient) !important;
+      border-color: var(--mg-accent) !important;
+      color: #111 !important;
+    }
+    body.magacin-page .stock-result-quantity * { color: #111 !important; }
+    body.magacin-page .stock-search {
+      background: linear-gradient(135deg, #050505, #161616) !important;
+      border-color: var(--mg-accent) !important;
+      box-shadow: 0 4px 26px rgba(212, 175, 55, .25) !important;
+    }
+    body.magacin-page .stock-result { background: var(--mg-card) !important; }
+    body.magacin-page .stock-result-image { background: #fff !important; }
+    body.magacin-page .stock-result-image svg { color: #795b10 !important; }
+    body.magacin-page :is(.mg-main, .mg-modal, dialog) :is(.mg-st-zavrsena, .wms-status-validated) {
+      background: var(--mg-green-soft) !important;
+      color: var(--mg-green-text) !important;
+    }
+    body.magacin-page :is(.mg-main, .mg-modal, dialog) :is(.mg-st-otkazana, [role="alert"]) {
+      color: #ff9ca6 !important;
+    }
+    body.magacin-page :is(.mg-modal-bg, .mg-modal-backdrop, .mg-nav-backdrop),
+    body.magacin-page dialog:not(.mobile-categories-dialog, .mobile-search-dialog)::backdrop { background: rgb(0 0 0 / 68%) !important; }
+  }
+}
+
+@media screen and (max-width: 1100px) {
+    html body.magacin-page:not(.is-pick) #mgApp .mg-main { padding-top: 12px; }
+    body.magacin-page:not(.is-pick) #mgApp .mg-mobile-heading {
+        position: relative;
+        inset: auto;
+        height: auto;
+        margin-bottom: 12px;
+        padding: 8px 12px;
+        border: 1px solid var(--mg-line);
+        border-radius: 12px;
+    }
+    body.magacin-page:not(.is-pick) #mgApp.nav-open .mg-sidebar { z-index: 1010; }
+}

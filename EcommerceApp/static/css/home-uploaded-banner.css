@@ -196,3 +196,16 @@ html body .home-banner-slider__controls[hidden] { display:none!important; }
 }
 
 html body.home-mobile-reference main > .home-banner-slider--bestsellers { order:10; }
+
+@media (min-width: 1025px) {
+    html body.home-mobile-reference > main:has(> :is(.home-uploaded-banner:not(.home-uploaded-banner--bestsellers), .home-banner-slider:not(.home-banner-slider--bestsellers))) {
+        overflow: visible;
+    }
+
+    html body.home-mobile-reference > main > :is(.home-uploaded-banner:not(.home-uploaded-banner--bestsellers), .home-banner-slider:not(.home-banner-slider--bestsellers)) {
+        width: 100vw !important;
+        max-width: none !important;
+        margin-inline: calc(50% - 50vw) !important;
+        border-radius: 0;
+    }
+}

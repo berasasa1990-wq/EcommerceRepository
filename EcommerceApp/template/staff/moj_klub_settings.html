@@ -65,58 +65,28 @@
     </dialog>
 
 {% elif desk_tab == 'dodjela' %}
-    <div class="mk-split">
     <div class="c mk-narrow">
         <h3>Nova dodjela</h3>
-        <form method="post" action="{% url 'staff_moj_klub_settings' %}" data-grant-form data-offer-form>
+        <form method="post" action="{% url 'staff_moj_klub_settings' %}">
             {% csrf_token %}
             <input type="hidden" name="action" value="dodjela">
             <div class="fg">
                 <label>Primaoci
-                    <select name="aud" data-grant-aud>
-                        <option value="all"{% if prefill_vrsta == 'stars' and not prefill_clan %} selected{% endif %}>Svi aktivni članovi</option>
-                        <option value="START">Svi START</option>
-                        <option value="PLUS"{% if prefill_vrsta == 'po' and not prefill_clan %} selected{% endif %}>Svi PLUS</option>
-                        <option value="one"{% if prefill_clan %} selected{% endif %}>Jedan član (broj kartice)</option>
+                    <select name="aud" required>
+                        <option value="START">Samo START članovi</option>
+                        <option value="PLUS">Samo PLUS članovi</option>
                     </select>
                 </label>
-                <label data-grant-card hidden>Broj kartice<input name="kartica" inputmode="numeric" placeholder="npr. 519210" value="{{ prefill_clan }}"></label>
                 <label>Vrsta dodjele
-                    <select name="vrsta" data-grant-type>
-                        <option value="stars"{% if prefill_vrsta == 'stars' %} selected{% endif %}>Zvjezdice</option>
-                        <option value="po"{% if prefill_vrsta == 'po' %} selected{% endif %}>PLUS ponuda: kupon po sniženoj cijeni</option>
-                    </select>
+                    <select name="vrsta"><option value="stars">Zvjezdice</option></select>
                 </label>
-                <label data-for="stars">Dodaj ili oduzmi
-                    <select name="smjer" data-grant-dir>
-                        <option value="dodaj">Dodaj zvjezdice</option>
-                        <option value="oduzmi">Oduzmi zvjezdice (samo jedan član)</option>
-                    </select>
-                </label>
-                <label data-for="stars">Broj zvjezdica<input name="amount" type="number" min="1" value="50"></label>
-                <label data-for="po" hidden>Popust kupona
-                    <select name="postotak">
-                        {% for row in reward_options %}<option value="{{ row.percent }}" data-cost="{{ row.cost }}">{{ row.percent }}% · redovno {{ row.cost }} ★</option>{% endfor %}
-                    </select>
-                </label>
-                <label data-for="po" hidden>Sniženje cijene (%)<input name="snizenje" type="number" min="1" max="99" value="50"></label>
-                <label data-for="po" hidden>Važi do<input name="vrijedi_do" type="date" value="{{ default_until|date:'Y-m-d' }}"></label>
-                <div class="pvp" data-for="po" data-offer-preview hidden></div>
-                <label data-for="stars" style="grid-column:1/-1">Razlog<input name="razlog" maxlength="120" placeholder="npr. promocija, kompenzacija"></label>
+                <label>Broj zvjezdica<input name="amount" type="number" min="1" max="100000" value="50" required></label>
+                <label>Razlog<input name="razlog" maxlength="120" placeholder="npr. promocija"></label>
             </div>
             <div class="bar">
                 <button class="b" type="submit">Dodijeli</button>
             </div>
-            <p class="mu note" data-for="stars">Dodijeljene zvjezdice vide se kupcu u „Istorija zvjezdica“. Nivo bodovi se dodjelom ne mijenjaju.</p>
-            <p class="mu note" data-for="po" hidden>Ponuda se prikazuje samo u sekciji „PLUS ponuda“ za nivo PLUS. Svaki član je može iskoristiti jednom.</p>
         </form>
-    </div>
-    <div class="c">
-        <h3>Nedavne dodjele</h3>
-        {% for entry in recent_grants %}
-        <div class="r"><span>{{ entry.tekst }}</span><span class="mu">{{ entry.kreiran|date:"d.m.Y. H:i" }}</span></div>
-        {% empty %}<div class="mu">Nema zapisa.</div>{% endfor %}
-    </div>
     </div>
 
 {% elif desk_tab == 'ponude' %}
@@ -169,7 +139,7 @@
                     <button class="g" type="submit" name="action" value="ponuda_upali">Uključi</button>
                     {% endif %}
                 </form>
-                {% if not offer.kupljeno %}
+                {% if not offer.je_artikal or not offer.kupljeno %}
                 <form method="post" action="{% url 'staff_moj_klub_settings' %}" data-confirm-delete>
                     {% csrf_token %}
                     <input type="hidden" name="ponuda" value="{{ offer.pk }}">
@@ -269,23 +239,6 @@
         var text = (document.querySelector('[data-csv]') || {}).value || '';
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { copy.textContent = 'CSV kopiran ✓'; }, function () { copy.textContent = 'Kopiranje nije moguće'; });
     });
-    // Dodjela: zvjezdice ili PLUS ponuda; broj kartice samo za jednog člana
-    var aud = document.querySelector('[data-grant-aud]'), card = document.querySelector('[data-grant-card]'),
-        dir = document.querySelector('[data-grant-dir]'), type = document.querySelector('[data-grant-type]');
-    function syncGrant() {
-        if (!aud) return;
-        var po = type.value === 'po';
-        if (!po && dir.value === 'oduzmi') aud.value = 'one';
-        if (po && aud.value === 'START') aud.value = 'PLUS';
-        aud.querySelector('[value=START]').disabled = po;
-        aud.querySelector('[value=all]').disabled = po;
-        if (po && aud.value === 'all') aud.value = 'PLUS';
-        card.hidden = aud.value !== 'one';
-        card.querySelector('input').required = aud.value === 'one';
-        document.querySelectorAll('[data-grant-form] [data-for]').forEach(function (el) { el.hidden = el.dataset.for !== (po ? 'po' : 'stars'); });
-        document.querySelector('[data-grant-form] [name=amount]').required = !po;
-    }
-    if (aud) { [aud, dir, type].forEach(function (el) { el.addEventListener('change', syncGrant); }); syncGrant(); }
     // Postavke: dodavanje i uklanjanje kupona
     var rows = document.querySelector('[data-reward-rows]'), tpl = document.querySelector('[data-reward-template]');
     document.addEventListener('click', function (event) {

@@ -1675,6 +1675,23 @@ class MagacinViewTests(TestCase):
         self.assertIsNone(novi.brend_id)
         self.assertIsNone(novi.kategorija_id)
 
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_new_article_defaults_to_variations_only(self):
+        self.client.force_login(self.user)
+        url = reverse('staff_magacin_brzi_unos_novi')
+        form = self.client.get(url)
+        self.assertContains(form, 'name="samo_varijacije" id="id_samo_varijacije" value="1" checked')
+        saved = self.client.post(url, {'naziv': 'Glavni artikal', 'cijena': '10.00', 'samo_varijacije': '1'})
+        product = Product.objects.get(naziv='Glavni artikal')
+        self.assertRedirects(saved, reverse('staff_magacin_artikal_izmjena', args=[product.pk]), fetch_redirect_response=False)
+        self.assertTrue(product.samo_varijacije)
+        self.assertTrue(product.aktivan)
+        self.assertFalse(product.na_stanju)
+        self.assertFalse(WarehouseStock.objects.filter(product=product).exists())
+
     def test_product_edit_updates_fields(self):
         self.client.force_login(self.user)
         page = self.client.get(reverse('staff_magacin_artikal_izmjena', args=[self.product.pk]))
@@ -1700,6 +1717,150 @@ class MagacinViewTests(TestCase):
         self.assertEqual(str(self.product.cijena), '19.50')
         meta = self.product.magacin_meta
         self.assertEqual(meta.min_zaliha, 2)
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_product_edit_creates_multiple_variations_and_attaches_images_to_the_right_rows(self):
+        from io import BytesIO
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        self.client.force_login(self.user)
+        existing = ProductVariation.objects.create(artikal=self.product, naziv='Postojeća')
+        url = reverse('staff_magacin_artikal_izmjena', args=[self.product.pk])
+        page = self.client.get(url)
+        self.assertContains(page, 'Dodaj varijaciju')
+        self.assertContains(page, f'data-lookup="{reverse("staff_magacin_artikli_lookup")}"')
+        self.assertContains(page, 'name="var_slika_0"')
+        self.assertContains(page, 'name="var_slika_1"')
+
+        data = {
+            'naziv': self.product.naziv, 'sifra': self.product.sifra, 'cijena': '10.00', 'aktivan': '1',
+            'variation_id': [str(existing.pk), '', ''],
+            'var_naziv': ['Postojeća', 'Bez slike', 'Nova sa slikom'],
+        }
+        buffer = BytesIO()
+        Image.new('RGB', (24, 24), 'red').save(buffer, format='PNG')
+        image = buffer.getvalue()
+        with TemporaryDirectory() as media_root, self.settings(MEDIA_ROOT=media_root):
+            invalid = self.client.post(url, {
+                **data, 'var_slika_2': SimpleUploadedFile('losa.png', b'not an image', content_type='image/png'),
+            })
+            self.assertContains(invalid, 'Slika varijacije „Nova sa slikom“')
+            self.assertEqual(self.product.varijacije.count(), 1)
+            saved = self.client.post(url, {
+                **data,
+                'var_slika_0': SimpleUploadedFile('postojeca.png', image, content_type='image/png'),
+                'var_slika_2': SimpleUploadedFile('nova.png', image, content_type='image/png'),
+            })
+            self.assertRedirects(saved, reverse('staff_magacin_artikal', args=[self.product.pk]), fetch_redirect_response=False)
+            existing.refresh_from_db()
+            new = self.product.varijacije.get(naziv='Nova sa slikom')
+            self.assertTrue(existing.slika.storage.exists(existing.slika.name))
+            self.assertTrue(new.slika.storage.exists(new.slika.name))
+            self.assertNotEqual(existing.slika.name, new.slika.name)
+            self.assertFalse(self.product.varijacije.get(naziv='Bez slike').slika)
+
+    def test_product_edit_searches_catalog_and_copies_selected_article_details(self):
+        self.client.force_login(self.user)
+        Product.objects.filter(pk=self.unsynced.pk).update(
+            slika='products/web-artikal.webp', akcijska_cijena=Decimal('4.50'), pakovanje_komada=6,
+        )
+        lookup = self.client.get(reverse('staff_magacin_artikli_lookup'), {
+            'q': 'samo web', 'variation_for': self.product.pk,
+        })
+        source = {
+            'id': self.unsynced.pk,
+            'naziv': self.unsynced.naziv,
+            'sifra': self.unsynced.sifra,
+            'cijena': '5.00',
+            'akcijska_cijena': '4.50',
+            'pakovanje_komada': 6,
+            'slika': self.unsynced.slika.storage.url('products/web-artikal.webp'),
+        }
+        self.assertEqual(lookup.json()['results'], [source])
+        url = reverse('staff_magacin_artikal_izmjena', args=[self.product.pk])
+        data = {
+            'naziv': self.product.naziv, 'sifra': self.product.sifra, 'cijena': '10.00',
+            'variation_id': ['', ''],
+            'var_naziv': ['Ručni unos', self.unsynced.naziv],
+            'var_source_id': ['', str(self.unsynced.pk)],
+            'var_sifra': ['', source['sifra']],
+            'var_cijena': ['', source['cijena']],
+            'var_akcijska': ['', source['akcijska_cijena']],
+            'var_pakovanje': ['', source['pakovanje_komada']],
+        }
+        saved = self.client.post(url, data)
+        self.assertRedirects(saved, reverse('staff_magacin_artikal', args=[self.product.pk]), fetch_redirect_response=False)
+        manual = self.product.varijacije.get(naziv='Ručni unos')
+        self.assertFalse(manual.slika)
+        variation = self.product.varijacije.get(naziv=self.unsynced.naziv)
+        self.assertEqual(variation.source_product_id, self.unsynced.pk)
+        self.assertEqual(variation.slika.name, 'products/web-artikal.webp')
+        self.assertEqual(variation.sifra, self.unsynced.sifra)
+        self.assertEqual(variation.cijena, Decimal('5.00'))
+        self.assertEqual(variation.akcijska_cijena, Decimal('4.50'))
+        self.assertEqual(variation.pakovanje_komada, 6)
+
+        Product.objects.filter(pk=self.unsynced.pk).update(cijena=Decimal('7.25'))
+        edited = self.client.post(url, {
+            **data,
+            'variation_id': [str(manual.pk), str(variation.pk)],
+            'var_source_id': ['', ''],
+            'var_cijena': ['', '5.25'],
+        })
+        self.assertRedirects(edited, reverse('staff_magacin_artikal', args=[self.product.pk]), fetch_redirect_response=False)
+        variation.refresh_from_db()
+        self.assertEqual(variation.cijena, Decimal('7.25'))
+
+    def test_product_edit_reuses_source_sku_across_products_without_duplicate_variations(self):
+        self.client.force_login(self.user)
+        existing = ProductVariation.objects.create(
+            artikal=self.zero, source_product=self.unsynced, naziv=self.unsynced.naziv, sifra=self.unsynced.sifra,
+        )
+        url = reverse('staff_magacin_artikal_izmjena', args=[self.product.pk])
+        data = {
+            'naziv': self.product.naziv, 'sifra': self.product.sifra, 'cijena': '10.00',
+            'variation_id': [''],
+            'var_naziv': [self.unsynced.naziv],
+            'var_source_id': [str(self.unsynced.pk)],
+            'var_sifra': [self.unsynced.sifra],
+        }
+        for _ in range(2):
+            saved = self.client.post(url, data)
+            self.assertRedirects(saved, reverse('staff_magacin_artikal', args=[self.product.pk]), fetch_redirect_response=False)
+        variation = self.product.varijacije.get(source_product=self.unsynced)
+        self.assertIsNone(variation.sifra)
+        self.assertEqual(variation.prikazna_sifra, self.unsynced.sifra)
+        existing.refresh_from_db()
+        self.assertEqual(existing.sifra, self.unsynced.sifra)
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_product_edit_deletes_selected_variation_and_preserves_stock(self):
+        self.client.force_login(self.user)
+        variation = ProductVariation.objects.create(artikal=self.product, naziv='Za brisanje')
+        other = ProductVariation.objects.create(artikal=self.zero, naziv='Drugi artikal')
+        location = WarehouseLocation.objects.get(sifra='T-1')
+        apply_movement(product=self.product, variation=variation, location=location, tip='prijem', kolicina=3)
+        url = reverse('staff_magacin_artikal_izmjena', args=[self.product.pk])
+        self.assertContains(self.client.get(url), f'name="obrisi_varijaciju" value="{variation.pk}"')
+        saved = self.client.post(url, {
+            'naziv': self.product.naziv, 'sifra': self.product.sifra, 'cijena': '10.00',
+            'variation_id': [str(variation.pk)], 'var_naziv': [''],
+            'obrisi_varijaciju': [str(variation.pk), str(other.pk)],
+        })
+        self.assertRedirects(saved, reverse('staff_magacin_artikal', args=[self.product.pk]), fetch_redirect_response=False)
+        self.assertFalse(ProductVariation.objects.filter(pk=variation.pk).exists())
+        self.assertTrue(ProductVariation.objects.filter(pk=other.pk).exists())
+        stock = WarehouseStock.objects.get(product=self.product, location=location)
+        self.assertIsNone(stock.variation_id)
+        self.assertEqual(stock.kolicina, 11)
 
     def test_default_list_hides_zero_stock(self):
         self.client.force_login(self.user)

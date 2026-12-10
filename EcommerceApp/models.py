@@ -3578,6 +3578,11 @@ class Product(models.Model):
         default=False, verbose_name='Proizvedeno u Japanu',
     )
     aktivan = models.BooleanField(default=True)
+    samo_varijacije = models.BooleanField(default=False, verbose_name='Prodaju se samo varijacije')
+    velicina = models.CharField(
+        max_length=30, blank=True, default='', verbose_name='Broj/Veličina',
+        help_text='Prikazuje se ispod slike kad je artikal varijacija drugog artikla.',
+    )
     sakriven_do_stanja = models.BooleanField(
         default=False,
         db_index=True,
@@ -4160,9 +4165,16 @@ class ProductVariation(models.Model):
     artikal = models.ForeignKey(
         Product, on_delete=models.CASCADE, related_name='varijacije',
     )
+    source_product = models.ForeignKey(
+        Product, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
     naziv = models.CharField(max_length=100)
     sifra = models.CharField(
         max_length=SIFRA_MAX_LENGTH, blank=True, null=True, unique=True, verbose_name='Šifra',
+    )
+    velicina = models.CharField(
+        max_length=30, blank=True, default='', verbose_name='Broj/Veličina',
+        help_text='Prikazuje se ispod slike varijacije. Prazno = veličina izvornog artikla.',
     )
     slika = models.ImageField(upload_to='products/variations/', blank=True, null=True)
     cijena = models.DecimalField(
@@ -4210,11 +4222,34 @@ class ProductVariation(models.Model):
         ordering = ['redoslijed', 'id']
 
     @property
+    def price_source(self):
+        if self.source_product_id and self.source_product.obrisan_at is None:
+            return self.source_product
+        return None
+
+    @property
+    def prikazna_sifra(self):
+        if self.sifra:
+            return self.sifra
+        source = self.price_source
+        return source.sifra if source else None
+
+    @property
     def bazna_cijena(self):
+        source = self.price_source
+        if source is not None:
+            return source.cijena
         return self.cijena if self.cijena is not None else self.artikal.cijena
 
     @property
     def price_before_stock_sale(self):
+        source = self.price_source
+        if source is not None:
+            if (_akcija_jos_vazi(source.akcija_do) and source.akcijska_cijena is not None
+                    and source.akcijska_cijena < source.cijena):
+                return source.akcijska_cijena
+            return source.cijena
+
         prices = []
         if self.akcijska_cijena is not None and self.akcijska_cijena < self.bazna_cijena:
             prices.append(self.akcijska_cijena)
@@ -4597,7 +4632,7 @@ class Coupon(models.Model):
     club_stars_cost = models.PositiveIntegerField(default=0, editable=False)
     club_offer = models.ForeignKey(
         'MojKlubPlusPonuda', null=True, blank=True, editable=False,
-        on_delete=models.PROTECT, related_name='kuponi',
+        on_delete=models.SET_NULL, related_name='kuponi',
     )
     club_payment = models.OneToOneField(
         'CardPayment', null=True, blank=True, editable=False,
@@ -7822,3 +7857,18 @@ class ProductReview(models.Model):
 
     def __str__(self):
         return f'{self.product} · {self.ocjena}★'
+
+
+def variation_source_products_qs():
+    """Artikli ubačeni kao varijacija drugog (aktivnog) artikla — na sajtu se ne prikazuju pojedinačno."""
+    return (
+        ProductVariation.objects
+        .filter(source_product__isnull=False, artikal__aktivan=True, artikal__obrisan_at__isnull=True)
+        .exclude(source_product_id=models.F('artikal_id'))
+        .values('source_product_id')
+    )
+
+
+def exclude_variation_sources(qs):
+    """Skini sa sajta artikle koji se prodaju kao varijacija drugog artikla."""
+    return qs.exclude(pk__in=variation_source_products_qs())

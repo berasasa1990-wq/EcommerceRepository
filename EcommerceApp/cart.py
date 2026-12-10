@@ -123,7 +123,7 @@ class Cart:
 
         varijacija_naziv = variation.naziv if variation else ''
         naziv = product.naziv
-        sifra = variation.sifra if variation and variation.sifra else (product.sifra or '')
+        sifra = (variation.prikazna_sifra if variation else None) or product.sifra or ''
         slika = ''
         if variation and variation.slika:
             slika = variation.slika.url
@@ -179,25 +179,35 @@ class Cart:
         self._track_line(key)
         return quantity
 
-    def qty_for_sku(self, product_id, variation_id=None, *, exclude_key=None):
-        vid = variation_id or 0
-        total = 0
+    def _stock_keys(self):
+        from .storefront_stock import stock_item
+
+        variants = ProductVariation.objects.select_related('artikal', 'source_product').in_bulk({
+            item['variation_id'] for item in self.cart.values() if item.get('variation_id')
+        })
+        keys = {}
         for key, item in self.cart.items():
-            if exclude_key and key == exclude_key:
-                continue
-            if item.get('product_id') != product_id:
-                continue
-            if (item.get('variation_id') or 0) != vid:
-                continue
-            total += max(0, int(item.get('quantity') or 0))
-        return total
+            variant = variants.get(item.get('variation_id'))
+            if variant is None:
+                keys[key] = (item['product_id'], item.get('variation_id') or None)
+            else:
+                product, variation = stock_item(variant.artikal, variant)
+                keys[key] = (product.pk, variation.pk if variation else None)
+        return keys
+
+    def _quantity_for_stock_key(self, stock_key, keys, exclude_key=None):
+        return sum(
+            max(0, int(self.cart[key].get('quantity') or 0))
+            for key, identity in keys.items() if key != exclude_key and identity == stock_key
+        )
 
     def remaining_stock(self, product, variation=None, *, exclude_key=None):
-        on_hand = stock_on_hand(product, variation)
-        in_cart = self.qty_for_sku(
-            product.pk,
-            variation.pk if variation else None,
-            exclude_key=exclude_key,
+        from .storefront_stock import sku_quantity, stock_item
+
+        product, variation = stock_item(product, variation)
+        on_hand = sku_quantity(product, variation)
+        in_cart = self._quantity_for_stock_key(
+            (product.pk, variation.pk if variation else None), self._stock_keys(), exclude_key,
         )
         return max(0, on_hand - in_cart)
 
@@ -206,9 +216,11 @@ class Cart:
         if products is None:
             products = Product.objects.in_bulk({item['product_id'] for item in self.cart.values()})
         if variants is None:
-            variants = ProductVariation.objects.in_bulk({item['variation_id'] for item in self.cart.values() if item.get('variation_id')})
-        from .storefront_stock import warehouse_quantities
-        tracked, quantities = warehouse_quantities(products)
+            variants = ProductVariation.objects.select_related('source_product').in_bulk({
+                item['variation_id'] for item in self.cart.values() if item.get('variation_id')
+            })
+        from .storefront_stock import available_quantity, stock_item, warehouse_quantities
+        targets = {}
         result = {}
         for key, item in self.cart.items():
             product = products.get(item['product_id'])
@@ -216,14 +228,11 @@ class Cart:
             variant = variants.get(variant_id) if variant_id else None
             if not product or not product.aktivan or product.sakriven_do_stanja or (variant_id and (not variant or variant.artikal_id != product.pk)):
                 result[key] = 0
-            elif product.is_set:
-                from .product_sets import set_stock_totals
-                result[key] = set_stock_totals(product)['dostupno']
-            elif product.pk in tracked or product.magacin_sync_at:
-                result[key] = quantities.get((product.pk, variant_id or None), 0)
             else:
-                target = variant or product
-                result[key] = max(0, int(target.stanje or 0)) if product.na_stanju and target.na_stanju else 0
+                targets[key] = stock_item(product, variant)
+        tracked, quantities = warehouse_quantities({product.pk for product, _ in targets.values()})
+        for key, (product, variant) in targets.items():
+            result[key] = available_quantity(product, variant, tracked, quantities)
         return result
 
     def clamp_to_stock(self):
@@ -231,6 +240,7 @@ class Cart:
         changed = False
         notices = []
         available = self.availability()
+        stock_keys = self._stock_keys()
         for key in list(self.cart.keys()):
             item = self.cart.get(key)
             if not item:
@@ -238,15 +248,12 @@ class Cart:
             on_hand = available.get(key, 0)
             if on_hand <= 0:
                 continue  # Keep sold-out lines visible until the customer removes them.
-            others = self.qty_for_sku(
-                item['product_id'],
-                item.get('variation_id'),
-                exclude_key=key,
-            )
+            others = self._quantity_for_stock_key(stock_keys[key], stock_keys, key)
             max_qty = max(0, on_hand - others)
             qty = max(0, int(item.get('quantity') or 0))
             if max_qty <= 0:
                 self.remove(key)
+                del stock_keys[key]
                 changed = True
                 notices.append(stock_limit_message(on_hand))
             elif qty > max_qty:
@@ -274,13 +281,7 @@ class Cart:
         if not product:
             self.remove(key)
             return 0
-        on_hand = stock_on_hand(product, variation)
-        others = self.qty_for_sku(
-            product.pk,
-            variation.pk if variation else None,
-            exclude_key=key,
-        )
-        max_qty = max(0, on_hand - others)
+        max_qty = self.remaining_stock(product, variation, exclude_key=key)
         if max_qty <= 0:
             self.remove(key)
             return 0
@@ -383,7 +384,7 @@ class Cart:
     def should_keep_coupon_on_cart_view(self):
         return bool(self.request.session.pop(self.COUPON_KEEP_KEY, False))
 
-    def _refresh_timed_offer_prices(self, products, variants, available):
+    def _refresh_catalog_prices(self, products, variants, available):
         changed = False
         for key, item in self.cart.items():
             product = products.get(item['product_id'])
@@ -394,7 +395,7 @@ class Cart:
                 continue
             stock_sale = product.current_stock_sale_percent(variation, in_stock=available[key] > 0)
             running = bool(stock_sale or product.has_running_home_offer())
-            if not running and not item.get('home_offer_price'):
+            if not running and not item.get('home_offer_price') and not (variation and variation.source_product_id):
                 continue
             sku = variation or product
             if variation is not None:
@@ -418,12 +419,12 @@ class Cart:
 
         products = {p.pk: p for p in Akcija.with_stock_sale_percent(Product.objects.filter(pk__in={
             item['product_id'] for item in self.cart.values()
-        })).prefetch_related('varijacije', Prefetch(
+        })).prefetch_related(Prefetch('varijacije', queryset=ProductVariation.objects.select_related('source_product')), Prefetch(
             'akcija_flash_lines', queryset=AkcijaFlashLine.objects.select_related('akcija').filter(akcija__aktivan=True),
         ))}
         variants = {v.pk: v for p in products.values() for v in p.varijacije.all()}
         available = self.availability(products=products, variants=variants)
-        self._refresh_timed_offer_prices(products, variants, available)
+        self._refresh_catalog_prices(products, variants, available)
         # Compute base total once (using raw prices from cart) for threshold-based discounts.
         base_total = sum(Decimal(it['cijena']) * it['quantity'] for it in self.cart.values())
         korpa_nudjenje_map = build_korpa_nudjenje_map(self)
@@ -603,9 +604,12 @@ class Cart:
         return summary
 
     def get_product_and_variation(self, item):
+        # Stanje se ovdje ne provjerava preko na_stanju polja: varijacija povezana s artiklom
+        # nosi zalihu na tom artiklu. Stvarnu količinu provjeravaju availability(),
+        # remaining_stock() i rezervacija u magacinu.
         try:
             product = Product.objects.get(
-                pk=item['product_id'], aktivan=True, na_stanju=True, sakriven_do_stanja=False,
+                pk=item['product_id'], aktivan=True, sakriven_do_stanja=False,
             )
         except Product.DoesNotExist:
             return None, None
@@ -613,7 +617,7 @@ class Cart:
         if item.get('variation_id'):
             try:
                 variation = ProductVariation.objects.get(
-                    pk=item['variation_id'], artikal=product, na_stanju=True,
+                    pk=item['variation_id'], artikal=product,
                 )
             except ProductVariation.DoesNotExist:
                 return None, None

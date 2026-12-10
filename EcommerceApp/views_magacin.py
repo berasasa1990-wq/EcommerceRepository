@@ -17,10 +17,13 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Sum
+from django.db.models.deletion import ProtectedError
 from django.db.models.functions import TruncDate, TruncMonth, TruncYear
+from django.forms import ImageField
 from django.http import FileResponse, Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -28,6 +31,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from .magacin import (
+    _lookup_product_field_q,
     is_maloprodaja_pick_location,
     _location_for_pick_label,
     MagacinError,
@@ -115,6 +119,7 @@ from .magacin import (
     location_stock_qty,
     set_location_counted_qty,
     validate_order_stock,
+    refresh_catalog_qty,
     search_products,
     search_products_for_lookup,
     lookup_stock_payload,
@@ -456,14 +461,18 @@ def magacin_brzi_unos_novi(request):
         'cijena': '',
         'brend_id': '',
         'kategorija_id': '',
+        'velicina': '',
+        'samo_varijacije': True,
     }
 
     if request.method == 'POST':
         form_data['naziv'] = (request.POST.get('naziv') or '').strip()
         form_data['sifra'] = (request.POST.get('sifra') or '').strip()
+        form_data['velicina'] = (request.POST.get('velicina') or '').strip()[:30]
         form_data['cijena'] = (request.POST.get('cijena') or '').strip()
         form_data['brend_id'] = (request.POST.get('brend_id') or '').strip()
         form_data['kategorija_id'] = (request.POST.get('kategorija_id') or '').strip()
+        form_data['samo_varijacije'] = request.POST.get('samo_varijacije') == '1'
 
         naziv = form_data['naziv']
         if not naziv:
@@ -499,9 +508,13 @@ def magacin_brzi_unos_novi(request):
                     naziv=naziv,
                     cijena=cijena,
                     sifra=form_data['sifra'],
+                    velicina=form_data['velicina'],
                     brend=brend,
                     kategorija=kategorija,
+                    samo_varijacije=form_data['samo_varijacije'],
                 )
+                if product.samo_varijacije:
+                    return redirect('staff_magacin_artikal_izmjena', pk=product.pk)
                 extra = []
                 if product.sifra:
                     extra.append(product.sifra)
@@ -854,6 +867,11 @@ def magacin_artikli(request):
         'page': None,
         'result_count': 0,
         'magacin_notice': request.session.pop('magacin_page_notice', '') or '',
+        'recent_stock_changes': attach_history(
+            physical_movements(WarehouseMovement.objects.all())
+            .select_related('product', 'location', 'to_location', 'variation', 'korisnik', 'order')
+            .order_by('-kreiran', '-id')[:20]
+        ),
     })
 
     if not searched:
@@ -2196,14 +2214,76 @@ def _check_barcode_input(request, product, barcode):
         raise MagacinError(message)
 
 
+def _variation_source_products(product_id):
+    return Product.objects.filter(obrisan_at__isnull=True).exclude(pk=product_id).prefetch_related(
+        'varijacije', 'dodatne_slike',
+    )
+
+
+def _variation_source_image(product):
+    return product.prikazna_slika or next((image.slika for image in product.dodatne_slike.all() if image.slika), None)
+
+
 def _save_product_edit(request, product):
     from .product_identifiers import _sifra_zauzeta
+
+    was_variations_only = product.samo_varijacije
+    var_ids = request.POST.getlist('variation_id')
+    var_nazivi = request.POST.getlist('var_naziv')
+    delete_ids = {
+        value for value in request.POST.getlist('obrisi_varijaciju')
+        if re.fullmatch(r'[1-9][0-9]{0,17}', value)
+    }
+    source_ids = {
+        index: pk for index, pk in enumerate(request.POST.getlist('var_source_id')[:len(var_ids)])
+        if pk and var_ids[index] not in delete_ids
+    }
+    if any(not re.fullmatch(r'[1-9][0-9]{0,17}', pk) for pk in source_ids.values()):
+        raise MagacinError('Odaberite važeći artikal za varijaciju.')
+    if delete_ids or source_ids:
+        lock_ids = {product.pk, *(int(pk) for pk in source_ids.values())}
+        list(Product.objects.select_for_update().filter(pk__in=lock_ids).order_by('pk').values_list('pk', flat=True))
+        product.refresh_from_db()
+    if delete_ids:
+        try:
+            product.varijacije.filter(pk__in=delete_ids).delete()
+        except ProtectedError as exc:
+            raise MagacinError('Varijacija se ne može obrisati jer je povezana s drugim zapisima.') from exc
+        product.refresh_from_db()
+    sources = _variation_source_products(product.pk).in_bulk(source_ids.values()) if source_ids else {}
+    if any(int(pk) not in sources for pk in source_ids.values()):
+        raise MagacinError('Odabrani artikal za varijaciju više nije dostupan.')
+    adds_new = any(
+        not raw_id and index < len(var_nazivi) and var_nazivi[index].strip()
+        for index, raw_id in enumerate(var_ids)
+    )
+    if adds_new and ProductVariation.objects.filter(source_product=product).exclude(artikal=product).exists():
+        raise MagacinError('Ovaj artikal je već varijacija drugog artikla i ne može imati svoje varijacije.')
+    with_own = [source for source in sources.values() if source.varijacije.all()]
+    if with_own:
+        # Lager takvog artikla vodi se po njegovim varijacijama — na sajtu bi varijacija bila bez stanja.
+        raise MagacinError(f'Artikal „{with_own[0].naziv}” već ima svoje varijacije i ne može biti varijacija drugog artikla.')
+    uploaded_variation_images = {}
+    image_field = ImageField()
+    for index, raw_id in enumerate(var_ids):
+        if raw_id in delete_ids:
+            continue
+        upload = request.FILES.get(f'var_slika_{index}')
+        if not upload:
+            continue
+        name = (var_nazivi[index] if index < len(var_nazivi) else '').strip()
+        if not name:
+            raise MagacinError('Unesite naziv varijacije kojoj dodajete sliku.')
+        try:
+            uploaded_variation_images[index] = image_field.clean(upload)
+        except ValidationError as exc:
+            raise MagacinError(f'Slika varijacije „{name}“: {exc.messages[0]}') from exc
 
     naziv = (request.POST.get('naziv') or '').strip()[:200]
     if not naziv:
         raise MagacinError('Naziv je obavezan.')
     sifra = (request.POST.get('sifra') or '').strip()[:SIFRA_MAX_LENGTH] or None
-    if sifra and _sifra_zauzeta(sifra, product_pk=product.pk):
+    if sifra and sifra != product.sifra and _sifra_zauzeta(sifra, product_pk=product.pk):
         raise MagacinError(f'Šifra {sifra} je već zauzeta.')
     barkod = (request.POST.get('barkod') or '').strip()[:BARKOD_MAX_LENGTH]
     cijena = _parse_money(request.POST.get('cijena'))
@@ -2212,11 +2292,17 @@ def _save_product_edit(request, product):
     product.naziv = naziv
     product.sifra = sifra
     product.barkod = barkod
+    product.velicina = (request.POST.get('velicina') or '').strip()[:30]
     product.opis = request.POST.get('opis') or ''
     product.cijena = cijena
-    product.akcijska_cijena = _parse_money(request.POST.get('akcijska_cijena'))
-    product.akcija_postotak = _parse_money(request.POST.get('akcija_postotak'))
-    product.akcija_do = _parse_optional_date(request.POST.get('akcija_do'))
+    posted_akcija = [(request.POST.get(name) or '').strip() for name in ('akcijska_cijena', 'akcija_postotak', 'akcija_do')]
+    shown_from_offer = [(request.POST.get(name) or '').strip() for name in ('ponuda_cijena', 'ponuda_postotak', 'ponuda_do')]
+    # Polja su prikazivala sniženje iz ponude (npr. Sedmična ponuda) i nisu mijenjana —
+    # ne upisuj ga u vlastitu akciju artikla.
+    if not (request.POST.get('akcija_iz_ponude') == '1' and posted_akcija == shown_from_offer):
+        product.akcijska_cijena = _parse_money(posted_akcija[0])
+        product.akcija_postotak = _parse_money(posted_akcija[1])
+        product.akcija_do = _parse_optional_date(posted_akcija[2])
     try:
         pakovanje = (request.POST.get('pakovanje_komada') or '').strip()
         product.pakovanje_komada = int(pakovanje) if pakovanje else None
@@ -2233,6 +2319,8 @@ def _save_product_edit(request, product):
     product.je_hit = request.POST.get('je_hit') == '1'
     product.proizvedeno_u_japanu = request.POST.get('proizvedeno_u_japanu') == '1'
     product.aktivan = request.POST.get('aktivan') == '1'
+    if 'samo_varijacije_postavljeno' in request.POST and not product.is_set:
+        product.samo_varijacije = request.POST.get('samo_varijacije') == '1'
     try:
         product.prioritet_lagera = int(request.POST.get('prioritet_lagera') or 0)
     except (TypeError, ValueError):
@@ -2272,13 +2360,17 @@ def _save_product_edit(request, product):
     for extra in request.FILES.getlist('dodatne_slike'):
         ProductImage.objects.create(product=product, slika=extra)
 
-    var_ids = request.POST.getlist('variation_id')
-    var_nazivi = request.POST.getlist('var_naziv')
     var_sifre = request.POST.getlist('var_sifra')
+    var_velicine = request.POST.getlist('var_velicina')
     var_cijene = request.POST.getlist('var_cijena')
     var_akcijske = request.POST.getlist('var_akcijska')
     var_pakovanja = request.POST.getlist('var_pakovanje')
+    variations_with_upload = []
+    variations_changed = bool(delete_ids)
     for index, raw_id in enumerate(var_ids):
+        if raw_id in delete_ids:
+            continue
+        source = sources.get(int(source_ids[index])) if index in source_ids else None
         naziv_var = (var_nazivi[index] if index < len(var_nazivi) else '').strip()[:100]
         sifra_var = (var_sifre[index] if index < len(var_sifre) else '').strip()[:SIFRA_MAX_LENGTH] or None
         cijena_var = _parse_money(var_cijene[index] if index < len(var_cijene) else '')
@@ -2293,17 +2385,98 @@ def _save_product_edit(request, product):
         else:
             if not naziv_var:
                 continue
-            variation = ProductVariation(artikal=product)
-        if sifra_var and _sifra_zauzeta(sifra_var, product_pk=product.pk, variation_pk=variation.pk):
-            raise MagacinError(f'Šifra varijacije {sifra_var} je već zauzeta.')
+            variation = product.varijacije.filter(source_product=source).first() if source else None
+            if variation and str(variation.pk) in var_ids:
+                continue
+            if variation is None:
+                variation = ProductVariation(artikal=product)
+        linked_source = source or variation.price_source
+        source_code = linked_source if linked_source and sifra_var == linked_source.sifra else None
+        if sifra_var and sifra_var != variation.sifra:
+            if source_code and ProductVariation.objects.filter(
+                sifra=sifra_var, source_product=source_code,
+            ).exclude(pk=variation.pk).exists():
+                # The other reference keeps its unique SKU. This one displays the source SKU.
+                sifra_var = None
+            elif _sifra_zauzeta(
+                sifra_var, product_pk=product.pk, variation_pk=variation.pk,
+                source_product_pk=source_code.pk if source_code else None,
+            ):
+                raise MagacinError(f'Šifra varijacije {sifra_var} je već zauzeta.')
         if not naziv_var:
             raise MagacinError('Naziv varijacije je obavezan.')
         variation.naziv = naziv_var
         variation.sifra = sifra_var
-        variation.cijena = cijena_var
-        variation.akcijska_cijena = akcijska_var
+        variation.velicina = (var_velicine[index] if index < len(var_velicine) else '').strip()[:30]
+        if source is not None:
+            variation.source_product = source
+        price_source = variation.price_source
+        variation.cijena = price_source.cijena if price_source else cijena_var
+        variation.akcijska_cijena = price_source.akcijska_cijena if price_source else akcijska_var
         variation.pakovanje_komada = pak_var
+        if source and index not in uploaded_variation_images:
+            source_image = _variation_source_image(source)
+            if source_image:
+                variation.slika = source_image.name
         variation.save()
+        variations_changed = True
+        if index in uploaded_variation_images:
+            variations_with_upload.append((variation, uploaded_variation_images[index]))
+
+    for variation, uploaded_image in variations_with_upload:
+        variation.slika = uploaded_image
+        variation.save(update_fields=['slika'])
+    if product.samo_varijacije or was_variations_only:
+        refresh_catalog_qty(product)
+    if variations_changed:
+        from .views import _invalidate_storefront_product_caches
+        transaction.on_commit(_invalidate_storefront_product_caches)
+
+
+def _variations_with_stock(product):
+    """Varijacije za izmjenu artikla, s dostupnom količinom (zaliha povezanog artikla ili same varijacije)."""
+    from .storefront_stock import sku_quantity
+
+    variations = list(product.varijacije.select_related('source_product'))
+    for variation in variations:
+        variation.dostupno = sku_quantity(product, variation)
+    return variations
+
+
+def _akcija_prefill(product):
+    """Sniženje koje kupac vidi, a ne dolazi iz polja akcije artikla (npr. Sedmična ponuda).
+
+    Vrijednosti se prikazuju u poljima akcije na izmjeni; pri snimanju se ne upisuju u artikal
+    ako ih korisnik nije mijenjao (vidi _save_product_edit).
+    """
+    from decimal import Decimal
+    from .models import _akcija_jos_vazi
+    from .storefront_stock import storefront_products
+
+    if product.akcijska_cijena is not None and _akcija_jos_vazi(product.akcija_do):
+        return None  # Polja već prikazuju vlastitu akciju artikla.
+    live = storefront_products([product])[0]
+    base, price = live.cijena, live.prikazna_cijena
+    if base is None or price is None or price >= base:
+        return None
+    sources, ends = [], []
+    for line in live.price_offer_lines():
+        akcija = line.akcija
+        if akcija.kompletan_lager or not akcija.flash_still_running():
+            continue
+        sources.append(akcija.naziv or akcija.get_tip_display())
+        if akcija.zavrsava:
+            ends.append(akcija.zavrsava)
+    if live.current_stock_sale_percent():
+        sources.append('Akcija na cijeli lager')
+    percent = ((base - price) * 100 / base).quantize(Decimal('0.01')).normalize()
+    until = timezone.localtime(min(ends)).date() if ends else None
+    return {
+        'cijena': f'{price:.2f}',
+        'postotak': f'{percent:f}',
+        'do': until.strftime('%Y-%m-%d') if until else '',
+        'izvor': ', '.join(sources),
+    }
 
 
 @login_required(login_url='login')
@@ -2313,6 +2486,7 @@ def magacin_artikal_izmjena(request, pk):
         magacin_products_qs().select_related('kategorija', 'brend', 'magacin_meta'),
         pk=pk,
     )
+    edit_error = ''
     if request.method == 'POST':
         try:
             _check_barcode_input(request, product, (request.POST.get('barkod') or '').strip()[:BARKOD_MAX_LENGTH])
@@ -2329,13 +2503,15 @@ def magacin_artikal_izmjena(request, pk):
             messages.error(request, request.duplicate_barcode_message)
             product.refresh_from_db()
         except MagacinError as exc:
-            messages.error(request, str(exc))
+            edit_error = str(exc)
+            product.refresh_from_db()
     meta = getattr(product, 'magacin_meta', None)
     context = _magacin_context(request, section='artikli', page_title=f'Izmjena — {product.naziv}', hide_top_search=True)
     context.update({
         'product': product,
+        'edit_error': edit_error,
         'meta': meta,
-        'variations': list(product.varijacije.all()),
+        'variations': _variations_with_stock(product),
         'tagovi': list(product.tagovi.all()),
         'tag_ids': set(product.tagovi.values_list('pk', flat=True)),
         'kategorije': Category.objects.filter(aktivan=True).order_by('naziv'),
@@ -2344,6 +2520,7 @@ def magacin_artikal_izmjena(request, pk):
         'dobavljaci': WarehouseSupplier.objects.filter(aktivan=True),
         'dodatne_slike': list(product.dodatne_slike.all()),
         'prioriteti': Product.PrioritetLagera.choices,
+        'akcija_prefill': _akcija_prefill(product),
     })
     return render(request, 'staff/magacin/artikal_izmjena.html', context)
 
@@ -2556,6 +2733,7 @@ def magacin_pregled(request):
         'date_from': start.isoformat(),
         'date_to': end.isoformat(),
         'graf': graf,
+        'chart_points': list(zip(chart['labels'], chart['iznos'], chart['orders'])),
         'chart_json': json.dumps(chart, ensure_ascii=False),
         **order_stats,
     })
@@ -3930,6 +4108,32 @@ def magacin_narudzbe_packing(request):
 @user_passes_test(warehouse_user_required)
 def magacin_artikli_lookup(request):
     query = (request.GET.get('q') or '').strip()
+    variation_for = request.GET.get('variation_for')
+    if variation_for is not None:
+        if not re.fullmatch(r'[1-9][0-9]{0,17}', variation_for) or len(query) < 2:
+            return JsonResponse({'results': []})
+        from .storefront_stock import sku_quantity
+        # Artikal koji je već ubačen kao varijacija (bilo kojeg artikla) se ne nudi ponovo.
+        already_used = ProductVariation.objects.filter(source_product__isnull=False).values('source_product_id')
+        products = _variation_source_products(int(variation_for)).filter(
+            _lookup_product_field_q(query[:200]),
+        ).exclude(pk__in=already_used).filter(varijacije__isnull=True).order_by('naziv', 'pk')[:8]
+        results = []
+        for product in products:
+            image = _variation_source_image(product)
+            results.append({
+                'id': product.pk,
+                'naziv': product.naziv,
+                'sifra': product.sifra or '',
+                'cijena': str(product.cijena) if product.cijena is not None else '',
+                'akcijska_cijena': str(product.akcijska_cijena) if product.akcijska_cijena is not None else '',
+                'pakovanje_komada': product.pakovanje_komada,
+                'velicina': product.velicina,
+                'dostupno': sku_quantity(product),
+                'slika': image.url if image else '',
+            })
+        return JsonResponse({'results': results})
+
     include_zero = (request.GET.get('bez_zalihe') or '') == '1'
     try:
         limit = int(request.GET.get('limit') or 30)
@@ -3964,7 +4168,7 @@ def magacin_artikli_lookup(request):
                 {
                     'id': var.pk,
                     'naziv': var.naziv,
-                    'sifra': var.sifra or '',
+                    'sifra': var.prikazna_sifra or '',
                     'cijena': str(var.prikazna_cijena),
                     'regular_price': str(var.bazna_cijena),
                     'vpc_netto': str(net_price(product, var, discounts, divisors)),
@@ -4297,7 +4501,7 @@ def magacin_narudzba_bulk(request):
             var_payload = {
                 'id': variation.pk,
                 'naziv': variation.naziv,
-                'sifra': variation.sifra or '',
+                'sifra': variation.prikazna_sifra or '',
                 'cijena': str(variation.prikazna_cijena),
                 'vpc_netto': str(net_price(product, variation, discounts, divisors)),
                 'na_stanju': available,

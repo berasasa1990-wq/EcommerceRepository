@@ -5,12 +5,102 @@ from django.test import TestCase, RequestFactory, override_settings
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.utils import timezone
 
-from .models import Akcija, AkcijaFlashLine, Product, ProductVariation
+from .models import Akcija, AkcijaFlashLine, Order, Product, ProductVariation, WarehouseLocation, WarehouseStock
 from .views import _akcija_products_qs, _prefetch_product_cards
 from .cart import Cart
 
 
 class FlashCatalogPriceTests(TestCase):
+    def test_old_winter_boot_url_redirects_to_published_product(self):
+        from django.urls import reverse
+
+        old_url = reverse('product_detail', args=['mate-winter-hp-boots-zimska-cizma'])
+        new_slug = 'hp-winter-boot-zimska-cizma'
+        Product.objects.filter(pk=self.product.pk).update(slug=new_slug)
+        new_url = reverse('product_detail', args=[new_slug])
+        self.assertRedirects(self.client.get(old_url), new_url, status_code=301, fetch_redirect_response=False)
+        Product.objects.filter(pk=self.product.pk).update(sakriven_do_stanja=True)
+        self.assertEqual(self.client.get(old_url).status_code, 404)
+
+    def test_variations_only_product_uses_variant_stock_for_sales(self):
+        from .storefront_stock import sku_quantity, storefront_products
+
+        self.product.samo_varijacije = True
+        self.product.save(update_fields=['samo_varijacije'])
+        variant = ProductVariation.objects.create(
+            artikal=self.product, source_product=self.other, naziv='Povezani artikal',
+        )
+        location = WarehouseLocation.objects.create(sifra='ONLY-VARS', naziv='Test lager')
+        WarehouseStock.objects.create(product=self.product, location=location, kolicina=30)
+        WarehouseStock.objects.create(product=self.other, location=location, kolicina=7, rezervisano=2)
+        shown = storefront_products([self.product])[0]
+        self.assertEqual(shown.stanje, 5)
+        self.assertEqual(sku_quantity(self.product), 0)
+        self.assertEqual(sku_quantity(self.product, variant), 5)
+
+    def test_variant_without_stock_shares_source_inventory_through_checkout(self):
+        from contextlib import ExitStack
+        from unittest.mock import patch
+        from django.urls import reverse
+        from .storefront_stock import storefront_products
+
+        variant = ProductVariation.objects.create(
+            artikal=self.product, source_product=self.other, naziv='Povezani artikal',
+        )
+        location = WarehouseLocation.objects.create(sifra='SHARED-STOCK', naziv='Test lager')
+        stock = WarehouseStock.objects.create(product=self.other, location=location, kolicina=7, rezervisano=2)
+        self.assertEqual(storefront_products([self.product])[0].varijacije.all()[0].stanje, 5)
+
+        request = RequestFactory().get('/')
+        SessionMiddleware(lambda r: None).process_request(request)
+        cart = Cart(request)
+        self.assertEqual(cart.add(self.product, variant, quantity=3), 3)
+        self.assertEqual(cart.remaining_stock(self.other), 2)
+        self.assertEqual(cart.add(self.other, quantity=3), 2)
+        self.assertEqual(cart.remaining_stock(self.product, variant), 0)
+        self.assertEqual(set(cart.availability().values()), {5})
+
+        session = self.client.session
+        session['cart'] = cart.cart
+        session.save()
+        with ExitStack() as stack:
+            for name in ('queue_order_emails', 'sync_narudzba', 'track_purchase', 'azuriraj_loyalty_nakon_narudzbe'):
+                stack.enter_context(patch('EcommerceApp.views.' + name))
+            stack.enter_context(patch('EcommerceApp.staff_alerts.notify_purchase'))
+            response = self.client.post(reverse('checkout'), {
+                'ime_prezime': 'Kupac', 'telefon': '061123456', 'email': 'kupac@example.com',
+                'adresa': 'Ulica 1', 'grad': 'Sarajevo', 'postanski_broj': '71000', 'payment_method': 'cod',
+            })
+        self.assertEqual(response.status_code, 302)
+        order = Order.objects.get(izvor=Order.Izvor.WEBSHOP)
+        self.assertEqual(order.stavke.filter(artikal=self.other, varijacija__isnull=True).count(), 2)
+        self.assertEqual(order.stavke.get(kolicina=3).varijacija_naziv, variant.naziv)
+        stock.refresh_from_db()
+        self.assertEqual(stock.rezervisano, 7)
+        self.assertEqual(storefront_products([self.product])[0].varijacije.all()[0].stanje, 0)
+
+    def test_linked_variation_uses_current_article_price_and_its_own_stock(self):
+        from .storefront_stock import storefront_products
+
+        variant = ProductVariation.objects.create(
+            artikal=self.product, source_product=self.other, naziv='Povezani artikal', cijena=60,
+        )
+        location = WarehouseLocation.objects.create(sifra='LINK-STOCK', naziv='Test lager')
+        WarehouseStock.objects.create(product=self.product, variation=variant, location=location, kolicina=8, rezervisano=3)
+        WarehouseStock.objects.create(product=self.other, location=location, kolicina=99)
+        live = storefront_products([self.product])[0].varijacije.all()[0]
+        self.assertEqual(live.prikazna_cijena, Decimal('80'))
+        self.assertEqual(live.stanje, 5)
+
+        request = RequestFactory().get('/')
+        SessionMiddleware(lambda r: None).process_request(request)
+        cart = Cart(request)
+        cart.add(self.product, variant, quantity=2)
+        self.assertEqual(next(iter(cart))['cijena_decimal'], Decimal('80'))
+        Product.objects.filter(pk=self.other.pk).update(cijena=Decimal('90'), akcijska_cijena=Decimal('85'))
+        self.assertEqual(next(iter(cart))['cijena_decimal'], Decimal('85'))
+        self.assertEqual(cart.remaining_stock(self.product, variant), 3)
+
     def test_cached_storefront_offer_is_refreshed(self):
         from .storefront_stock import storefront_products
         cached = _prefetch_product_cards(Product.objects.filter(pk=self.product.pk)).get()
@@ -198,11 +288,64 @@ class FlashCatalogPriceTests(TestCase):
         response = self.client.get(path)
         self.assertContains(response, 'product-sale-badge">−20%')
         self.assertRegex(response.content.decode(), r'class="price-sale card-dwell-now">80[.,]00 KM')
+        html = response.content.decode()
+        self.assertLess(html.index('id="mainAddToCartBtn"'), html.index('class="pd-meta-row"'))
 
-        ProductVariation.objects.create(
-            artikal=self.product, naziv='Veliki', cijena=150, na_stanju=True, stanje=20,
+        main_image = 'products/glavna.webp'
+        Product.objects.filter(pk=self.product.pk).update(slika=main_image, sifra='FLASH-GLAVNI')
+        variant = ProductVariation.objects.create(
+            artikal=self.product, naziv='Veliki', sifra='FLASH-VELIKI', cijena=150, na_stanju=True,
+            stanje=20, slika='products/variations/veliki.webp',
         )
         response = self.client.get(path)
-        self.assertContains(response, 'product-sale-badge">−20%', count=2)
+        self.assertContains(response, 'product-sale-badge">−20%')
+        self.assertContains(response, 'id="detailVariationImages"')
+        self.assertContains(response, 'data-sku="FLASH-VELIKI"')
+        self.assertContains(response, 'products/variations/veliki.webp')
+        self.assertContains(response, f'name="variation_id" value="{variant.pk}"')
+        html = response.content.decode()
+        selection = html.index('id="detailVariationImages"')
+        purchase = html.index('id="detailVariations"')
+        add_to_cart = html.index('id="detailVariationAddToCart"')
+        self.assertLess(selection, purchase)
+        self.assertLess(purchase, add_to_cart)
+        self.assertLess(add_to_cart, html.index('class="pd-meta-row"'))
+        self.assertRegex(html, r'id="detailVariationAddToCart" hidden\s+disabled>')
+        self.assertRegex(html, r'id="mainProductImage"[^>]*data-full-src="[^"]*glavna.webp"')
+        self.assertRegex(response.content.decode(), r'<template data-variation-price>\s*<span class="price-sale">120[.,]00 KM')
+        sold_out = ProductVariation.objects.create(
+            artikal=self.product, naziv='Mali', sifra='FLASH-MALI', cijena=50, na_stanju=False,
+        )
+        ProductVariation.objects.create(
+            artikal=self.product, naziv='Srednji', cijena=75, na_stanju=False, slika=main_image,
+        )
+        primary = ProductVariation.objects.create(
+            artikal=self.product, naziv='Glavna opcija', sifra='FLASH-GLAVNI',
+            cijena=100, na_stanju=True, stanje=20, slika=main_image,
+        )
+        response = self.client.get(path)
+        self.assertContains(response, 'aria-label="Mali — rasprodato"')
+        self.assertContains(response, 'data-sku="FLASH-MALI"')
+        self.assertContains(response, 'data-variation-stock')
+        self.assertNotContains(response, f'name="variation_id" value="{sold_out.pk}"')
+        html = response.content.decode()
+        gallery = html[:html.index('id="detailVariationImages"')]
+        selection = html[html.index('id="detailVariationImages"'):html.index('id="detailVariations"')]
+        self.assertIn(main_image, gallery)
+        self.assertIn('products/variations/veliki.webp', selection)
+        self.assertEqual(selection.count('<img '), 1)
+        self.assertNotIn('pd-variation-image-name', selection)
+        self.assertNotContains(response, f'data-variation-id="{primary.pk}"')
+        self.assertContains(response, f'form="detailVariationForm-{primary.pk}"')
+        location = WarehouseLocation.objects.create(sifra='FLASH-STOCK', naziv='Test lager')
+        WarehouseStock.objects.create(product=self.product, variation=primary, location=location, kolicina=25, rezervisano=2)
+        WarehouseStock.objects.create(product=self.product, variation=variant, location=location, kolicina=9, rezervisano=3)
+        response = self.client.get(path)
+        html = response.content.decode()
+        stock_panel, variation_options = html.split('id="detailVariationImages"', maxsplit=1)
+        stock_panel = stock_panel[stock_panel.index('id="detailProductStock"'):]
+        self.assertIn('class="stock-quantity">23 kom', stock_panel)
+        self.assertIn('class="stock-quantity">6 kom', variation_options)
+        self.assertContains(response, 'name="quantity" value="1" min="1" max="6"')
         Akcija.objects.filter(pk=self.offer.pk).update(aktivan=False)
         self.assertNotContains(self.client.get(path), 'product-sale-badge')

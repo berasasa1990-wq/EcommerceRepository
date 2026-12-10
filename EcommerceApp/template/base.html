@@ -424,6 +424,7 @@
     </style>
 </head>
 <body data-menu-color="{{ site_settings.boja_menija|default:'white' }}"{% if user.is_authenticated and user.email %} data-stock-notify-logged="1"{% endif %} class="shared-site-header {% block body_class %}{% endblock %}{% if staff_edit_mode %} staff-edit-mode-on{% endif %}{% if cats_sidebar_open %} cats-sidebar-open{% endif %}">
+    {% block site_chrome %}
     {# Bijeli sloj ispod fiksne promo trake i headera — sadržaj se ne vidi kroz procijep pri scrollu #}
     <div class="site-chrome-backdrop" aria-hidden="true"></div>
 
@@ -500,6 +501,7 @@
         if (document.fonts) document.fonts.ready.then(schedule);
     })();
     </script>
+    {% endblock %}
 
     {% block flash_messages %}
     {% if messages %}
@@ -540,12 +542,14 @@
     <script src="{% static 'js/stock-notify.js' %}?v=20261105" defer></script>
 
     {% block mobile_dock %}{% include 'partials/mobile_dock.html' %}{% endblock %}
+    {% block site_footer %}
     {% include 'partials/footer.html' %}
     {% include 'partials/contact_float.html' %}
+    {% endblock %}
     {% if staff_edit_mode and user.is_authenticated and user.is_superuser %}
     {% include 'partials/staff_site_editor.html' %}
     <link rel="stylesheet" href="{% static 'css/staff-site-edit.css' %}?v=20261030-orange-buttons-badges">
-    <script src="{% static 'js/staff-site-edit.js' %}?v=20261030-orange-buttons-badges" defer></script>
+    <script src="{% static 'js/staff-site-edit.js' %}?v=20261210-cart-label" defer></script>
     {% endif %}
     <div class="setb-gate" id="setBuilderGate" hidden
          data-unlock-url="{% url 'set_builder_unlock' %}"

@@ -2,24 +2,131 @@ document.addEventListener('DOMContentLoaded', () => {
     const mainImage = document.getElementById('mainProductImage');
     const productInfo = document.getElementById('productDetailInfo');
     const defaultImage = productInfo?.dataset.defaultImage ?? '';
+    const variationImages = document.getElementById('detailVariationImages');
+    const variationRows = document.querySelectorAll('#detailVariations [data-variation-id]');
+    const variationCartButton = document.getElementById('detailVariationAddToCart');
+    const variationQty = document.getElementById('detailVariationQty');
+    // Zajednička količina pored dugmeta — veže se na formu odabrane varijacije.
+    const linkVariationQty = (formId, max) => {
+        if (!variationQty) return;
+        if (formId) variationQty.setAttribute('form', formId);
+        else variationQty.removeAttribute('form');
+        variationQty.max = String(max > 0 ? max : 99);
+        variationQty.value = '1';
+        variationQty.dispatchEvent(new Event('change'));
+    };
+    if (variationCartButton) {
+        variationCartButton.hidden = false;
+        variationRows.forEach((row) => {
+            row.hidden = !row.contains(variationCartButton.form);
+        });
+    }
+    const thumbnails = document.querySelectorAll('.product-thumbnail');
+    const originalSrcset = mainImage?.getAttribute('srcset');
+    const originalSrc = mainImage?.getAttribute('src');
+    let selectedVariation = null;
 
-    document.querySelectorAll('.product-detail-variation-row[data-image]').forEach((row) => {
-        const preview = () => {
-            if (mainImage && mainImage.tagName === 'IMG' && row.dataset.image) {
-                mainImage.src = row.dataset.image;
+    if (variationImages) {
+        const title = document.getElementById('detailProductTitle');
+        const breadcrumb = document.getElementById('detailProductBreadcrumb');
+        const gallerySale = document.getElementById('detailGallerySale');
+        const galleryPack = document.getElementById('detailGalleryPack');
+        const price = document.getElementById('detailPrice');
+        const sku = document.getElementById('detailProductSku');
+        const stock = document.getElementById('detailProductStock');
+        const purchaseOptions = document.getElementById('detailVariations')?.closest('.product-detail-variations-block');
+        const options = Array.from(variationImages.querySelectorAll('button[data-variation-id]'));
+        const priceBox = price.closest('.pd-options-price');
+        const primaryForm = variationCartButton?.hasAttribute('data-primary-variation-form') && variationCartButton.form;
+        const primaryDetails = {
+            title: title.textContent,
+            imageAlt: mainImage?.getAttribute('alt'),
+            gallerySale: gallerySale.cloneNode(true),
+            galleryPack: galleryPack.cloneNode(true),
+            sku: sku.textContent,
+            price: price.cloneNode(true),
+            stock: stock.cloneNode(true),
+            sale: priceBox.classList.contains('pd-options-price--sale'),
+        };
+        const resetVariation = () => {
+            if (!selectedVariation) return;
+            selectedVariation.setAttribute('aria-pressed', 'false');
+            selectedVariation = null;
+            title.textContent = primaryDetails.title;
+            if (breadcrumb) breadcrumb.textContent = primaryDetails.title;
+            gallerySale.replaceChildren(...primaryDetails.gallerySale.cloneNode(true).childNodes);
+            galleryPack.replaceChildren(...primaryDetails.galleryPack.cloneNode(true).childNodes);
+            sku.textContent = primaryDetails.sku;
+            price.replaceChildren(...primaryDetails.price.cloneNode(true).childNodes);
+            stock.replaceChildren(...primaryDetails.stock.cloneNode(true).childNodes);
+            stock.className = primaryDetails.stock.className;
+            priceBox.classList.toggle('pd-options-price--sale', primaryDetails.sale);
+            variationRows.forEach((row) => { row.hidden = true; });
+            if (variationCartButton) {
+                if (primaryForm) variationCartButton.setAttribute('form', primaryForm.id);
+                else variationCartButton.removeAttribute('form');
+                linkVariationQty(primaryForm ? primaryForm.id : '', Number.parseInt(variationQty?.dataset.primaryMax, 10) || 99);
+                variationCartButton.disabled = !primaryForm || variationCartButton.getAttribute('aria-busy') === 'true';
+            }
+            if (purchaseOptions) purchaseOptions.hidden = false;
+            if (mainImage?.tagName === 'IMG') {
+                if (originalSrcset) mainImage.srcset = originalSrcset;
+                else mainImage.removeAttribute('srcset');
+                mainImage.src = originalSrc;
+                mainImage.dataset.fullSrc = defaultImage;
+                mainImage.alt = primaryDetails.imageAlt || primaryDetails.title;
+                const primaryThumbnail = document.querySelector('.pd-mobile-primary');
+                primaryThumbnail?.classList.add('active');
+                primaryThumbnail?.setAttribute('aria-pressed', 'true');
             }
         };
-        row.addEventListener('mouseenter', preview);
-        row.addEventListener('focusin', preview);
-    });
+        document.querySelector('.pd-mobile-primary')?.addEventListener('click', resetVariation);
+        variationImages.addEventListener('click', (event) => {
+            const option = event.target.closest('button[data-variation-id]');
+            if (!option) return;
+            if (selectedVariation === option) {
+                resetVariation();
+                return;
+            }
 
-    document.getElementById('detailVariations')?.addEventListener('mouseleave', () => {
-        if (mainImage && mainImage.tagName === 'IMG' && defaultImage) {
-            mainImage.src = defaultImage;
-        }
-    });
+            selectedVariation = option;
+            const { variationId, name, image, sale, inStock } = option.dataset;
+            title.textContent = name;
+            if (breadcrumb) breadcrumb.textContent = name;
+            gallerySale.replaceChildren(option.querySelector('[data-variation-gallery-sale]').content.cloneNode(true));
+            galleryPack.replaceChildren(option.querySelector('[data-variation-gallery-pack]').content.cloneNode(true));
+            sku.textContent = option.dataset.sku;
+            price.replaceChildren(option.querySelector('[data-variation-price]').content.cloneNode(true));
+            priceBox.classList.toggle('pd-options-price--sale', sale === '1');
+            stock.replaceChildren(option.querySelector('[data-variation-stock]').content.cloneNode(true));
+            stock.classList.toggle('pd-price-stock--out', inStock !== '1');
+            options.forEach((button) => button.setAttribute('aria-pressed', String(button === option)));
+            variationRows.forEach((row) => {
+                row.hidden = row.dataset.variationId !== variationId;
+            });
+            if (variationCartButton && inStock === '1') {
+                variationCartButton.setAttribute('form', `detailVariationForm-${variationId}`);
+                linkVariationQty(`detailVariationForm-${variationId}`, Number.parseInt(option.dataset.stock, 10) || 99);
+                variationCartButton.disabled = variationCartButton.getAttribute('aria-busy') === 'true';
+            }
+            if (purchaseOptions) purchaseOptions.hidden = inStock !== '1';
+            if (mainImage?.tagName === 'IMG') {
+                if (!image && originalSrcset) {
+                    mainImage.srcset = originalSrcset;
+                } else {
+                    mainImage.removeAttribute('srcset');
+                }
+                mainImage.src = image || originalSrc;
+                mainImage.dataset.fullSrc = image || defaultImage;
+                mainImage.alt = name;
+                thumbnails.forEach((thumb) => {
+                    thumb.classList.remove('active');
+                    thumb.setAttribute('aria-pressed', 'false');
+                });
+            }
+        });
+    }
 
-    const thumbnails = document.querySelectorAll('.product-thumbnail');
     thumbnails.forEach((thumb) => {
         thumb.addEventListener('click', () => {
             if (!mainImage || mainImage.tagName !== 'IMG') return;
@@ -468,8 +575,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function submitAddToCartForm(form, extraFields = {}) {
-        const submitBtn = form.querySelector('[type="submit"]');
-        const submitButtons = form.querySelectorAll('[type="submit"]');
+        const submitButtons = Array.from(form.elements).filter(control => control.type === 'submit');
         const body = new URLSearchParams(new FormData(form));
         body.set('stay', '1');
         Object.entries(extraFields).forEach(([key, value]) => {
@@ -477,6 +583,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         submitButtons.forEach(button => { button.disabled = true; });
+        if (submitButtons.includes(variationCartButton)) variationCartButton.setAttribute('aria-busy', 'true');
         try {
             const response = await fetch(form.action, {
                 method: 'POST',
@@ -533,7 +640,10 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             showCartToast(err.message || 'Dodavanje u korpu nije uspjelo.');
         } finally {
-            submitButtons.forEach(button => { button.disabled = false; });
+            submitButtons.forEach((button) => {
+                button.disabled = button === variationCartButton && !button.form;
+            });
+            if (submitButtons.includes(variationCartButton)) variationCartButton.removeAttribute('aria-busy');
         }
     }
 
@@ -623,12 +733,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (input.id === 'gratisOfferQty') return;
 
         const min = Number.parseInt(input.min, 10) || 1;
-        const max = Number.parseInt(input.max, 10) || 99;
+        // Max se čita svaki put — varijacija ga mijenja pri odabiru.
+        const maxOf = () => Number.parseInt(input.max, 10) || 99;
 
         const syncButtons = () => {
             const value = Number.parseInt(input.value, 10) || min;
             minusBtn.disabled = value <= min;
-            plusBtn.disabled = value >= max;
+            plusBtn.disabled = value >= maxOf();
         };
 
         minusBtn.addEventListener('click', () => {
@@ -641,7 +752,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         plusBtn.addEventListener('click', () => {
             const value = Number.parseInt(input.value, 10) || min;
-            if (value < max) {
+            if (value < maxOf()) {
                 input.value = String(value + 1);
                 syncButtons();
             }
@@ -650,7 +761,7 @@ document.addEventListener('DOMContentLoaded', () => {
         input.addEventListener('change', () => {
             let value = Number.parseInt(input.value, 10);
             if (!Number.isFinite(value) || value < min) value = min;
-            if (value > max) value = max;
+            if (value > maxOf()) value = maxOf();
             input.value = String(value);
             syncButtons();
         });

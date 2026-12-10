@@ -655,7 +655,11 @@ def refresh_catalog_qty(product):
             variation.na_stanju = var_in_stock
             variation.save(update_fields=['stanje', 'na_stanju'])
 
-    catalog_qty = max(0, _int(display_stock_totals(product)['dostupno']))
+    if product.samo_varijacije:
+        from .storefront_stock import storefront_products
+        catalog_qty = storefront_products([product], refresh_prices=False)[0].stanje
+    else:
+        catalog_qty = max(0, _int(display_stock_totals(product)['dostupno']))
     in_stock = catalog_qty > 0
     clear_mp_without_location(product)
 
@@ -4040,6 +4044,8 @@ def finish_vp_narudzba(draft, *, user=None, rezervacija=False, placanje=''):
 @transaction.atomic
 def ensure_web_product_stock(product):
     """Use the existing checkout stock initialization for a newly ordered SKU."""
+    from .storefront_stock import stock_item
+
     if product.is_set:
         return product
     product = Product.objects.select_for_update().get(pk=product.pk)
@@ -4051,6 +4057,8 @@ def ensure_web_product_stock(product):
         )
         variants = list(product.varijacije.select_for_update())
         for target in variants or [product]:
+            if variants and stock_item(product, target)[1] is None:
+                continue
             WarehouseStock.objects.create(product=product,
                 variation=target if variants else None, location=location,
                 kolicina=max(0, int(target.stanje or 0)) if target.na_stanju else 0)

@@ -1,11 +1,6 @@
 {% extends 'staff/magacin/base.html' %}
 {% load static %}
 {% block body_class %}{{ block.super }} is-overview-reference{% endblock %}
-{% block extra_css %}
-{{ block.super }}
-<link rel="stylesheet" href="{% static 'css/staff-overview-reference.css' %}?v=20261017-warehouse-blue">
-{% endblock %}
-
 {% block magacin_content %}
 <nav class="mg-crumb">Pregled</nav>
 <div class="mg-page-head">
@@ -30,10 +25,10 @@
         <button type="submit" class="mg-btn mg-btn-primary">Kalendar</button>
     </form>
     <div class="mg-stats-row">
-        <div class="mg-mini-stat"><span>{% if period == 'day' %}Današnje narudžbe{% else %}Narudžbe{% endif %}</span><strong>{{ orders_count }}</strong></div>
-        <div class="mg-mini-stat"><span>Poručeno</span><strong>{{ orders_iznos }} KM</strong></div>
-        <div class="mg-mini-stat"><span>Različitih artikala</span><strong>{{ orders_artikala }}</strong></div>
-        <div class="mg-mini-stat"><span>Prosječna cijena artikla</span><strong>{{ orders_prosjek }} KM</strong></div>
+        <div class="mg-mini-stat"><span>{% if period == 'day' %}Današnje narudžbe{% else %}Narudžbe{% endif %}</span><strong>{{ orders_count|floatformat:2 }}</strong></div>
+        <div class="mg-mini-stat"><span>Poručeno</span><strong>{{ orders_iznos|floatformat:2 }} KM</strong></div>
+        <div class="mg-mini-stat"><span>Različitih artikala</span><strong>{{ orders_artikala|floatformat:2 }}</strong></div>
+        <div class="mg-mini-stat"><span>Prosječna cijena artikla</span><strong>{{ orders_prosjek|floatformat:2 }} KM</strong></div>
     </div>
     {% if period_orders %}
     <div class="mg-table-wrap">
@@ -54,7 +49,7 @@
                 <td>{{ order.ime_prezime }}</td>
                 <td>{{ order.get_status_label }}</td>
                 <td>{{ order.kreirana|date:"d.m.Y H:i" }}</td>
-                <td class="num">{{ order.ukupno }} KM</td>
+                <td class="num">{{ order.ukupno|floatformat:2 }} KM</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -74,9 +69,22 @@
             <a href="?period={{ period }}&amp;from={{ date_from }}&amp;to={{ date_to }}&amp;graf=godine" class="{% if graf == 'godine' %}is-active{% endif %}">Godine</a>
         </div>
     </div>
-    <div class="mg-chart-wrap">
-        <canvas id="mgPregledChart"></canvas>
+    <div class="mg-chart-wrap" id="mgPregledChartWrap" hidden>
+        <canvas id="mgPregledChart" role="img" aria-label="Grafikon iznosa i broja narudžbi"></canvas>
     </div>
+    <details id="mgPregledChartTable" open>
+        <summary>Podaci grafikona</summary>
+        <div class="mg-table-wrap">
+            <table class="mg-table">
+                <thead><tr><th scope="col">Period</th><th scope="col" class="num">Iznos</th><th scope="col" class="num">Narudžbe</th></tr></thead>
+                <tbody>
+                    {% for label, amount, count in chart_points %}
+                    <tr><th scope="row">{{ label }}</th><td class="num">{{ amount|floatformat:2 }} KM</td><td class="num">{{ count|floatformat:2 }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
     <script type="application/json" id="mgPregledChartData">{{ chart_json|safe }}</script>
 </section>
 
@@ -101,7 +109,7 @@
                 <td>{{ m.get_tip_display }}</td>
                 <td>{{ m.location.sifra }}{% if m.to_location %} → {{ m.to_location.sifra }}{% endif %}</td>
                 <td class="num {% if m.tip == 'prijem' %}num-plus{% elif m.tip == 'prodaja' %}num-out{% endif %}">
-                    {% if m.tip == 'prijem' %}+{% elif m.tip == 'prodaja' %}−{% endif %}{{ m.kolicina }}
+                    {% if m.tip == 'prijem' and m.kolicina > 0 %}+{% elif m.tip == 'prodaja' and m.kolicina > 0 %}−{% endif %}{{ m.kolicina|floatformat:2 }}
                 </td>
             </tr>
             {% empty %}
@@ -113,10 +121,10 @@
 </section>
 
 <div class="mg-stats-row">
-    <div class="mg-mini-stat"><span>Artikli</span><strong>{{ stat_artikala }}</strong></div>
-    <div class="mg-mini-stat"><span>Na stanju</span><strong>{{ stat_na_stanju }}</strong></div>
-    <div class="mg-mini-stat"><span>Rezervisano</span><strong>{{ stat_rezervisano }}</strong></div>
-    <div class="mg-mini-stat"><span>Dostupno</span><strong>{{ stat_dostupno }}</strong></div>
+    <div class="mg-mini-stat"><span>Artikli</span><strong>{{ stat_artikala|floatformat:2 }}</strong></div>
+    <div class="mg-mini-stat"><span>Na stanju</span><strong>{{ stat_na_stanju|floatformat:2 }}</strong></div>
+    <div class="mg-mini-stat"><span>Rezervisano</span><strong>{{ stat_rezervisano|floatformat:2 }}</strong></div>
+    <div class="mg-mini-stat"><span>Dostupno</span><strong>{{ stat_dostupno|floatformat:2 }}</strong></div>
 </div>
 {% if low_stock %}
 <section class="mg-card">
@@ -130,8 +138,8 @@
             {% for row in low_stock %}
             <tr class="is-clickable" onclick="location.href='{% url 'staff_magacin_artikal' row.product.pk %}'">
                 <td>{{ row.product.naziv }}</td>
-                <td class="num">{{ row.na_stanju }}</td>
-                <td class="num">{{ row.min_zaliha }}</td>
+                <td class="num">{{ row.na_stanju|floatformat:2 }}</td>
+                <td class="num">{{ row.min_zaliha|floatformat:2 }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -142,16 +150,21 @@
 {% endblock %}
 
 {% block magacin_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
 <script>
-(function () {
+document.addEventListener('DOMContentLoaded', function () {
     var node = document.getElementById('mgPregledChartData');
     var canvas = document.getElementById('mgPregledChart');
     if (!node || !canvas || !window.Chart) return;
+    var context = canvas.getContext('2d');
+    if (!context) return;
     var data;
     try { data = JSON.parse(node.textContent || '{}'); } catch (e) { return; }
     var narrow = window.matchMedia('(max-width: 640px)').matches;
-    new Chart(canvas.getContext('2d'), {
+    var wrap = document.getElementById('mgPregledChartWrap');
+    var formatNumber = function (value) { return Number(value).toFixed(2); };
+    wrap.hidden = false;
+    new Chart(context, {
         type: 'bar',
         data: {
             labels: data.labels || [],
@@ -160,8 +173,8 @@
                     type: 'bar',
                     label: 'Iznos (KM)',
                     data: data.iznos || [],
-                    backgroundColor: 'rgba(61, 143, 4, 0.28)',
-                    borderColor: '#3d8f04',
+                    backgroundColor: 'rgba(212, 175, 55, 0.32)',
+                    borderColor: '#d4af37',
                     borderWidth: 1,
                     yAxisID: 'y',
                 },
@@ -169,8 +182,8 @@
                     type: 'line',
                     label: 'Narudžbe',
                     data: data.orders || [],
-                    borderColor: '#111',
-                    backgroundColor: '#111',
+                    borderColor: '#f5f0e3',
+                    backgroundColor: '#f5f0e3',
                     tension: 0.25,
                     yAxisID: 'y1',
                     pointRadius: narrow ? 2 : 3,
@@ -178,10 +191,18 @@
             ]
         },
         options: {
+            color: '#f5f0e3',
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function (entry) {
+                            return entry.dataset.label + ': ' + formatNumber(entry.parsed.y);
+                        }
+                    }
+                },
                 legend: {
                     position: 'bottom',
                     labels: { boxWidth: 10, font: { size: narrow ? 11 : 12 } }
@@ -189,6 +210,7 @@
             },
             scales: {
                 x: {
+                    grid: { color: '#4a3f1f' },
                     ticks: {
                         maxRotation: narrow ? 50 : 0,
                         minRotation: narrow ? 50 : 0,
@@ -199,18 +221,20 @@
                 },
                 y: {
                     beginAtZero: true,
+                    grid: { color: '#4a3f1f' },
                     title: { display: !narrow, text: 'KM' },
-                    ticks: { font: { size: 10 }, maxTicksLimit: 5 }
+                    ticks: { callback: formatNumber, font: { size: 10 }, maxTicksLimit: 5 }
                 },
                 y1: {
                     beginAtZero: true,
                     position: 'right',
                     grid: { drawOnChartArea: false },
-                    ticks: { precision: 0, font: { size: 10 }, maxTicksLimit: 5 }
+                    ticks: { callback: formatNumber, precision: 0, font: { size: 10 }, maxTicksLimit: 5 }
                 }
             }
         }
     });
-})();
+    document.getElementById('mgPregledChartTable').open = false;
+});
 </script>
 {% endblock %}

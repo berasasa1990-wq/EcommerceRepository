@@ -294,14 +294,55 @@ html body.product-mobile-reference #productOtherOptionsBtn.product-other-options
     stroke: currentColor;
 }
 
-/* Quantity is selected after pressing the full-width purchase action. */
 html body.product-mobile-reference #mainAddToCartForm .product-detail-purchase,
 html body.product-mobile-reference #mainAddToCartForm .product-detail-purchase__cta {
     width: 100%; max-width: none;
 }
-html body.product-mobile-reference #mainAddToCartForm button#mainAddToCartBtn {
-    width: 100% !important; height: 36px !important; min-height: 36px !important;
-    padding: 6px 20px !important; font-size: 16px; line-height: 24px !important;
+html body.product-mobile-reference #mainAddToCartForm .product-detail-purchase .product-detail-purchase__cta {
+    flex: 1 1 auto !important; width: 100% !important; max-width: none !important;
+}
+html body.product-mobile-reference .product-detail :is(#mainAddToCartForm, .pd-variation-purchase) button:is(#mainAddToCartBtn, #detailVariationAddToCart):not([hidden]) {
+    display: flex !important; align-items: center; justify-content: center; gap: 8px;
+    box-sizing: border-box; width: auto !important; min-width: 160px; max-width: 100%; height: 32px !important; min-height: 32px !important; max-height: none !important;
+    padding: 5px 16px !important; font-size: 13px !important; line-height: 1.2 !important;
+    text-transform: none;
+}
+/* Isti izgled kao dugme na kartici s početne: kompaktno, ne preko cijele širine. */
+html body.product-mobile-reference .product-detail :is(#mainAddToCartForm, .pd-variation-purchase) :is(.product-detail-purchase, .product-detail-purchase__cta) {
+    width: auto !important; max-width: 100% !important; flex: 0 0 auto !important;
+}
+/* Više dugme, a pored njega izbor količine. */
+html body.product-mobile-reference .product-detail :is(#mainAddToCartForm, .pd-variation-purchase) button:is(#mainAddToCartBtn, #detailVariationAddToCart):not([hidden]) {
+    height: 44px !important; min-height: 44px !important; min-width: 180px; padding: 8px 20px !important; font-size: 14px !important;
+}
+html body.product-mobile-reference .product-detail .pd-buy-row {
+    display: flex !important; flex-wrap: nowrap; align-items: center; gap: 10px; width: auto; max-width: 100%;
+}
+html body.product-mobile-reference .product-detail .pd-buy-row .product-qty-selector {
+    display: inline-flex !important; flex: 0 0 auto; align-items: stretch; height: 44px; box-sizing: border-box;
+    border: 1px solid #ded6bd; border-radius: 10px; background: #fff; overflow: hidden;
+}
+html body.product-mobile-reference .product-detail .pd-buy-row .product-qty-btn {
+    width: 38px; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0;
+    background: #fff !important; color: #2b2618 !important; box-shadow: none !important;
+    font-size: 20px; line-height: 1; cursor: pointer;
+}
+html body.product-mobile-reference .product-detail .pd-buy-row .product-qty-btn:disabled { color: #c9c2ad !important; cursor: default; }
+html body.product-mobile-reference .product-detail .pd-buy-row .product-qty-input {
+    width: 44px; height: auto; margin: 0; padding: 0; border: 0; border-inline: 1px solid #ece7d8; border-radius: 0;
+    background: #fff; color: #2b2618; font-size: 16px; font-weight: 700; text-align: center; -moz-appearance: textfield; appearance: textfield;
+}
+html body.product-mobile-reference .product-detail .pd-buy-row .product-qty-input::-webkit-inner-spin-button,
+html body.product-mobile-reference .product-detail .pd-buy-row .product-qty-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+html body.product-mobile-reference .product-detail .pd-variation-purchase:has(#detailVariationAddToCart[hidden]) #detailVariationQtySelector { display: none !important; }
+@media (max-width: 600px) {
+    html body.product-mobile-reference .product-detail :is(#mainAddToCartForm, .pd-variation-purchase) button:is(#mainAddToCartBtn, #detailVariationAddToCart):not([hidden]) {
+        flex: 1 1 auto; min-width: 0; font-size: 13px !important; gap: 6px !important;
+    }
+    html body.product-mobile-reference .product-detail .pd-buy-row { width: 100%; }
+}
+html body.product-mobile-reference .product-detail :is(#mainAddToCartForm, .pd-variation-purchase) button:is(#mainAddToCartBtn, #detailVariationAddToCart) svg {
+    width: 20px !important; height: 20px !important; flex-shrink: 0;
 }
 .pd-quantity-dialog { position: fixed; inset: 0; margin: auto; width: min(400px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 16px; color: #0c2036; background: #fff; }
 .pd-quantity-dialog::backdrop { background: #0008; }
@@ -416,3 +457,98 @@ html body.product-mobile-reference .product-gallery .product-thumbnail {
 html body.product-mobile-reference .product-gallery .product-thumbnail[hidden] {
     display: none !important;
 }
+
+.pd-variation-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+.product-detail #detailVariationImages .pd-variation-image {
+    --site-action-gradient: #fff;
+    display: grid;
+    place-items: center;
+    width: 82px;
+    min-height: 82px;
+    padding: 4px;
+    border: 1px solid #ded6bd;
+    border-radius: 10px;
+    background: #fff !important;
+    cursor: pointer;
+}
+.pd-variation-image img { width: 56px; height: 56px; object-fit: contain; }
+/* Broj/Veličina ispod slike — premium crno-zlatna oznaka. */
+.product-detail #detailVariationImages .pd-variation-image {
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.product-detail #detailVariationImages .pd-variation-image:not(.pd-variation-image--out):hover {
+    transform: translateY(-2px);
+}
+.product-detail #detailVariationImages .pd-variation-image[aria-pressed="true"] {
+    border-color: #c9a227;
+    box-shadow: 0 0 0 1px #c9a227, 0 6px 16px rgba(153, 116, 19, .22) !important;
+}
+.product-detail #detailVariationImages .pd-variation-size {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 22px;
+    margin-top: 4px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    border: 1px solid #b8912a;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2a2a2a 0%, #0e0e0e 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 1px 3px rgba(0, 0, 0, .18);
+    color: #f1d27a;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.product-detail #detailVariationImages .pd-variation-image[aria-pressed="true"] .pd-variation-size {
+    border-color: #a07a12;
+    background: linear-gradient(180deg, #f7dc8a 0%, #d4a72c 55%, #b88a17 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 2px 6px rgba(153, 116, 19, .35);
+    color: #1a1406;
+}
+.product-detail #detailVariationImages .pd-variation-image--out .pd-variation-size {
+    border-color: #e2dccb;
+    background: #f4f1e8;
+    box-shadow: none;
+    color: #b3ab95;
+    text-decoration: line-through;
+}
+.product-detail #detailVariationImages .pd-variation-image:is(:hover, [aria-pressed="true"]) {
+    border-color: #997413;
+    box-shadow: inset 0 0 0 1px #997413 !important;
+}
+/* Rasprodata varijacija: svijetla i prekrižena. */
+.product-detail #detailVariationImages .pd-variation-image--out {
+    position: relative;
+    overflow: hidden;
+    border-color: #ece7d8;
+    background: #faf9f5 !important;
+}
+.product-detail #detailVariationImages .pd-variation-image--out > :is(img, svg) {
+    opacity: .35;
+    filter: grayscale(1);
+}
+.product-detail #detailVariationImages .pd-variation-image--out::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top right, transparent calc(50% - 1px), #b8b2a2 calc(50% - 1px), #b8b2a2 calc(50% + 1px), transparent calc(50% + 1px));
+    pointer-events: none;
+}
+.product-detail #detailVariationImages .pd-variation-image:focus-visible {
+    outline: 2px solid #997413;
+    outline-offset: 2px;
+}
+.product-detail :is(.product-detail-variations-block, .product-detail-variation-row)[hidden] { display: none !important; }
+.product-detail .pd-variation-purchase { margin-top: 12px; }
+html body.product-mobile-reference .product-detail .pd-variation-purchase button#detailVariationAddToCart[hidden] { display: none !important; }
+#detailVariationAddToCart:disabled { opacity: .6; cursor: not-allowed; }

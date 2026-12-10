@@ -493,8 +493,11 @@ def plus_article_offers_for_user(user):
 @transaction.atomic
 def activate_plus_offer(card, offer_id):
     card = LoyaltyCard.objects.select_for_update().get(pk=card.pk)
-    offer = next((offer for offer in live_plus_offers(card) if offer.pk == offer_id), None)
-    if offer is None:
+    offer = MojKlubPlusPonuda.objects.select_for_update().filter(pk=offer_id).first()
+    if offer is None or not offer.u_toku:
+        raise ValueError('Ova PLUS ponuda više nije dostupna.')
+    members = offer.clanovi.all()
+    if members.exists() and not members.filter(pk=card.pk).exists():
         raise ValueError('Ova PLUS ponuda više nije dostupna.')
     if offer.je_artikal:
         raise ValueError('Ovu PLUS ponudu koristite kupovinom artikla — popust se obračunava u korpi.')

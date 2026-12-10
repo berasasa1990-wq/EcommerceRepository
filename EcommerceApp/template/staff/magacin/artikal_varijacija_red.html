@@ -1,0 +1,33 @@
+<tr>
+    <td>
+        <input type="hidden" name="variation_id" value="{{ var.pk|default:'' }}">
+        <input type="hidden" name="var_source_id" value="">
+        <input name="var_naziv" maxlength="100" value="{{ var.naziv|default:'' }}" placeholder="Pretraži artikle" aria-label="Naziv varijacije" autocomplete="off"{% if var.pk %} required{% endif %}>
+        <div data-variation-results hidden></div>
+    </td>
+    <td><input name="var_sifra" value="{{ var.prikazna_sifra|default:'' }}" placeholder="Šifra" aria-label="Šifra varijacije"></td>
+    <td><input name="var_velicina" maxlength="30" size="6" value="{{ var.velicina|default:'' }}" placeholder="{{ var.source_product.velicina|default:'npr. 43' }}" aria-label="Broj/Veličina varijacije" autocomplete="off"></td>
+    <td class="mg-var-stock" data-variation-stock>{% if var.pk %}<span class="mg-var-stock__qty{% if not var.dostupno %} is-empty{% endif %}">{{ var.dostupno }} kom</span>{% else %}—{% endif %}</td>
+    {% with source=var.price_source %}
+    <td><input name="var_cijena" value="{% if source %}{{ source.cijena }}{% else %}{{ var.cijena|default_if_none:'' }}{% endif %}" placeholder="KM" inputmode="decimal" aria-label="Cijena varijacije"{% if source %} readonly data-linked-price title="Cijena iz izvornog artikla"{% endif %}></td>
+    <td><input name="var_akcijska" value="{% if source %}{{ source.akcijska_cijena|default_if_none:'' }}{% else %}{{ var.akcijska_cijena|default_if_none:'' }}{% endif %}" placeholder="KM" inputmode="decimal" aria-label="Akcijska cijena varijacije"{% if source %} readonly data-linked-price title="Akcijska cijena iz izvornog artikla"{% endif %}></td>
+    {% endwith %}
+    <td><input name="var_pakovanje" value="{{ var.pakovanje_komada|default_if_none:'' }}" placeholder="kom" inputmode="numeric" aria-label="Pakovanje varijacije"></td>
+    <td>
+        {% if var.slika %}
+            <a href="{{ var.slika.url }}" data-current-variation-image aria-label="Trenutna slika za {{ var.naziv }}">
+                <img src="{{ var.slika.url }}" alt="" width="48" height="48" loading="lazy" style="object-fit:contain">
+            </a>
+        {% endif %}
+        <img data-variation-preview alt="Slika odabranog artikla" width="48" height="48" style="object-fit:contain" hidden>
+        <input type="file" name="var_slika_{{ row_index|stringformat:'d' }}" accept="image/*" aria-label="Slika varijacije">
+    </td>
+    <td>
+        {% if var.pk %}
+            <label class="mg-variation-delete">
+                <input type="checkbox" name="obrisi_varijaciju" value="{{ var.pk }}" aria-label="Obriši varijaciju {{ var.naziv }}">
+                Obriši
+            </label>
+        {% endif %}
+    </td>
+</tr>

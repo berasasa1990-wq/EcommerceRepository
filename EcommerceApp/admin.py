@@ -353,6 +353,7 @@ class CustomerUserAdmin(UserAdmin):
 
 
 class ProductVariationInline(admin.TabularInline):
+    fk_name = 'artikal'
     model = ProductVariation
     extra = 1
     fields = (

@@ -1,7 +1,9 @@
 {% extends 'base.html' %}
 {% load static warehouse_access %}
 
+{% block site_chrome %}{% endblock %}
 {% block mobile_dock %}{% endblock %}
+{% block site_footer %}{% endblock %}
 
 {% block meta_robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
@@ -10,13 +12,13 @@
 {% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/staff-magacin.css' %}?v=20261209-shared-header">
+<link rel="stylesheet" href="{% static 'css/staff-magacin.css' %}?v=20261209-premium-palette">
 {% endblock %}
 
 {% block warehouse_theme_css %}
 <link rel="stylesheet" href="{% static 'css/staff-magacin-menu.css' %}?v=20261030-plain-grey-menu">
-<link rel="stylesheet" media="screen" href="{% static 'css/warehouse-workspace.css' %}?v=20261021-bulk-mobile-menu">
-<link rel="stylesheet" media="screen" href="{% static 'css/warehouse-monochrome.css' %}?v=20261030-shared-grey">
+<link rel="stylesheet" media="screen" href="{% static 'css/warehouse-workspace.css' %}?v=20261209-premium-palette">
+<link rel="stylesheet" media="screen" href="{% static 'css/warehouse-premium.css' %}?v=20261209-fullscreen">
 {% endblock %}
 
 {% block flash_messages %}
@@ -46,7 +48,7 @@
             </a>
             {% endif %}
             {% if request.user|warehouse_can:"staff_magacin_pregled" %}
-            <a href="{% url 'staff_magacin_pregled' %}" class="{% if magacin_section == 'pregled' %}is-active{% endif %}">
+            <a href="{% url 'staff_magacin_pregled' %}" data-mobile-warehouse-link class="{% if magacin_section == 'pregled' %}is-active{% endif %}"{% if magacin_section == 'pregled' %} aria-current="page"{% endif %}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
                 Pregled
             </a>

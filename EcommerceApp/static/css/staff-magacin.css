@@ -8250,13 +8250,6 @@ a.bp-row-main { text-decoration: none; color: inherit; }
 }
 
 /* ——— Narudžbe restyle (samo ova stranica) ——— */
-.magacin-page:is(.is-narudzbe, .is-nivelacije, .is-uvoz) {
-    --mg-accent: #FF5A00;
-    --mg-accent-hover: #E65100;
-    --mg-accent-soft: #fff4eb;
-    --mg-accent-line: #ffd7b8;
-}
-
 
 
 
@@ -8497,10 +8490,6 @@ a.bp-row-main { text-decoration: none; color: inherit; }
 }
 
 /* ——— Nova narudžba restyle ——— */
-.mg-order-page {
-    --mg-accent: #FF5A00;
-    --mg-accent-hover: #E65100;
-}
 .mg-order-page .mg-crumb { display: none; }
 .mg-order-page .mg-page-head {
     align-items: center;

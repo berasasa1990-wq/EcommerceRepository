@@ -5,7 +5,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/product-zoom.css' %}?v=20261103-hide-mobile-zoom">
 <link rel="stylesheet" href="{% static 'css/product-inline-qty.v20260912.css' %}">
-<link rel="stylesheet" href="{% static 'css/product-reference.css' %}?v=20261104-image-recovery">
+<link rel="stylesheet" href="{% static 'css/product-reference.css' %}?v=20261210-size-premium">
 {% if staff_product_tools %}
 <link rel="stylesheet" href="{% static 'css/staff-image-fit.css' %}?v=20261030-orange-buttons-badges">
 {% endif %}
@@ -51,13 +51,15 @@
 <script src="{% static 'js/product-zoom.js' %}?v=20261030-orange-buttons-badges" defer></script>
 {% include 'partials/seo_text_block.html' with text=seo_tekst_iznad placement='above' %}
 <section class="product-detail" data-product-card data-product-id="{{ product.pk }}" data-default-name="{{ product.naziv }}" data-default-price="{{ product.prikazna_cijena }}" data-category="{% if product.kategorija %}{{ product.kategorija.naziv }}{% endif %}"{% if product.na_stanju %} data-in-stock="1"{% endif %}{% if meta_pixel_id and meta_view_content_event_id %} data-meta-view-content data-content-id="{{ product.sifra|default:product.pk }}" data-content-name="{{ product.naziv }}" data-content-value="{{ product.prikazna_cijena }}" data-event-id="{{ meta_view_content_event_id }}"{% endif %}>
-    <nav class="pd-reference-breadcrumb" aria-label="Putanja"><a href="{% url 'home' %}">Početna</a><span>/</span>{% if product.kategorija %}<a href="{{ product.kategorija.get_absolute_url }}">{{ product.kategorija.naziv }}</a><span>/</span>{% endif %}<span aria-current="page">{{ seo_h1|default:product.naziv }}</span></nav>
+    <nav class="pd-reference-breadcrumb" aria-label="Putanja"><a href="{% url 'home' %}">Početna</a>{% if product.kategorija %}<span>/</span><a href="{{ product.kategorija.get_absolute_url }}">{{ product.kategorija.naziv }}</a>{% endif %}</nav>
     <div class="product-detail-grid">
         <div class="product-gallery has-thumbnails">
             <div class="product-gallery-main" id="mainProductImageWrap">
+                <div id="detailGallerySale">
                 {% if product.katalog_na_akciji %}
                     {% include 'partials/product_sale_badge.html' with sale_percent=product.katalog_akcija_postotak only %}
                 {% endif %}
+                </div>
                 <div class="pd-reference-toolbar">
                 <div class="product-gallery-overlays">
                     {% if product.je_novitet and not product.katalog_na_akciji %}
@@ -70,9 +72,6 @@
                 {% with img=product.prikazna_slika_responsive %}
                 <img src="{{ img.src }}"{% if img.srcset %} srcset="{{ img.srcset }}"{% endif %} alt="{{ product.naziv }}" id="mainProductImage" width="{{ img.width }}" height="{{ img.height }}" sizes="(max-width: 768px) 92vw, 50vw" loading="eager" fetchpriority="high" decoding="async" data-full-src="{{ product.prikazna_slika.url }}">
                 {% endwith %}
-                {% if product.je_pakovanje %}
-                <span class="pd-image-pack"{% if product.pakovanje_cijena_hint %} title="{{ product.pakovanje_cijena_hint }}"{% endif %}>{{ product.pakovanje_label|default:"Pakovanje" }}</span>
-                {% endif %}
                 {% else %}
                 <div class="product-image-placeholder product-image-placeholder--large" id="mainProductImage">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -82,6 +81,11 @@
                     </svg>
                 </div>
                 {% endif %}
+                <div id="detailGalleryPack">
+                    {% if product.prikazna_slika and product.je_pakovanje %}
+                    <span class="pd-image-pack" title="{{ product.pakovanje_cijena_hint }}">{{ product.pakovanje_label|default:"Pakovanje" }}</span>
+                    {% endif %}
+                </div>
                 {% if product.prikazna_slika %}
                 <button type="button" class="pd-zoom-button" id="productZoomOpen" aria-label="Uvećaj sliku artikla" aria-haspopup="dialog" aria-controls="productZoomDialog">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg>
@@ -140,7 +144,7 @@
             {% endif %}
             {# Naziv kategorije iznad naslova uklonjen (kategorija je u putanji iznad slike). #}
             <div class="product-detail-title-row">
-                <h1>{{ seo_h1|default:product.naziv }}</h1>
+                <h1 id="detailProductTitle">{{ seo_h1|default:product.naziv }}</h1>
                 <button type="button" class="pd-reference-share" data-product-share aria-label="Podijeli artikal" title="Podijeli artikal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button>
             </div>
             <div class="product-detail-body">
@@ -511,11 +515,67 @@
                     </div>
                     {% endif %}
                 </div>
-                <div class="pd-price-stock{% if not product.na_stanju %} pd-price-stock--out{% endif %}">
-                    {% include 'partials/product_stock_label.html' with product=product detail_stock=True %}
+                {% with stock_item=primary_purchase_variation|default:product %}
+                <div id="detailProductStock" class="pd-price-stock{% if not stock_item.na_stanju %} pd-price-stock--out{% endif %}" aria-live="polite">
+                    {% include 'partials/product_stock_label.html' with product=stock_item detail_stock=True %}
                 </div>
+                {% endwith %}
             </div>
 
+            {% if detail_variations %}
+            <div class="pd-variation-images" id="detailVariationImages" role="group" aria-label="Varijacije artikla">
+                {% for var in detail_variations %}
+                <button type="button" class="pd-variation-image{% if not var.na_stanju %} pd-variation-image--out{% endif %}" aria-pressed="false"
+                        aria-label="{{ var.naziv }}{% if not var.na_stanju %} — rasprodato{% endif %}"
+                        title="{{ var.naziv }}{% if not var.na_stanju %} — rasprodato{% endif %}"
+                        data-variation-id="{{ var.pk }}" data-name="{{ var.naziv }}"
+                        data-sku="{{ var.prikazna_sifra|default:'—' }}"{% if var.slika %} data-image="{{ var.slika.url }}"{% endif %}
+                        data-sale="{{ var.na_akciji|yesno:'1,0' }}" data-in-stock="{{ var.na_stanju|yesno:'1,0' }}" data-stock="{{ var.stanje }}">
+                    {% if var.slika and var.slika.name != product.slika.name %}
+                    <img src="{{ var.slika.url }}" alt="" width="56" height="56" loading="lazy" decoding="async">
+                    {% else %}
+                    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <circle cx="8.5" cy="8.5" r="1.5"/>
+                        <path d="M21 15l-5-5L5 21"/>
+                    </svg>
+                    {% endif %}
+                    {% if var.velicina_prikaz %}<span class="pd-variation-size">{{ var.velicina_prikaz }}</span>{% endif %}
+                    <template data-variation-price>{% include 'partials/product_price.html' with item=var %}{% if var.pakovanje_label %} <small>{{ var.pakovanje_label }}</small>{% endif %}</template>
+                    <template data-variation-stock>{% include 'partials/product_stock_label.html' with product=var only %}</template>
+                    <template data-variation-gallery-sale>{% if var.na_akciji %}{% include 'partials/product_sale_badge.html' with sale_percent=var.akcija_postotak_prikaz only %}{% endif %}</template>
+                    <template data-variation-gallery-pack>{% if var.je_pakovanje %}<span class="pd-image-pack" title="{{ var.pakovanje_cijena_hint }}">{{ var.pakovanje_label }}</span>{% endif %}</template>
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if detail_in_stock_variations or primary_purchase_variation %}
+            <div class="product-detail-variations-block">
+                <div class="product-detail-variations" id="detailVariations">
+                    {% include 'partials/product_detail_variation_rows.html' with product=product in_stock_variations=detail_in_stock_variations %}
+                </div>
+                {% if primary_purchase_variation %}
+                <form method="post" action="{% url 'add_to_cart' product.slug %}" class="product-detail-variation-form" id="detailVariationForm-{{ primary_purchase_variation.pk }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="variation_id" value="{{ primary_purchase_variation.pk }}">
+                    <noscript><button type="submit" class="product-card-add-btn">{% include 'partials/add_to_cart_button_content.html' %}</button></noscript>
+                </form>
+                {% endif %}
+                {% include 'partials/gratis_promo.html' %}
+                <div class="product-detail-purchase pd-variation-purchase pd-buy-row">
+                    <div class="product-qty-selector" id="detailVariationQtySelector">
+                        <button type="button" class="product-qty-btn product-qty-btn--minus" aria-label="Smanji količinu">−</button>
+                        <input type="number" name="quantity" value="1" min="1" max="{% if primary_purchase_variation.stanje %}{{ primary_purchase_variation.stanje }}{% else %}99{% endif %}" class="product-qty-input" id="detailVariationQty" data-primary-max="{{ primary_purchase_variation.stanje|default:0 }}" inputmode="numeric" aria-label="Količina"{% if primary_purchase_variation %} form="detailVariationForm-{{ primary_purchase_variation.pk }}"{% endif %}>
+                        <button type="button" class="product-qty-btn product-qty-btn--plus" aria-label="Povećaj količinu">+</button>
+                    </div>
+                    <button type="submit" class="product-card-add-btn" id="detailVariationAddToCart" hidden
+                            {% if primary_purchase_variation %}form="detailVariationForm-{{ primary_purchase_variation.pk }}" data-primary-variation-form{% else %}disabled{% endif %}>
+                        {% include 'partials/add_to_cart_button_content.html' %}
+                    </button>
+                </div>
+            </div>
+            {% endif %}
 
             {% if not product.varijacije.count %}
             {% if not product.na_stanju %}
@@ -525,23 +585,6 @@
             {% else %}
             <form method="post" action="{% url 'add_to_cart' product.slug %}" class="add-to-cart-form" id="mainAddToCartForm">
                 {% csrf_token %}
-                <div class="product-detail-purchase{% if gratis_akcija_hint or qty_deal_hint %} product-detail-purchase--with-ponuda{% endif %}">
-                    <input type="hidden" name="quantity" value="1" data-quantity-max="{{ product.stanje }}">
-                    <div class="product-detail-purchase__cta">
-                        <button type="submit" class="btn btn-primary btn-add-to-bag"
-                                data-product-id="{{ product.pk }}"
-                                data-product-name="{{ product.naziv }}"
-                                id="mainAddToCartBtn">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M2 3h1.5l2.2 11.2a1.25 1.25 0 0 0 1.22 1h10.16a1.25 1.25 0 0 0 1.22-.96L20.4 8H6.8"/>
-                                <circle cx="9" cy="20" r="1.75" fill="currentColor" stroke="none"/>
-                                <circle cx="17" cy="20" r="1.75" fill="currentColor" stroke="none"/>
-                            </svg>
-                            {{ site_settings.tekst_dugme_korpa|default:"Dodaj u korpu" }}
-                        </button>
-                        {% include 'partials/gratis_promo.html' %}
-                    </div>
-                </div>
                 {% if deal_promo %}
                 <div class="deal-promo">
                     <div class="deal-promo-line1">{{ deal_promo.promo_text }}</div>
@@ -552,6 +595,20 @@
                     </div>
                 </div>
                 {% endif %}
+                <div class="product-detail-purchase{% if gratis_akcija_hint or qty_deal_hint %} product-detail-purchase--with-ponuda{% endif %}">
+                    <div class="product-detail-purchase__cta">
+                        {% include 'partials/gratis_promo.html' %}
+                        <div class="pd-buy-row">
+                        {% include 'partials/product_qty_selector.html' with qty_max=product.stanje %}
+                        <button type="submit" class="product-card-add-btn"
+                                data-product-id="{{ product.pk }}"
+                                data-product-name="{{ product.naziv }}"
+                                id="mainAddToCartBtn">
+                            {% include 'partials/add_to_cart_button_content.html' %}
+                        </button>
+                        </div>
+                    </div>
+                </div>
             </form>
             {% endif %}
             {% elif not product_available %}
@@ -560,8 +617,6 @@
             </div>
             {% endif %}
 
-            {% include 'partials/plus_percent_offer.html' with offer=plus_percent_offer only %}
-
             <div class="pd-reference-overview">
                 {# Premium red: recenzije (1–5 ★) · šifra · opis #}
                 <div class="pd-meta-row">
@@ -569,7 +624,7 @@
                         <span class="pd-stars" style="--pct: {{ review_avg_pct|default:0 }}%" aria-hidden="true"><span class="pd-stars__base">★★★★★</span><span class="pd-stars__fill">★★★★★</span></span>
                         {% if review_count %}<b>{{ review_avg|floatformat:1 }}</b><small>({{ review_count }})</small>{% else %}<small>Bez recenzija</small>{% endif %}
                     </a>
-                    <span class="pd-meta-item"><small>Šifra</small><b>{{ product.sifra|default:'—' }}</b></span>
+                    <span class="pd-meta-item"><small>Šifra</small><b id="detailProductSku">{{ product.sifra|default:'—' }}</b></span>
                     {% if product.opis %}<a class="pd-meta-item pd-reference-description-link" href="#product-description"><span>Opis</span><span aria-hidden="true">↓</span></a>{% endif %}
                 </div>
                 <p class="pd-reference-share-status" role="status" hidden></p>
@@ -583,24 +638,9 @@
                 {% endif %}
             </div>
             </div>
-
-
-
+            {% include 'partials/plus_percent_offer.html' with offer=plus_percent_offer only %}
             {% include 'partials/product_qty_deal.html' %}
 
-            {% if product.varijacije.count and product_available %}
-
-            {% endif %}
-
-            {% if in_stock_variations %}
-            <div class="product-detail-variations-block">
-                <h2 class="product-detail-section-title">IZABERI OPCIJU</h2>
-                <div class="product-detail-variations" id="detailVariations">
-                    {% include 'partials/product_detail_variation_rows.html' with product=product in_stock_variations=in_stock_variations %}
-                </div>
-                {% include 'partials/gratis_promo.html' %}
-            </div>
-            {% endif %}
             </div>
         </div>
     </div>
@@ -743,18 +783,6 @@
 
 </section>
 
-<dialog id="productQuantityDialog" class="pd-quantity-dialog" aria-labelledby="productQuantityTitle">
-    <form method="dialog">
-        <h2 id="productQuantityTitle">Koliko artikala želite?</h2>
-        <label for="productQuantityInput">Količina</label>
-        <input id="productQuantityInput" type="number" min="1" step="1" value="1" inputmode="numeric" required>
-        <div class="pd-quantity-dialog__actions">
-            <button type="button" data-quantity-cancel>Odustani</button>
-            <button type="submit" value="confirm">Dodaj u korpu</button>
-        </div>
-    </form>
-</dialog>
-
 {% include 'partials/seo_text_block.html' with text=seo_tekst_ispod placement='below' %}
 
 {% if similar_name_products %}
@@ -792,7 +820,7 @@
                 <form method="post" action="{% url 'add_to_cart' opt.slug %}" class="product-other-options-form">
                     {% csrf_token %}
                     <input type="hidden" name="variation_id" value="{{ opt_vars.0.pk }}">
-                    {% include 'partials/product_qty_selector.html' with qty_max=opt_vars.0.stanje %}
+                    <input type="hidden" name="quantity" value="1">
                     <button type="submit" class="btn btn-primary product-other-options-add"
                             data-product-id="{{ opt.pk }}"
                             data-product-name="{{ opt.naziv }}"
@@ -801,7 +829,7 @@
                 {% elif opt.na_stanju %}
                 <form method="post" action="{% url 'add_to_cart' opt.slug %}" class="product-other-options-form">
                     {% csrf_token %}
-                    {% include 'partials/product_qty_selector.html' with qty_max=opt.stanje %}
+                    <input type="hidden" name="quantity" value="1">
                     <button type="submit" class="btn btn-primary product-other-options-add"
                             data-product-id="{{ opt.pk }}"
                             data-product-name="{{ opt.naziv }}"
@@ -820,7 +848,7 @@
 {% block extra_js %}
 <script src="{% static 'js/product-image-recovery.js' %}?v=20261104-missing-main" defer></script>
 <script src="{% static 'js/product-reference.js' %}?v=20261030-orange-buttons-badges" defer></script>
-<script src="{% static 'js/product-detail.min.js' %}?v=20261206-bez-kolicine" defer></script>
+<script src="{% static 'js/product-detail.min.js' %}?v=20261210-no-crumb-name" defer></script>
 {% if staff_product_tools %}
 <script src="{% static 'js/staff-image-fit.js' %}?v=20261030-orange-buttons-badges"></script>
 {% endif %}

@@ -9,7 +9,7 @@ from .cart import Cart
 from .cart_recovery import get_active_cart_recovery_alert
 from .social_proof import build_social_proof_context
 from .category_visibility import filter_categories_with_products, get_category_ids_with_products
-from .models import Akcija, Category, Product, SiteSettings
+from .models import Akcija, Category, Product, SiteSettings, exclude_variation_sources
 from .online_gift import active_reward_label
 from .upsell import get_active_upsell_offer
 from .utils.seo import absolute_url
@@ -111,10 +111,10 @@ def _attach_available_category_counts(categories):
     """Count available articles once per category, including its descendants."""
     parent_map = dict(Category.objects.values_list('pk', 'roditelj_id'))
     counts = {}
-    rows = Product.objects.filter(
+    rows = exclude_variation_sources(Product.objects.filter(
         aktivan=True, sakriven_do_stanja=False, na_stanju=True,
         stanje__gt=0, kategorija_id__isnull=False,
-    ).values('kategorija_id').annotate(total=Count('pk'))
+    )).values('kategorija_id').annotate(total=Count('pk'))
     for row in rows:
         current, visited = row['kategorija_id'], set()
         while current and current not in visited:

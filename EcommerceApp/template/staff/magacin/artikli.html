@@ -1,10 +1,13 @@
 {% extends 'staff/magacin/base.html' %}
 {% load static %}
 {% block body_class %}{{ block.super }} is-article-stock{% endblock %}
-{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/warehouse-stock-list.css' %}?v=20261017-warehouse-blue">{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/warehouse-stock-list.css' %}?v=20261209-shared-premium">{% endblock %}
 {% block magacin_content %}
 <form class="stock-search" id="mgArticleSearchForm" role="search" method="get" action="{% url 'staff_magacin_artikli' %}">
-    <div class="stock-search-heading"><label for="mgArticleSearch">Pretraga artikala</label></div>
+    <div class="stock-search-heading">
+        <label for="mgArticleSearch">Pretraga artikala</label>
+        <a class="mg-btn mg-btn-primary" href="{% url 'staff_magacin_brzi_unos_novi' %}">Kreiraj novi artikal</a>
+    </div>
     <div class="stock-search-fields"><input type="search" id="mgArticleSearch" name="pretraga" value="{{ magacin_search }}" placeholder="Naziv, šifra ili barkod artikla" autocomplete="off" enterkeyhint="search"><button type="submit">Pretraži</button></div>
     {% if include_zero %}<input type="hidden" name="bez_zalihe" value="1">{% endif %}
 </form>
@@ -32,4 +35,8 @@
     {% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;pretraga={{ magacin_search|urlencode }}{% if include_zero %}&amp;bez_zalihe=1{% endif %}" rel="next">Sljedeća</a>{% endif %}
 </nav>
 {% endif %}
+<section class="mg-card" aria-labelledby="stock-recent-changes">
+    <h2 id="stock-recent-changes">Zadnjih 20 promjena zalihe</h2>
+    {% include 'staff/magacin/movement_history_table.html' with movements=recent_stock_changes show_product=True %}
+</section>
 {% endblock %}

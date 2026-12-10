@@ -641,3 +641,86 @@ body.is-cart-page .cart-page {
 @media(max-width:767px){
  .cart-item-stock[data-sold-out="false"]{display:none!important}
 }
+
+/* Telefon: cijeli naziv artikla u korpi (bez skraćivanja), malo manji font. */
+@media (max-width: 767px) {
+    html body .cart-page .cart-item .cart-item-title,
+    html body .cart-item .cart-item-title {
+        display: block;
+        -webkit-line-clamp: unset;
+        line-clamp: none;
+        overflow: visible;
+        max-height: none;
+        font-size: 12px;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+        padding-right: 68px; /* mjesto za cijenu gore desno */
+    }
+    /* Naziv dobija punu širinu; količina i brisanje idu u red ispod. */
+    html body .cart-page .cart-item {
+        grid-template-columns: 76px minmax(0, 1fr);
+        grid-template-areas: 'img info' 'img controls';
+        align-items: start;
+        row-gap: 8px;
+    }
+    html body .cart-page .cart-item .cart-item-controls {
+        margin-top: 0;
+        justify-self: end;
+    }
+    html body .cart-item .cart-item-title :is(.item-display-product, .item-display-variation) {
+        display: block;
+        overflow: visible;
+        white-space: normal;
+        text-overflow: clip;
+        -webkit-line-clamp: unset;
+        max-height: none;
+    }
+}
+
+/* Premium količina i brisanje u korpi (crno-zlatno, kao na stranici artikla). */
+html body .cart-page .cart-item .cart-item-controls { align-items: center; gap: 10px; }
+html body .cart-page .cart-item .cart-item-qty {
+    display: inline-flex; align-items: stretch; height: 36px; box-sizing: border-box;
+    border: 1px solid #ded6bd !important; border-radius: 10px !important;
+    background: #fff !important; overflow: hidden;
+    box-shadow: 0 1px 2px rgba(43, 38, 24, .06) !important;
+}
+html body .cart-page .cart-item .cart-item-qty .cart-qty-label { display: none; }
+html body .cart-page .cart-item .cart-item-qty .cart-qty-btn {
+    width: 32px !important; height: auto !important; min-height: 0; margin: 0; padding: 0;
+    border: 0 !important; border-radius: 0 !important;
+    background: #fff !important; box-shadow: none !important; text-shadow: none !important;
+    color: #2b2618 !important; font-size: 18px !important; font-weight: 500; line-height: 1; cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+html body .cart-page .cart-item .cart-item-qty .cart-qty-btn:hover:not(:disabled) { background: #fbf6e6 !important; color: #997413 !important; }
+html body .cart-page .cart-item .cart-item-qty .cart-qty-btn:disabled { color: #cfc8b4 !important; cursor: default; }
+html body .cart-page .cart-item .cart-item-qty .form-input--qty {
+    width: 36px !important; height: auto !important; margin: 0; padding: 0;
+    border: 0 !important; border-inline: 1px solid #ece7d8 !important; border-radius: 0 !important;
+    background: #fff !important; box-shadow: none !important;
+    color: #2b2618 !important; font-size: 14px !important; font-weight: 800 !important; text-align: center;
+    font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield;
+}
+html body .cart-page .cart-item .cart-item-qty .form-input--qty::-webkit-inner-spin-button,
+html body .cart-page .cart-item .cart-item-qty .form-input--qty::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+html body .cart-page .cart-item button.cart-item-remove {
+    /* Globalna tema boji sva dugmad preko ove varijable — ovdje je crno-zlatna umjesto narandžaste. */
+    --site-action-gradient: linear-gradient(180deg, #2a2a2a 0%, #0e0e0e 100%);
+    display: inline-flex !important; align-items: center; justify-content: center;
+    flex: 0 0 36px; width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important;
+    padding: 0 !important; box-sizing: border-box;
+    border: 1px solid #b8912a !important; border-radius: 10px !important;
+    background: linear-gradient(180deg, #2a2a2a 0%, #0e0e0e 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 6px rgba(0, 0, 0, .18) !important; text-shadow: none !important;
+    color: #f1d27a !important; cursor: pointer;
+    transition: border-color .15s ease, color .15s ease, transform .15s ease;
+}
+html body .cart-page .cart-item button.cart-item-remove svg { width: 16px !important; height: 16px !important; stroke: currentColor !important; color: inherit !important; }
+html body .cart-page .cart-item button.cart-item-remove:hover { border-color: #e0614a !important; color: #ff8a73 !important; transform: translateY(-1px); }
+html body .cart-page .cart-item button.cart-item-remove:focus-visible,
+html body .cart-page .cart-item .cart-item-qty .cart-qty-btn:focus-visible { outline: 2px solid #c9a227; outline-offset: 2px; }
+html body .cart-page .cart-item button.cart-item-remove svg,
+html body .cart-page .cart-item button.cart-item-remove svg :is(path, line, polyline) { stroke: #f1d27a !important; color: #f1d27a !important; }
+html body .cart-page .cart-item button.cart-item-remove:hover svg,
+html body .cart-page .cart-item button.cart-item-remove:hover svg :is(path, line, polyline) { stroke: #ff8a73 !important; color: #ff8a73 !important; }

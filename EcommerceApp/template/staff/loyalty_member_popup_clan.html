@@ -30,11 +30,6 @@
         <div><small>Narudžbe</small><b>{{ member_orders_count }}</b></div>
     </div>
 
-    <div class="mact">
-        <a class="b" href="{{ mk_admin_url }}?mode=any&amp;results=1&amp;q={{ cardholder_name|urlencode }}">+ Dodaj kupovinu</a>
-        <a class="g" href="{{ mk_admin_url }}?tab=dodjela&amp;vrsta=po{% if club.plus %}&amp;clan={{ selected_card.kod }}{% endif %}">Dodijeli PLUS ponudu</a>
-    </div>
-
     <details class="pd">
         <summary><span>Lični podaci</span><i></i></summary>
         <div class="pdb">

@@ -7,7 +7,7 @@ from django.views.decorators.gzip import gzip_page
 from django.middleware.http import ConditionalGetMiddleware
 from django.utils.decorators import decorator_from_middleware
 
-from .models import Product, ProductVariation
+from .models import Product, ProductVariation, exclude_variation_sources
 
 
 def _category_breadcrumb(category, cache):
@@ -63,7 +63,7 @@ def _build_feed_item(request, product, variation, category_cache):
 
 def _feed_items(request):
     products = (
-        Product.objects.filter(aktivan=True, sakriven_do_stanja=False)
+        exclude_variation_sources(Product.objects.filter(aktivan=True, sakriven_do_stanja=False))
         .select_related('kategorija', 'kategorija__roditelj', 'brend')
         .prefetch_related(
             Prefetch(

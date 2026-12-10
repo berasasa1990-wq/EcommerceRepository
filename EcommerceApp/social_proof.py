@@ -1,6 +1,6 @@
 import random
 
-from .models import Product
+from .models import Product, exclude_variation_sources
 
 SERBIAN_PROFILES = (
     ('Marko', 'Brčkog'),
@@ -54,13 +54,13 @@ def _pick_profile(request=None):
 
 def _pick_product(exclude_ids=None):
     exclude_ids = {int(x) for x in (exclude_ids or []) if x}
-    qs = Product.objects.filter(aktivan=True, sakriven_do_stanja=False, na_stanju=True)
+    qs = exclude_variation_sources(Product.objects.filter(aktivan=True, sakriven_do_stanja=False, na_stanju=True))
     if exclude_ids:
         qs = qs.exclude(pk__in=exclude_ids)
     product = qs.only('pk', 'naziv', 'slug').order_by('?').first()
     if product is not None:
         return product
-    qs = Product.objects.filter(aktivan=True, sakriven_do_stanja=False)
+    qs = exclude_variation_sources(Product.objects.filter(aktivan=True, sakriven_do_stanja=False))
     if exclude_ids:
         qs = qs.exclude(pk__in=exclude_ids)
     return qs.only('pk', 'naziv', 'slug').order_by('?').first()

@@ -348,15 +348,12 @@
         function applyCartText(text) {
             root.setAttribute('data-tekst-korpa', text);
             root.dataset.tekstKorpa = text;
-            document.querySelectorAll('.product-card-add-btn:not(:disabled)').forEach(function (btn) {
+            document.querySelectorAll('.product-card-add-btn:not(:disabled), #detailVariationAddToCart').forEach(function (btn) {
                 let textSpan = null;
                 btn.querySelectorAll('span').forEach(function (s) {
                     if (!s.classList.contains('product-card-add-btn__icon')) textSpan = s;
                 });
                 if (textSpan) textSpan.textContent = text;
-            });
-            document.querySelectorAll('#mainAddToCartBtn').forEach(function (btn) {
-                btn.textContent = text;
             });
         }
 

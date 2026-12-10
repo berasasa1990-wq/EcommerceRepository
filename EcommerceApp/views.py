@@ -137,6 +137,7 @@ from .forms import (
     StaffLoyaltyProfileForm,
     RegisterForm,
 )
+from .models import exclude_variation_sources
 from .models import (
     ActiveCartItem,
     CartRecoveryAlert,
@@ -243,7 +244,7 @@ def _invalidate_storefront_product_caches():
 
 def _product_queryset(request=None):
     """Aktivni artikli na sajtu — i oni koji nisu na stanju (bez korpe)."""
-    qs = Product.objects.filter(aktivan=True)
+    qs = exclude_variation_sources(Product.objects.filter(aktivan=True))
     if not _staff_edit_mode_enabled(request):
         qs = qs.filter(sakriven_do_stanja=False)
     return _prefetch_product_cards(qs)
@@ -642,7 +643,7 @@ def _showcase_brands():
 
     # Brži put: brendovi koji imaju logo, pa filter po postojanju artikla
     brand_ids = (
-        Product.objects.filter(aktivan=True, sakriven_do_stanja=False)
+        exclude_variation_sources(Product.objects.filter(aktivan=True, sakriven_do_stanja=False))
         .exclude(brend_id__isnull=True)
         .values_list('brend_id', flat=True)
         .distinct()
@@ -1386,6 +1387,39 @@ def _request_search_data(request):
     return request._prepared_product_search
 
 
+def _with_variation_parents(ids, scores):
+    """Pogodak na artikal koji je varijacija drugog artikla vodi na glavni artikal (isti rang)."""
+    ids = set(ids)
+    if not ids:
+        return ids, scores
+    parents = {}
+    for source_id, parent_id in (
+        ProductVariation.objects
+        .filter(source_product_id__in=ids, artikal__aktivan=True, artikal__obrisan_at__isnull=True)
+        .exclude(source_product_id=F('artikal_id'))
+        .values_list('source_product_id', 'artikal_id')
+    ):
+        parents.setdefault(source_id, set()).add(parent_id)
+    if not parents:
+        return ids, scores
+    scores = {score: set(bucket) for score, bucket in scores.items()}
+    best = {}
+    for score, bucket in scores.items():
+        for source_id in bucket & parents.keys():
+            for parent_id in parents[source_id]:
+                best[parent_id] = max(score, best.get(parent_id, score))
+    for parent_id, score in best.items():
+        if parent_id in ids:
+            # Glavni artikal je već pogođen — zadrži bolji rang.
+            current = next((s for s, bucket in scores.items() if parent_id in bucket), None)
+            if current is None or current >= score:
+                continue
+            scores[current].discard(parent_id)
+        scores.setdefault(score, set()).add(parent_id)
+        ids.add(parent_id)
+    return ids, scores
+
+
 def _apply_search_filter(products_qs, query, *, prepared=None):
     """
     Pretraga (prioritet):
@@ -1409,6 +1443,7 @@ def _apply_search_filter(products_qs, query, *, prepared=None):
         candidates = search_candidates(raw)
         ids, scores, _ = candidates
         fuzzy_ids = _fuzzy_name_product_ids(raw, candidates=candidates)
+        ids, scores = _with_variation_parents(ids, scores)
         if prepared is not None:
             prepared[key] = (ids, scores, fuzzy_ids)
     result = products_qs.filter(pk__in=ids).distinct()
@@ -1687,7 +1722,7 @@ def _suggest_product_queryset(request=None):
     """
     Lagani queryset za autocomplete — minimum polja, bez tagova M2M.
     """
-    qs = Product.objects.filter(aktivan=True)
+    qs = exclude_variation_sources(Product.objects.filter(aktivan=True))
     if not _staff_edit_mode_enabled(request):
         qs = qs.filter(sakriven_do_stanja=False)
     from .models import Akcija, AkcijaFlashLine
@@ -3079,7 +3114,7 @@ def purchase_terms(request):
 def brands_list(request):
     brands_qs = Brand.objects.filter(
         id__in=(
-            Product.objects.filter(aktivan=True, sakriven_do_stanja=False)
+            exclude_variation_sources(Product.objects.filter(aktivan=True, sakriven_do_stanja=False))
             .exclude(brend_id__isnull=True)
             .values_list('brend_id', flat=True)
             .distinct()
@@ -3502,6 +3537,11 @@ def product_review_submit(request, slug):
     return redirect(back)
 
 
+_PRODUCT_SLUG_REDIRECTS = {
+    'mate-winter-hp-boots-zimska-cizma': 'hp-winter-boot-zimska-cizma',
+}
+
+
 def product_detail(request, slug):
     # Edit mode ON → superuser vidi i neaktivne.
     # Kupci: aktivni artikli i kad nisu na stanju (stranica ostaje, bez korpe).
@@ -3510,6 +3550,23 @@ def product_detail(request, slug):
         product_qs = Product.objects.all()
     else:
         product_qs = Product.objects.filter(aktivan=True, sakriven_do_stanja=False)
+    canonical_slug = _PRODUCT_SLUG_REDIRECTS.get(slug)
+    if canonical_slug and not Product.objects.filter(slug=slug).exists():
+        if product_qs.filter(slug=canonical_slug, obrisan_at__isnull=True).exists():
+            return redirect('product_detail', slug=canonical_slug, permanent=True)
+    if not _can_view_out_of_stock(request):
+        parent_slug = (
+            ProductVariation.objects
+            .filter(source_product__slug=slug, artikal__aktivan=True, artikal__obrisan_at__isnull=True,
+                    artikal__sakriven_do_stanja=False)
+            .exclude(source_product_id=F('artikal_id'))
+            .order_by('artikal_id')
+            .values_list('artikal__slug', flat=True)
+            .first()
+        )
+        if parent_slug:
+            # Artikal se prodaje kao varijacija — kupca vodi na glavni artikal.
+            return redirect('product_detail', slug=parent_slug)
     product = get_object_or_404(
         product_qs
         .select_related('kategorija', 'kategorija__roditelj', 'brend')
@@ -3528,7 +3585,25 @@ def product_detail(request, slug):
     product = live_products[product.pk]
     related_products = [live_products[p.pk] for p in related_products]
     similar_name_products = [live_products[p.pk] for p in similar_name_products]
-    in_stock_variations = [v for v in product.varijacije.all() if v.na_stanju]
+    variations = list(product.varijacije.all())
+    variation_sizes = dict(
+        Product.objects.filter(pk__in={v.source_product_id for v in variations if v.source_product_id})
+        .exclude(velicina='').values_list('pk', 'velicina')
+    )
+    for variation in variations:
+        variation.na_stanju = variation.na_stanju and variation.stanje > 0
+        variation.velicina_prikaz = variation.velicina or variation_sizes.get(variation.source_product_id, '')
+    in_stock_variations = [variation for variation in variations if variation.na_stanju]
+    primary_variations = [] if product.samo_varijacije else [
+        variation for variation in variations
+        if (product.sifra and variation.sifra == product.sifra)
+        or (product.odoo_template_id and variation.odoo_template_id == product.odoo_template_id)
+        or (not variation.sifra and not variation.odoo_template_id
+            and variation.naziv.strip().casefold() == product.naziv.strip()[:100].casefold())
+    ]
+    primary_ids = {variation.pk for variation in primary_variations}
+    detail_variations = [variation for variation in variations if variation.pk not in primary_ids]
+    primary_purchase_variation = next((variation for variation in primary_variations if variation.na_stanju), None)
     product_available = bool(product.na_stanju or in_stock_variations)
     lcp_image_url = None
     product_image_width, product_image_height = 800, 800
@@ -3550,6 +3625,9 @@ def product_detail(request, slug):
         'storefront_products_by_id': live_products,
         **social_image,
         'in_stock_variations': in_stock_variations,
+        'detail_variations': detail_variations,
+        'detail_in_stock_variations': [variation for variation in detail_variations if variation.na_stanju],
+        'primary_purchase_variation': primary_purchase_variation,
         'ima_varijacije': bool(in_stock_variations),
         'product_available': product_available,
         'related_products': related_products,
@@ -5055,6 +5133,7 @@ def checkout(request):
 
 
             from .magacin import reserve_web_order_stock, MagacinError
+            from .storefront_stock import stock_item
             is_card = form.cleaned_data['payment_method'] == 'card'
             draft_items = []
             def build_item(**values):
@@ -5177,10 +5256,11 @@ def checkout(request):
                         elif discounted_unit is not None and bazna > discounted_unit:
                             popust_iznos = (bazna - discounted_unit).quantize(Decimal('0.01'))
 
+                        stock_product, stock_variation = stock_item(product, variation)
                         build_item(
                             narudzba=order,
-                            artikal=product,
-                            varijacija=variation,
+                            artikal=stock_product,
+                            varijacija=stock_variation,
                             naziv=naziv,
                             product_naziv=product_naziv,
                             varijacija_naziv=varijacija_naziv,
@@ -9958,79 +10038,24 @@ def staff_moj_klub_settings(request):
                 messages.success(request, 'Postavke programa su sačuvane.')
             return redirect(_tab_url('postavke'))
 
-        if action == 'dodjela' and request.POST.get('vrsta') == 'po':
-            from .moj_klub import club_status as _club_status
-            audience = request.POST.get('aud') or 'PLUS'
-            percent = _int('postotak', low=1, high=90)
-            discount = _int('snizenje', low=1, high=99)
-            regular = rewards.get(percent) if percent else None
-            try:
-                until = _datetime.strptime(request.POST.get('vrijedi_do') or '', '%Y-%m-%d').date()
-            except ValueError:
-                until = None
-            cards = []
-            error = ''
-            if audience == 'START':
-                error = 'PLUS ponuda je samo za nivo PLUS.'
-            elif audience == 'one':
-                cards, missing = _cards_from_codes(request.POST.get('kartica'))
-                if missing or len(cards) != 1:
-                    error = 'Upišite tačno jedan postojeći broj kartice.'
-                elif not _club_status(cards[0])['plus']:
-                    error = 'Član nije na nivou PLUS.'
-            if not error and not regular:
-                error = 'Odaberite popust iz liste kupona.'
-            if not error and discount is None:
-                error = 'Sniženje cijene mora biti od 1 do 99 %.'
-            if not error and (until is None or until < timezone.localdate()):
-                error = 'Unesite datum do kada ponuda važi (danas ili kasnije).'
-            if error:
-                messages.error(request, error)
-                return redirect(_tab_url('dodjela'))
-            offer = MojKlubPlusPonuda(
-                pocetak=timezone.now(), postotak=percent, redovna_zvjezdice=regular,
-                zvjezdice=max(1, round(regular * (100 - discount) / 100)),
-                naziv=f'Popust {percent}% na cijelu narudžbu', vrijedi_do=until,
-                trajanje_dana=max(1, min(365, (until - timezone.localdate()).days + 1)), aktivna=True,
-            )
-            offer.save()
-            offer.clanovi.set(cards)
-            target = cards[0].user.get_full_name() or cards[0].kod if cards else 'Svi PLUS članovi'
-            club_log(request.user, (
-                f'Dodjela PLUS ponude: {offer.naziv} po {offer.zvjezdice} ★ (-{discount}%) · {target}'
-            ))
-            messages.success(request, 'PLUS ponuda dodana. Vidljiva je u PLUS ponudi.')
-            return redirect(_tab_url('dodjela'))
-
         if action == 'dodjela':
-            audience = request.POST.get('aud') or 'all'
-            amount = _int('amount', low=1, high=100000)
-            reason = (request.POST.get('razlog') or '').strip()[:120] or 'Promocija'
-            sign = -1 if request.POST.get('smjer') == 'oduzmi' else 1
-            if amount is None:
-                messages.error(request, 'Unesite broj zvjezdica (najmanje 1).')
+            audience = request.POST.get('aud')
+            if audience not in {'START', 'PLUS'}:
+                messages.error(request, 'Odaberite START ili PLUS članove.')
                 return redirect(_tab_url('dodjela'))
-            if audience == 'one':
-                cards, missing = _cards_from_codes(request.POST.get('kartica'))
-                if missing or len(cards) != 1:
-                    messages.error(request, 'Upišite tačno jedan postojeći broj kartice.')
-                    return redirect(_tab_url('dodjela'))
-                if sign < 0:
-                    from .moj_klub import club_status
-                    if club_status(cards[0])['stars'] < amount:
-                        messages.error(request, 'Član nema toliko zvjezdica za oduzimanje.')
-                        return redirect(_tab_url('dodjela'))
-            else:
-                if sign < 0:
-                    messages.error(request, 'Zvjezdice se mogu oduzeti samo jednom članu.')
-                    return redirect(_tab_url('dodjela'))
-                members = club_member_rows()
-                if audience in {'START', 'PLUS'}:
-                    members = [m for m in members if m['plus'] == (audience == 'PLUS')]
-                cards = [m['card'] for m in members]
-            count = grant_stars(cards, sign * amount, reason, by=request.user)
+            if request.POST.get('vrsta', 'stars') != 'stars' or request.POST.get('smjer', 'dodaj') != 'dodaj':
+                messages.error(request, 'Na ovom obrascu možete samo dodijeliti zvjezdice.')
+                return redirect(_tab_url('dodjela'))
+            amount = _int('amount', low=1, high=100000)
+            if amount is None:
+                messages.error(request, 'Unesite broj zvjezdica (od 1 do 100.000).')
+                return redirect(_tab_url('dodjela'))
+            reason = (request.POST.get('razlog') or '').strip()[:120] or 'Promocija'
+            plus = audience == 'PLUS'
+            cards = [member['card'] for member in club_member_rows() if member['plus'] == plus]
+            count = grant_stars(cards, amount, reason, by=request.user)
             if count:
-                messages.success(request, f'Dodijeljeno: {count} članova ({"+" if sign > 0 else "−"}{amount} ★).')
+                messages.success(request, f'Dodijeljeno: {count} članova (+{amount} ★).')
             else:
                 messages.error(request, 'Nema primalaca.')
             return redirect(_tab_url('dodjela'))
@@ -10146,21 +10171,22 @@ def staff_moj_klub_settings(request):
             return redirect(_tab_url('ponude'))
 
         if action in {'ponuda_ugasi', 'ponuda_upali', 'ponuda_obrisi'}:
-            offer = MojKlubPlusPonuda.objects.filter(pk=_int('ponuda', low=1) or 0).first()
-            if offer is None:
-                messages.error(request, 'Ponuda nije pronađena.')
-            elif action == 'ponuda_obrisi':
-                if offer.kuponi.exists():
-                    messages.error(request, 'Ponudu su članovi već iskoristili — možete je samo isključiti.')
+            with transaction.atomic():
+                offer = MojKlubPlusPonuda.objects.select_for_update().filter(pk=_int('ponuda', low=1) or 0).first()
+                if offer is None:
+                    messages.error(request, 'Ponuda nije pronađena.')
+                elif action == 'ponuda_obrisi':
+                    if offer.je_artikal and OrderItem.objects.filter(popust_opis__startswith=f'Moj Klub PLUS ponuda #{offer.pk} ').exists():
+                        messages.error(request, 'Ponudu su članovi već iskoristili — možete je samo isključiti.')
+                    else:
+                        club_log(request.user, f'Obrisana PLUS ponuda: {offer.naziv}')
+                        offer.delete()
+                        messages.success(request, 'Ponuda je obrisana.')
                 else:
-                    club_log(request.user, f'Obrisana PLUS ponuda: {offer.naziv}')
-                    offer.delete()
-                    messages.success(request, 'Ponuda je obrisana.')
-            else:
-                offer.aktivna = action == 'ponuda_upali'
-                offer.save(update_fields=['aktivna'])
-                club_log(request.user, f'PLUS ponuda {"uključena" if offer.aktivna else "isključena"}: {offer.naziv}')
-                messages.success(request, 'Ponuda je ' + ('uključena.' if offer.aktivna else 'isključena.'))
+                    offer.aktivna = action == 'ponuda_upali'
+                    offer.save(update_fields=['aktivna'])
+                    club_log(request.user, f'PLUS ponuda {"uključena" if offer.aktivna else "isključena"}: {offer.naziv}')
+                    messages.success(request, 'Ponuda je ' + ('uključena.' if offer.aktivna else 'isključena.'))
             return redirect(_tab_url('ponude'))
 
         return redirect(_tab_url(tab))
@@ -10196,11 +10222,6 @@ def staff_moj_klub_settings(request):
             'members_page': page, 'members_count': len(rows), 'members_total': total,
             'member_q': q, 'member_level': level, 'members_csv': '\n'.join(csv_lines),
         })
-    elif tab == 'dodjela':
-        context['recent_grants'] = MojKlubDnevnik.objects.filter(tekst__startswith='Dodjela')[:8]
-        context['prefill_clan'] = re.sub(r'[^0-9A-Za-z]', '', request.GET.get('clan') or '')[:20]
-        context['prefill_vrsta'] = 'po' if request.GET.get('vrsta') == 'po' else 'stars'
-        context['default_until'] = timezone.localdate() + timedelta(days=30)
     elif tab == 'ponude':
         offers = list(MojKlubPlusPonuda.objects.select_related('artikal').prefetch_related('clanovi'))
         now = timezone.now()

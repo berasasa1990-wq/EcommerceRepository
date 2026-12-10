@@ -1,5 +1,35 @@
 {% extends 'staff/magacin/base.html' %}
 
+{% block extra_css %}
+{{ block.super }}
+<style>
+    [data-variation-results]:not([hidden]) {
+        display: grid;
+        gap: 4px;
+        margin-top: 4px;
+        max-height: 15rem;
+        overflow-y: auto;
+    }
+    [data-variation-results] .mg-btn {
+        justify-content: flex-start;
+        white-space: normal;
+        text-align: left;
+    }
+    .mg-var-stock { white-space: nowrap; }
+    .mg-var-stock__qty { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #e8f5ec; color: #1f6b3a; font-size: 12px; font-weight: 800; }
+    .mg-var-stock__qty.is-empty { background: #fdecea; color: #b42318; }
+    .mg-akcija-izvor { display: block; margin-top: 4px; font-size: 12px; color: #7a5c0f; }
+    .mg-variation-delete {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .mg-edit-form .mg-table .mg-variation-delete input {
+        width: auto;
+    }
+</style>
+{% endblock %}
+
 {% block magacin_content %}
 <div class="mg-toolbar">
     <div>
@@ -10,6 +40,7 @@
 </div>
 
 <section class="mg-card"><h2 class="mg-h">Artikli u setu</h2><a class="mg-btn" href="{% url 'staff_magacin_setovi' %}?id={{ product.pk }}">{% if product.is_set %}Izmijeni artikle i količine u setu{% else %}Unesi artikle i količine za ovaj set{% endif %}</a></section>
+{% if edit_error %}<p class="mg-card" role="alert">{{ edit_error }}</p>{% endif %}
 <form method="post" enctype="multipart/form-data" class="mg-edit-form">
     {% csrf_token %}
     {% if magacin_search %}<input type="hidden" name="pretraga" value="{{ magacin_search }}">{% endif %}
@@ -24,6 +55,10 @@
             <div class="mg-field">
                 <label for="id_sifra">Šifra</label>
                 <input id="id_sifra" name="sifra" maxlength="200" value="{{ product.sifra|default:'' }}">
+            </div>
+            <div class="mg-field">
+                <label for="id_velicina">Broj/Veličina</label>
+                <input id="id_velicina" name="velicina" maxlength="30" value="{{ product.velicina }}" placeholder="npr. 43 ili XL" autocomplete="off">
             </div>
             <div class="mg-field">
                 <label for="id_barkod">Barkod</label>
@@ -107,15 +142,22 @@
             </div>
             <div class="mg-field">
                 <label for="id_akcijska">Akcijska cijena (KM)</label>
-                <input id="id_akcijska" name="akcijska_cijena" inputmode="decimal" value="{{ product.akcijska_cijena|default:'' }}">
+                <input id="id_akcijska" name="akcijska_cijena" inputmode="decimal" value="{% if akcija_prefill %}{{ akcija_prefill.cijena }}{% else %}{{ product.akcijska_cijena|default:'' }}{% endif %}">
+                {% if akcija_prefill %}
+                <input type="hidden" name="akcija_iz_ponude" value="1">
+                <input type="hidden" name="ponuda_cijena" value="{{ akcija_prefill.cijena }}">
+                <input type="hidden" name="ponuda_postotak" value="{{ akcija_prefill.postotak }}">
+                <input type="hidden" name="ponuda_do" value="{{ akcija_prefill.do }}">
+                {% if akcija_prefill.izvor %}<small class="mg-akcija-izvor">Sniženje iz: {{ akcija_prefill.izvor }}</small>{% endif %}
+                {% endif %}
             </div>
             <div class="mg-field">
                 <label for="id_akcija_pct">Popust (%)</label>
-                <input id="id_akcija_pct" name="akcija_postotak" inputmode="decimal" value="{{ product.akcija_postotak|default:'' }}">
+                <input id="id_akcija_pct" name="akcija_postotak" inputmode="decimal" value="{% if akcija_prefill %}{{ akcija_prefill.postotak }}{% else %}{{ product.akcija_postotak|default:'' }}{% endif %}">
             </div>
             <div class="mg-field">
                 <label for="id_akcija_do">Akcija važi do</label>
-                <input id="id_akcija_do" name="akcija_do" type="date" value="{{ product.akcija_do|date:'Y-m-d' }}">
+                <input id="id_akcija_do" name="akcija_do" type="date" value="{% if akcija_prefill %}{{ akcija_prefill.do }}{% else %}{{ product.akcija_do|date:'Y-m-d' }}{% endif %}">
             </div>
             <div class="mg-field">
                 <label for="vp">Veleprodajna cijena (KM)</label>
@@ -159,6 +201,10 @@
         <h2 class="mg-h">Prikaz i status</h2>
         <div class="mg-check-grid">
             <label class="mg-zero-check"><input type="checkbox" name="aktivan" value="1"{% if product.aktivan %} checked{% endif %}> Aktivan</label>
+            {% if not product.is_set %}
+            <input type="hidden" name="samo_varijacije_postavljeno" value="1">
+            <label class="mg-zero-check"><input type="checkbox" name="samo_varijacije" value="1"{% if product.samo_varijacije %} checked{% endif %}> Glavni artikal bez vlastite zalihe</label>
+            {% endif %}
             <label class="mg-zero-check"><input type="checkbox" name="prikazi_na_pocetnoj" value="1"{% if product.prikazi_na_pocetnoj %} checked{% endif %}> Prikaži na početnoj</label>
             <label class="mg-zero-check"><input type="checkbox" name="je_novitet" value="1"{% if product.je_novitet %} checked{% endif %}> Novitet</label>
             <label class="mg-zero-check"><input type="checkbox" name="je_hit" value="1"{% if product.je_hit %} checked{% endif %}> HIT ponuda</label>
@@ -209,42 +255,37 @@
     </section>
 
     <section class="mg-card">
-        <h2 class="mg-h">Varijacije</h2>
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th>NAZIV</th>
-                    <th>ŠIFRA</th>
-                    <th>CIJENA</th>
-                    <th>AKCIJSKA</th>
-                    <th>PAKOVANJE</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for var in variations %}
-                <tr>
-                    <td>
-                        <input type="hidden" name="variation_id" value="{{ var.pk }}">
-                        <input name="var_naziv" value="{{ var.naziv }}" required>
-                    </td>
-                    <td><input name="var_sifra" value="{{ var.sifra|default:'' }}"></td>
-                    <td><input name="var_cijena" value="{{ var.cijena|default:'' }}" inputmode="decimal"></td>
-                    <td><input name="var_akcijska" value="{{ var.akcijska_cijena|default:'' }}" inputmode="decimal"></td>
-                    <td><input name="var_pakovanje" value="{{ var.pakovanje_komada|default:'' }}" inputmode="numeric"></td>
-                </tr>
-                {% endfor %}
-                <tr>
-                    <td>
-                        <input type="hidden" name="variation_id" value="">
-                        <input name="var_naziv" placeholder="Nova varijacija">
-                    </td>
-                    <td><input name="var_sifra" placeholder="Šifra"></td>
-                    <td><input name="var_cijena" placeholder="KM" inputmode="decimal"></td>
-                    <td><input name="var_akcijska" placeholder="KM" inputmode="decimal"></td>
-                    <td><input name="var_pakovanje" placeholder="kom" inputmode="numeric"></td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="mg-card-head">
+            <h2 class="mg-h">Varijacije</h2>
+            <button type="button" class="mg-btn" id="mgAddVariation" hidden>+ Dodaj varijaciju</button>
+        </div>
+        <div class="mg-table-wrap">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th scope="col">NAZIV</th>
+                        <th scope="col">ŠIFRA</th>
+                        <th scope="col">BROJ/VELIČINA</th>
+                        <th scope="col">DOSTUPNO</th>
+                        <th scope="col">CIJENA</th>
+                        <th scope="col">AKCIJSKA</th>
+                        <th scope="col">PAKOVANJE</th>
+                        <th scope="col">SLIKA</th>
+                        <th scope="col">BRISANJE</th>
+                    </tr>
+                </thead>
+                <tbody id="mgVariationRows" data-lookup="{% url 'staff_magacin_artikli_lookup' %}" data-product-id="{{ product.pk }}">
+                    {% for var in variations %}
+                        {% include 'staff/magacin/artikal_varijacija_red.html' with row_index=forloop.counter0 %}
+                    {% endfor %}
+                    {% include 'staff/magacin/artikal_varijacija_red.html' with row_index=variations|length %}
+                </tbody>
+            </table>
+        </div>
+        {% if variations %}<p class="mg-count">Označene varijacije brišu se kad sačuvaš izmjene.</p>{% endif %}
+        <template id="mgVariationTemplate">
+            {% include 'staff/magacin/artikal_varijacija_red.html' %}
+        </template>
     </section>
 
     <div class="mg-toolbar">
@@ -252,4 +293,160 @@
         <a class="mg-btn" href="{% url 'staff_magacin_artikal' product.pk %}">Otkaži</a>
     </div>
 </form>
+{% endblock %}
+
+{% block magacin_js %}
+<script>
+(() => {
+    // Akcijska cijena i popust (%) se prate — pri snimanju popust ima prednost, pa moraju biti usklađeni.
+    const base = document.getElementById('id_cijena');
+    const price = document.getElementById('id_akcijska');
+    const percent = document.getElementById('id_akcija_pct');
+    if (!base || !price || !percent) return;
+    const num = (input) => Number.parseFloat((input.value || '').replace(',', '.'));
+    price.addEventListener('input', () => {
+        const b = num(base), p = num(price);
+        if (!price.value.trim()) { percent.value = ''; return; }
+        if (b > 0 && p > 0 && p < b) percent.value = String(Math.round((1 - p / b) * 10000) / 100);
+        else percent.value = '';
+    });
+    percent.addEventListener('input', () => {
+        const b = num(base), pct = num(percent);
+        if (!percent.value.trim()) return;
+        if (b > 0 && pct > 0 && pct < 100) price.value = (b * (1 - pct / 100)).toFixed(2);
+    });
+})();
+(() => {
+    const rows = document.getElementById('mgVariationRows');
+    const template = document.getElementById('mgVariationTemplate');
+    const button = document.getElementById('mgAddVariation');
+    const searches = new WeakMap();
+
+    button.hidden = false;
+    button.addEventListener('click', () => {
+        const row = template.content.firstElementChild.cloneNode(true);
+        row.querySelector('input[type="file"]').name = 'var_slika_' + rows.rows.length;
+        rows.appendChild(row);
+        row.querySelector('[name="var_naziv"]').focus();
+    });
+
+    rows.addEventListener('change', (event) => {
+        const checkbox = event.target;
+        if (checkbox.name !== 'obrisi_varijaciju') return;
+        checkbox.closest('tr').querySelector('[name="var_naziv"]').required = !checkbox.checked;
+    });
+
+    rows.addEventListener('input', (event) => {
+        const input = event.target;
+        if (input.name !== 'var_naziv') return;
+        const cell = input.closest('td');
+        const row = cell.closest('tr');
+        const source = cell.querySelector('[name="var_source_id"]');
+        const results = cell.querySelector('[data-variation-results]');
+        const preview = row.querySelector('[data-variation-preview]');
+        const currentImage = row.querySelector('[data-current-variation-image]');
+        const regularPrice = row.querySelector('[name="var_cijena"]');
+        const salePrice = row.querySelector('[name="var_akcijska"]');
+        searches.get(input)?.abort();
+        if (!input.value.trim()) source.value = '';
+        if (!source.value) {
+            regularPrice.readOnly = regularPrice.hasAttribute('data-linked-price');
+            salePrice.readOnly = salePrice.hasAttribute('data-linked-price');
+            preview.hidden = true;
+            preview.removeAttribute('src');
+            if (currentImage) currentImage.hidden = false;
+        }
+        results.hidden = true;
+        results.replaceChildren();
+
+        const query = input.value.trim();
+        if (query.length < 2) return;
+        const search = new AbortController();
+        searches.set(input, search);
+        const url = new URL(rows.dataset.lookup, location.origin);
+        url.searchParams.set('q', query);
+        url.searchParams.set('variation_for', rows.dataset.productId);
+
+        window.setTimeout(async () => {
+            if (search.signal.aborted) return;
+            try {
+                const response = await fetch(url, {signal: search.signal});
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                if (search.signal.aborted || !cell.contains(document.activeElement)) return;
+                // Ne nudi artikal koji je već odabran u drugom (još nesačuvanom) redu.
+                const chosen = new Set(Array.from(rows.querySelectorAll('[name="var_source_id"]'))
+                    .filter((field) => field !== source && field.value).map((field) => field.value));
+                const available = data.results.filter((product) => !chosen.has(String(product.id)));
+                for (const product of available) {
+                    const option = document.createElement('button');
+                    option.type = 'button';
+                    option.className = 'mg-btn';
+                    option.textContent = (product.sifra ? `${product.naziv} · ${product.sifra}` : product.naziv) + ` · ${product.dostupno ?? 0} kom`;
+                    option.addEventListener('pointerdown', (event) => event.preventDefault());
+                    option.addEventListener('click', () => {
+                        input.value = product.naziv.slice(0, input.maxLength);
+                        source.value = product.id;
+                        row.querySelector('[name="var_sifra"]').value = product.sifra;
+                        row.querySelector('[name="var_velicina"]').value = product.velicina || '';
+                        const stockCell = row.querySelector('[data-variation-stock]');
+                        if (stockCell) {
+                            const qty = Number(product.dostupno) || 0;
+                            stockCell.innerHTML = '';
+                            const badge = document.createElement('span');
+                            badge.className = 'mg-var-stock__qty' + (qty ? '' : ' is-empty');
+                            badge.textContent = `${qty} kom`;
+                            stockCell.appendChild(badge);
+                        }
+                        regularPrice.value = product.cijena;
+                        salePrice.value = product.akcijska_cijena;
+                        regularPrice.readOnly = true;
+                        salePrice.readOnly = true;
+                        row.querySelector('[name="var_pakovanje"]').value = product.pakovanje_komada ?? '';
+                        if (product.slika) {
+                            preview.src = product.slika;
+                        } else {
+                            preview.removeAttribute('src');
+                        }
+                        preview.hidden = !product.slika;
+                        if (currentImage) currentImage.hidden = Boolean(product.slika);
+                        results.hidden = true;
+                        input.focus();
+                    });
+                    results.appendChild(option);
+                }
+                if (!available.length) results.textContent = 'Nema pronađenih artikala.';
+                results.hidden = false;
+            } catch (error) {
+                if (search.signal.aborted || !cell.contains(document.activeElement)) return;
+                results.textContent = 'Pretraga artikala trenutno nije dostupna.';
+                results.hidden = false;
+            }
+        }, 250);
+    });
+
+    rows.addEventListener('focusout', (event) => {
+        const cell = event.target.closest('td');
+        if (!cell || cell.contains(event.relatedTarget)) return;
+        const results = cell.querySelector('[data-variation-results]');
+        if (results) results.hidden = true;
+    });
+
+    rows.addEventListener('keydown', (event) => {
+        const cell = event.target.closest('td');
+        const input = cell?.querySelector('[name="var_naziv"]');
+        const results = cell?.querySelector('[data-variation-results]');
+        if (!results || results.hidden) return;
+        if (event.key === 'Escape') {
+            results.hidden = true;
+            input.focus();
+        }
+        const firstResult = results.querySelector('button');
+        if ((event.key === 'Enter' || event.key === 'ArrowDown') && event.target === input && firstResult) {
+            event.preventDefault();
+            firstResult.focus();
+        }
+    });
+})();
+</script>
 {% endblock %}

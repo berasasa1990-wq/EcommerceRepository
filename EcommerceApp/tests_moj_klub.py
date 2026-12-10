@@ -418,14 +418,17 @@ class MojKlubSettingsTests(TestCase):
         self.client.post(self.url, {'action': 'dodjela', 'aud': 'START', 'amount': '40', 'razlog': 'Promocija'})
         self.assertEqual(club_status(other)['stars'], Decimal('40.00'))
         self.assertEqual(club_status(self.card)['stars'], Decimal('330.00'))
-        self.client.post(self.url, {'action': 'dodjela', 'aud': 'one', 'kartica': '519300', 'smjer': 'oduzmi', 'amount': '30', 'razlog': 'Korekcija'})
+        self.client.post(self.url, {'action': 'dodjela', 'aud': 'PLUS', 'amount': '30', 'razlog': 'PLUS bonus'})
         status = club_status(self.card)
-        self.assertEqual(status['stars'], Decimal('300.00'))
-        self.assertEqual(status['history'][0]['label'], 'Korekcija')
+        self.assertEqual(status['stars'], Decimal('360.00'))
+        self.assertEqual(status['history'][0]['label'], 'PLUS bonus')
         self.assertEqual(status['points'], Decimal('320'))
-        response = self.client.post(self.url, {'action': 'dodjela', 'aud': 'one', 'kartica': '519301', 'smjer': 'oduzmi', 'amount': '500'}, follow=True)
-        self.assertContains(response, 'nema toliko zvjezdica')
-        self.assertContains(self.client.get(reverse('staff_loyalty_system'), {'tab': 'dodjela'}), 'Dodjela −30 ★')
+        self.assertEqual(club_status(other)['stars'], Decimal('40.00'))
+        for rejected in ({'aud': 'all'}, {'aud': 'one'}, {'aud': 'PLUS', 'smjer': 'oduzmi'}):
+            response = self.client.post(self.url, {'action': 'dodjela', 'amount': '10', **rejected}, follow=True)
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(club_status(self.card)['stars'], Decimal('360.00'))
+        self.assertEqual(club_status(other)['stars'], Decimal('40.00'))
 
     def test_plus_offer_only_for_plus_members_once_and_while_live(self):
         from .models import MojKlubPlusPonuda
@@ -465,9 +468,13 @@ class MojKlubSettingsTests(TestCase):
             activate_plus_offer(self.card, offer.pk)
 
         self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse('staff_loyalty_system'), {'tab': 'ponude'}), 'value="ponuda_obrisi"')
         self.client.post(self.url, {'action': 'ponuda_obrisi', 'ponuda': offer.pk})
-        self.assertTrue(MojKlubPlusPonuda.objects.filter(pk=offer.pk).exists())  # iskorištena se ne briše
-        self.client.post(self.url, {'action': 'ponuda_ugasi', 'ponuda': offer.pk})
+        self.assertFalse(MojKlubPlusPonuda.objects.filter(pk=offer.pk).exists())
+        coupon.refresh_from_db()
+        self.assertIsNone(coupon.club_offer_id)
+        self.assertTrue(coupon.aktivan)
+        self.assertEqual(coupon.club_stars_cost, 125)
         self.assertEqual(club_status(self.card)['offers'], [])
 
     def test_plus_free_shipping_offer_makes_delivery_free(self):
@@ -507,6 +514,13 @@ class MojKlubSettingsTests(TestCase):
         self.assertTrue(summary['kupon_primijenjen'])
         Coupon.objects.filter(pk=coupon.pk).update(aktivan=False)
         self.assertContains(self.client.get(reverse('account')), 'Iskorišteno ✓')
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse('staff_loyalty_system'), {'tab': 'ponude'}), 'value="ponuda_obrisi"')
+        self.client.post(self.url, {'action': 'ponuda_obrisi', 'ponuda': offer.pk})
+        self.assertFalse(MojKlubPlusPonuda.objects.filter(pk=offer.pk).exists())
+        coupon.refresh_from_db()
+        self.assertIsNone(coupon.club_offer_id)
+        self.assertEqual(coupon.club_stars_cost, 80)
 
     def test_birthday_bonus_granted_once_per_year(self):
         from .models import MojKlubBonus, MojKlubPostavke
@@ -700,27 +714,20 @@ class MojKlubMemberPopupTests(TestCase):
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_active)
 
-    def test_grant_tab_creates_plus_offer_for_one_member(self):
+    def test_grant_tab_only_shows_and_accepts_star_grants(self):
         from .models import MojKlubPlusPonuda
+
         settings_url = reverse('staff_moj_klub_settings')
-        until = (timezone.localdate() + timedelta(days=5)).isoformat()
-        response = self.client.post(settings_url, {
-            'action': 'dodjela', 'vrsta': 'po', 'aud': 'one', 'kartica': '519500',
-            'postotak': '10', 'snizenje': '50', 'vrijedi_do': until,
-        }, follow=True)
-        self.assertContains(response, 'Član nije na nivou PLUS.')
-        LoyaltyPurchase.objects.create(kartica=self.card, iznos=Decimal('200'))
-        self.client.post(settings_url, {
-            'action': 'dodjela', 'vrsta': 'po', 'aud': 'one', 'kartica': '519500',
-            'postotak': '10', 'snizenje': '50', 'vrijedi_do': until,
-        })
-        offer = MojKlubPlusPonuda.objects.get()
-        self.assertEqual([c.kod for c in offer.clanovi.all()], ['519500'])
-        self.assertEqual(offer.zvjezdice, 125)
-        self.assertEqual(len(club_status(self.card)['offers']), 1)
         page = self.client.get(reverse('staff_loyalty_system'), {'tab': 'dodjela', 'vrsta': 'po', 'clan': '519500'})
-        self.assertContains(page, '<option value="po" selected>')
-        self.assertContains(page, 'Dodjela PLUS ponude')
+        self.assertContains(page, 'Samo START članovi')
+        self.assertContains(page, 'Samo PLUS članovi')
+        self.assertContains(page, '<option value="stars">Zvjezdice</option>')
+        self.assertNotContains(page, 'name="kartica"')
+        self.assertNotContains(page, 'value="po"')
+        self.assertNotContains(page, 'Nedavne dodjele')
+        response = self.client.post(settings_url, {'action': 'dodjela', 'vrsta': 'po', 'aud': 'PLUS'}, follow=True)
+        self.assertContains(response, 'Na ovom obrascu možete samo dodijeliti zvjezdice.')
+        self.assertFalse(MojKlubPlusPonuda.objects.exists())
 
 
 @override_settings(STORAGES={
